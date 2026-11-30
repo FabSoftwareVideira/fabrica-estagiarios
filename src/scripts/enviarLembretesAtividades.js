@@ -1,5 +1,5 @@
 const { pool } = require('../config/database');
-const { obterConfiguracaoEmail, escaparHtml } = require('../services/email');
+const { obterConfiguracaoEmail, escaparHtml, rodapeEmailHtml, RODAPE_EMAIL_TEXTO } = require('../services/email');
 
 const ELEGIVEL = `a.status = 'em_andamento' AND a.arquivado = false
     AND a.encerrado_em IS NULL
@@ -25,7 +25,7 @@ function montarEmail(aluno, urlAplicacao) {
     return {
         texto: [`Olá, ${aluno.nome}!`, '', pedido, '', ...detalhes.map(([k, v]) => `${k}: ${v}`),
             '', `Registrar atividades: ${link}`, 'Entre com sua conta de estudante para atualizar o relatório.',
-            'Se o relatório continuar sem atualização, um novo lembrete poderá ser enviado após 7 dias.'].join('\n'),
+            'Se o relatório continuar sem atualização, um novo lembrete poderá ser enviado após 7 dias.'].join('\n') + RODAPE_EMAIL_TEXTO,
         html: `<!doctype html><html lang="pt-BR"><body style="margin:0;padding:24px;background:#f3f4f6;font-family:Arial,sans-serif;color:#1f2937;">
             <div style="max-width:640px;margin:auto;padding:24px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;">
             <h2>Atualize seu relatório de estágio</h2><p>Olá, ${escaparHtml(aluno.nome)}!</p><p>${pedido}</p>
@@ -33,6 +33,7 @@ function montarEmail(aluno, urlAplicacao) {
             <p><a href="${escaparHtml(link)}" style="color:#1351b4;">Registrar atividades e horas</a></p>
             <p>Entre com sua conta de estudante para atualizar o relatório.</p>
             <p style="font-size:12px;">Se o relatório continuar sem atualização, um novo lembrete poderá ser enviado após 7 dias.</p>
+            ${rodapeEmailHtml()}
             </div></body></html>`,
     };
 }

@@ -2,7 +2,7 @@
 // Gmail/Google Agenda, Outlook e Apple Mail reconhecem o convite e oferecem
 // "Adicionar à agenda"; remarcar atualiza o mesmo evento e cancelar o remove,
 // porque o UID é fixo por estudante e a SEQUENCE acompanha a versão da banca.
-const { obterConfiguracaoEmail, escaparHtml } = require('./email');
+const { obterConfiguracaoEmail, escaparHtml, rodapeEmailHtml, RODAPE_EMAIL_TEXTO } = require('./email');
 const { formatarDataBr } = require('../utils/datas');
 
 let configurarEmail = obterConfiguracaoEmail;
@@ -126,8 +126,9 @@ function montarEmail(banca, tipo, urlAplicacao) {
             </table>
             <p style="color:#4b5563;font-size:13px;">${escaparHtml(rodape)}</p>
             <p><a href="${escaparHtml(link)}" style="color:#1351b4;">Abrir a agenda de bancas</a></p>
+            ${rodapeEmailHtml()}
         </div>`;
-    const text = [abertura, '', ...linhas.map(([rotulo, valor]) => `${rotulo}: ${valor}`), '', rodape, link].join('\n');
+    const text = [abertura, '', ...linhas.map(([rotulo, valor]) => `${rotulo}: ${valor}`), '', rodape, link].join('\n') + RODAPE_EMAIL_TEXTO;
     return { subject: `${assunto} · ${banca.aluno_nome}`, html, text };
 }
 

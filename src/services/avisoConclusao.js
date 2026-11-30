@@ -5,7 +5,7 @@
 //   estudante:  escrever o relatório com o orientador e preencher a FAA
 // Cada estágio gera um único aviso (alunos.aviso_conclusao_versao).
 const { pool } = require('../config/database');
-const { obterConfiguracaoEmail, escaparHtml } = require('./email');
+const { obterConfiguracaoEmail, escaparHtml, rodapeEmailHtml, RODAPE_EMAIL_TEXTO } = require('./email');
 
 let configurarEmail = obterConfiguracaoEmail;
 // Permite trocar o transporte nos testes.
@@ -60,12 +60,13 @@ function montarMensagens(dados, urlAplicacao) {
                     ${p.tarefas.map(([texto, url]) => `<li style="margin-bottom:6px;">${escaparHtml(texto)}${url ? ` <a href="${escaparHtml(url)}" style="color:#1351b4;">Abrir</a>` : ''}</li>`).join('')}
                 </ul>
                 <p><a href="${escaparHtml(p.link)}" style="color:#1351b4;">Abrir no Controle de Estágio</a></p>
+                ${rodapeEmailHtml()}
             </div>`;
         const text = [
             `Olá, ${p.nome || ''}.`, '', abertura, '', 'O que fazer agora:',
             ...p.tarefas.map(([texto, url]) => `- ${texto}${url ? ` ${url}` : ''}`),
             '', p.link,
-        ].join('\n');
+        ].join('\n') + RODAPE_EMAIL_TEXTO;
         return { papel: p.papel, para: { name: p.nome || '', address: p.email }, subject: p.assunto, html, text };
     });
 }

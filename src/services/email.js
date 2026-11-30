@@ -61,4 +61,22 @@ function obterConfiguracaoEmail() {
     };
 }
 
-module.exports = { obterConfiguracaoEmail, escaparHtml };
+// Rodapé de todos os e-mails do sistema: avisa que a mensagem é automática e
+// traz o crédito da Fábrica de Software, como no rodapé do site.
+const FABRICA_URL = 'https://fabrica.videira.ifc.edu.br';
+const CONTATO_SETOR = 'estagios.videira@ifc.edu.br';
+const AVISO_AUTOMATICO = 'Este é um e-mail automático do Sistema de Controle de Estágio do IFC Campus Videira e não precisa ser respondido.'
+    + ` Em caso de dúvida, procure o setor de estágios (${CONTATO_SETOR}).`;
+const CREDITO = 'Desenvolvido pela Fábrica de Software do IFC Campus Videira';
+
+function rodapeEmailHtml() {
+    return `
+        <div style="margin-top:24px;padding-top:12px;border-top:1px solid #e5e7eb;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#6b7280;">
+            <p style="margin:0 0 6px;">${escaparHtml(AVISO_AUTOMATICO)}</p>
+            <p style="margin:0;">Desenvolvido pela <a href="${FABRICA_URL}" style="color:#6b7280;">Fábrica de Software do IFC Campus Videira</a></p>
+        </div>`;
+}
+
+const RODAPE_EMAIL_TEXTO = ['', '', '--', AVISO_AUTOMATICO, `${CREDITO}: ${FABRICA_URL}`].join('\n');
+
+module.exports = { obterConfiguracaoEmail, escaparHtml, rodapeEmailHtml, RODAPE_EMAIL_TEXTO };

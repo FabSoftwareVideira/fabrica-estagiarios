@@ -1,4 +1,4 @@
-const { obterConfiguracaoEmail, escaparHtml } = require('../services/email');
+const { obterConfiguracaoEmail, escaparHtml, rodapeEmailHtml, RODAPE_EMAIL_TEXTO } = require('../services/email');
 const { pool } = require('../config/database');
 
 function montarEmail(supervisores, urlAplicacao) {
@@ -51,6 +51,7 @@ function montarEmail(supervisores, urlAplicacao) {
                 <p>Resumo dos estudantes em estágio ativo nos últimos 7 dias:</p>
                 ${tabelasPorSupervisor}
                 <p style="margin-bottom:0;margin-top:24px;font-size:12px;color:#6b7280;">As horas da semana e as atividades preenchidas consideram os últimos 7 dias. As horas registradas, validadas e pendentes de avaliação consideram todo o estágio. Horas registradas incluem atividades pendentes; somente horas validadas contam para cumprir a carga horária. Atividades invalidadas são excluídas.</p>
+                ${rodapeEmailHtml()}
             </div>
         </body>
         </html>`;
@@ -64,7 +65,7 @@ function montarEmail(supervisores, urlAplicacao) {
         ]),
         '',
         'Horas registradas, validadas e pendentes de avaliação consideram todo o estágio. Horas registradas incluem atividades pendentes; somente horas validadas contam para cumprir a carga horária. Atividades invalidadas são excluídas.',
-    ].join('\n');
+    ].join('\n') + RODAPE_EMAIL_TEXTO;
 
     return { html, texto };
 }

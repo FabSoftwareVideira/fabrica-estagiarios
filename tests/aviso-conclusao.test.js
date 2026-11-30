@@ -192,3 +192,26 @@ test('envio manual: estágio sem horas cumpridas é recusado e falha no SMTP nã
     // o envio manual vale como o aviso automático: validar depois não repete
     assert.equal((await amb.sql('SELECT aviso_conclusao_versao = versao_estagio AS avisado FROM alunos WHERE usuario_id = $1', [ana]))[0].avisado, true);
 });
+
+test('todos os e-mails do sistema avisam que são automáticos e trazem o crédito da Fábrica de Software', () => {
+    const { montarEmail: emailBanca } = require('../src/services/conviteBanca');
+    const { montarEmail: emailResumo } = require('../src/scripts/enviarRelatorioSemanalSupervisores');
+    const lembretes = require('../src/scripts/enviarLembretesAtividades');
+    const banca = { data: '2030-01-10', hora_inicio: '09:00', hora_fim: '10:00', sala: 'Sala 1', aluno_nome: 'Ana',
+        orientador_nome: 'Olga', avaliador_1_nome: 'A1', avaliador_2_nome: 'A2' };
+    const [aviso] = montarMensagens({ aluno_id: 1, aluno_nome: 'Ana', aluno_email: 'ana@x.test', carga_horaria: 60 }, 'https://x.test');
+    const mensagens = [
+        { html: aviso.html, text: aviso.text },
+        emailBanca(banca, 'agendada', 'https://x.test'),
+        (({ html, texto }) => ({ html, text: texto }))(emailResumo([{ nome: 'Sup', alunos: [] }], 'https://x.test')),
+    ];
+    const lembrete = lembretes.montarEmail({ nome: 'Ana', carga_horaria: 60 }, 'https://x.test');
+    mensagens.push({ html: lembrete.html, text: lembrete.texto });
+    for (const { html, text } of mensagens) {
+        assert.match(html, /e-mail automático do Sistema de Controle de Estágio do IFC Campus Videira e não precisa ser respondido/);
+        assert.match(html, /Desenvolvido pela <a href="https:\/\/fabrica\.videira\.ifc\.edu\.br"[^>]*>Fábrica de Software do IFC Campus Videira<\/a>/);
+        assert.match(text, /e-mail automático[\s\S]*não precisa ser respondido/);
+        assert.match(text, /Desenvolvido pela Fábrica de Software do IFC Campus Videira: https:\/\/fabrica\.videira\.ifc\.edu\.br/);
+    }
+    assert.equal(mensagens.length, 4);
+});
