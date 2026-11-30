@@ -192,7 +192,7 @@
                                     <% if (!a.pendencias.length) { %>
                                         <span class="acomp-sem-pendencia">Nenhuma</span>
                                     <% } else { %>
-                                        <button type="button" class="acomp-pendencias" data-abrir-modal="detalhes-<%= a.usuario_id %>"
+                                        <button type="button" class="acomp-pendencias<%= a.prazoBanca && a.prazoBanca.vencido ? ' acomp-pendencias-vencida' : '' %>" data-abrir-modal="detalhes-<%= a.usuario_id %>"
                                             title="<%= a.pendencias.join(' · ') %>" aria-label="<%= plural(a.pendencias.length, 'pendência', 'pendências') %> de <%= a.nome %>: ver detalhes">
                                             <%- icone('alerta', 14) %> <%= a.pendencias.length %>
                                         </button>
@@ -227,6 +227,7 @@
                         <div><dt>Orientador</dt><dd><%= a.orientador_nome || '—' %></dd></div>
                         <div><dt>Supervisor</dt><dd><%= a.supervisor_nome || (a.desligamento_supervisor_nome ? `${a.desligamento_supervisor_nome} (desligado)` : '—') %></dd></div>
                         <div><dt>Último registro</dt><dd><%= a.ultima_atividade ? dataBr(a.ultima_atividade) : '—' %></dd></div>
+                        <% if (a.horas_cumpridas_em) { %><div><dt>Horas cumpridas em</dt><dd><%= dataBr(a.horas_cumpridas_em) %><small>há <%= plural(Number(a.dias_desde_termino), 'dia', 'dias') %></small></dd></div><% } %>
                         <% if (a.banca_data) { %><div><dt>Banca</dt><dd><%= dataBr(a.banca_data) %></dd></div><% } %>
                     </dl>
                     <h3 class="modal-subtitulo">Pendências</h3>
@@ -234,7 +235,7 @@
                         <p class="text-muted">Nenhuma pendência.</p>
                     <% } else { %>
                         <ul class="modal-pendencias">
-                            <% a.pendencias.forEach((p) => { %><li><%- icone('alerta', 14) %> <%= p %></li><% }) %>
+                            <% a.pendencias.forEach((p) => { %><li class="<%= a.prazoBanca && a.prazoBanca.vencido && p.includes('prazo de') ? 'pendencia-vencida' : '' %>"><%- icone('alerta', 14) %> <%= p %></li><% }) %>
                         </ul>
                     <% } %>
                     <div class="modal-acoes">

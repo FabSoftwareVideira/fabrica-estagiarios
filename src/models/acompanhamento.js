@@ -4,6 +4,8 @@ const { CURSOS } = require('../config/cursos');
 const { estagioStatus } = require('../config/status');
 const { formatarDataBr } = require('../utils/datas');
 const { JOIN_DESLIGAMENTO, CAMPOS_DESLIGAMENTO } = require('./alunos');
+// prazo para a apresentação à banca, contado do dia em que as horas foram cumpridas
+const PRAZO_BANCA_DIAS = 60;
 
 // Etapas na ordem em que o estágio acontece.
 const ETAPAS_ACOMPANHAMENTO = [
@@ -32,6 +34,10 @@ async function listarEstudantes({ arquivados = false } = {}) {
                (SELECT TO_CHAR(MAX(data), 'YYYY-MM-DD') FROM atividades WHERE aluno_id = a.usuario_id AND desligamento_id IS NULL) AS ultima_atividade,
                FLOOR(EXTRACT(EPOCH FROM (NOW() - a.relatorio_atualizado_em)) / 86400)::int AS dias_sem_registro,
                TO_CHAR(b.data, 'YYYY-MM-DD') AS banca_data,
+               TO_CHAR((a.horas_cumpridas_em AT TIME ZONE 'America/Sao_Paulo')::date, 'YYYY-MM-DD') AS horas_cumpridas_em,
+               ((NOW() AT TIME ZONE 'America/Sao_Paulo')::date
+                   - (a.horas_cumpridas_em AT TIME ZONE 'America/Sao_Paulo')::date) AS dias_desde_termino,
+               EXISTS (SELECT 1 FROM bancas br WHERE br.aluno_id = a.usuario_id AND br.situacao = 'realizada') AS banca_realizada,
                (a.aviso_conclusao_manual_em AT TIME ZONE 'America/Sao_Paulo')::date
                    = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date AS aviso_enviado_hoje,
                ${CAMPOS_DESLIGAMENTO}
@@ -65,6 +71,16 @@ function detalhar(linha) {
     }
     if (pendentes > 0 && etapa.chave !== 'encerrado') pendencias.push(`${formatarHoras(pendentes)} aguardando validação`);
     if (etapa.chave === 'aguardando_banca' && !linha.banca_data) pendencias.push('Banca não agendada');
+    // prazo de 60 dias para apresentar à banca depois de cumprir as horas
+    const diasDesdeTermino = linha.dias_desde_termino == null ? null : Number(linha.dias_desde_termino);
+    let prazoBanca = null;
+    if (etapa.chave === 'aguardando_banca' && !linha.banca_realizada && diasDesdeTermino !== null) {
+        const restantes = PRAZO_BANCA_DIAS - diasDesdeTermino;
+        prazoBanca = { dias: diasDesdeTermino, restantes, vencido: restantes < 0 };
+        pendencias.push(restantes < 0
+            ? `Terminou há ${diasDesdeTermino} dias sem apresentar à banca: prazo de ${PRAZO_BANCA_DIAS} dias vencido há ${-restantes} dias`
+            : `Terminou há ${diasDesdeTermino} dias e ainda não apresentou à banca (faltam ${restantes} dias do prazo de ${PRAZO_BANCA_DIAS})`);
+    }
 
     return {
         ...linha,
@@ -76,6 +92,7 @@ function detalhar(linha) {
         validadas,
         pendentes,
         percentual: carga > 0 ? Math.min(100, Math.round((validadas / carga) * 100)) : 0,
+        prazoBanca,
         pendencias,
     };
 }
@@ -109,4 +126,4 @@ function resumir(estudantes) {
     return { geral, cursos };
 }
 
-module.exports = { listarEstudantes, detalhar, resumir, formatarHoras, ETAPAS_ACOMPANHAMENTO, SEM_CURSO };
+module.exports = { listarEstudantes, detalhar, resumir, formatarHoras, ETAPAS_ACOMPANHAMENTO, SEM_CURSO, PRAZO_BANCA_DIAS };

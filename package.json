@@ -9,6 +9,7 @@
     "seed:dev": "node src/scripts/seedDev.js",
     "email:weekly": "node src/scripts/enviarRelatorioSemanalSupervisores.js",
     "email:reminders": "node src/scripts/lembretesAtividadesJob.js --enviar",
+    "email:banca-prazo": "node src/scripts/avisarPrazoBanca.js",
     "email:reminders:check": "node src/scripts/lembretesAtividadesJob.js --diagnostico",
     "email:reminders:dry-run": "node src/scripts/lembretesAtividadesJob.js --simular",
     "demo": "node src/scripts/demo.js",

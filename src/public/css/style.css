@@ -1416,6 +1416,10 @@ html.alto-contraste .btn-acao { color: #fff; }
 .acomp-pendencias svg { width: 14px; height: 14px; }
 .acomp-pendencias:hover { background: var(--amarelo-100); border-color: #f2d36b; color: var(--amarelo-700); }
 .acomp-sem-pendencia { font-size: 13px; color: var(--texto-suave); }
+.acomp-pendencias-vencida { color: var(--vermelho-600); border-color: var(--vermelho-600); }
+.acomp-pendencias-vencida:hover { background: var(--vermelho-100); color: var(--vermelho-600); border-color: var(--vermelho-600); }
+.modal-pendencias li.pendencia-vencida { color: var(--vermelho-600); font-weight: 600; }
+.modal-pendencias li.pendencia-vencida svg { color: var(--vermelho-600); }
 
 /* Janela de detalhes (<dialog>) */
 .modal {

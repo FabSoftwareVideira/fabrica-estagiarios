@@ -1256,7 +1256,7 @@ test('acompanhamento: só o administrador vê; totais por curso, etapas, pendên
     const pendencias = Object.fromEntries(todos.map((a) => [a.usuario_id, a.pendencias]));
     assert.deepEqual(pendencias[1], ['4h aguardando validação']);
     assert.deepEqual(pendencias[2], ['Aguardando aprovação do cadastro']);
-    assert.deepEqual(pendencias[3], ['Banca não agendada']);
+    assert.deepEqual(pendencias[3], ['Banca não agendada', 'Terminou há 0 dias e ainda não apresentou à banca (faltam 60 dias do prazo de 60)']);
     assert.deepEqual(pendencias[4], []);
     assert.deepEqual(pendencias[6], ['Curso não informado', 'Sem supervisor', 'Sem registrar há 9 dias']);
     assert.deepEqual(pendencias[7], []);

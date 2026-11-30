@@ -124,7 +124,8 @@ services:
     # administrador e envia se estiver no horário (o próprio script confere o dia e a
     # hora de Brasília e usa um lock no banco para não enviar em dobro).
     <<: *app
-    command: ["sh", "-c", "while true; do node src/scripts/enviarRelatorioSemanalSupervisores.js; sleep 900; done"]
+    # também avisa estudante e orientador quando passam 30 dias do término das horas sem banca marcada
+    command: ["sh", "-c", "while true; do node src/scripts/enviarRelatorioSemanalSupervisores.js; node src/scripts/avisarPrazoBanca.js; sleep 900; done"]
     depends_on:
       fabrica-estagiarios-web:
         condition: service_healthy
