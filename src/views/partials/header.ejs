@@ -46,7 +46,7 @@
                         <% const emBancas = currentPath.startsWith('/professor/bancas') || /^\/professor\/aluno\/\d+\/banca/.test(currentPath); %>
                         <% const papeis = user.papeis || {}; %>
                         <% const externo = user.cargo === 'supervisor'; %>
-                        <% const emAdmin = currentPath === '/professor/administracao' || currentPath.startsWith('/professor/usuarios') || ['/professor/relatorio-semanal', '/professor/professores', '/professor/cadastros'].includes(currentPath); %>
+                        <% const emAdmin = currentPath === '/professor/administracao' || currentPath.startsWith('/professor/usuarios') || ['/professor/relatorio-semanal', '/professor/professores', '/professor/cadastros', '/professor/emails'].includes(currentPath); %>
                         <% const emEmails = currentPath === '/professor/emails'; %>
                         <% const emAcompanhamento = currentPath === '/professor/acompanhamento'; %>
                         <% const emInclusao = currentPath.startsWith('/professor/estagios'); %>
@@ -57,7 +57,6 @@
                         <%# o setor de estágios é quem costuma receber o estudante: inclui o estágio %>
                         <% if (!externo && papeis.servidor) { %>
                             <a href="/professor/estagios" class="nav-link <%= ativo(emInclusao) %>"><%- icone('mais') %> Inclusão de estágios</a>
-                            <a href="/professor/emails" class="nav-link <%= ativo(emEmails) %>"><%- icone('envelope') %> E-mails</a>
                         <% } %>
                         <% if (externo || papeis.orientador || papeis.supervisor) { %>
                             <a href="/professor/dashboard" class="nav-link <%= ativo(!emFichas && !emBancas && !emAdmin && !emAcompanhamento && !emInclusao && !emEmails && currentPath.startsWith('/professor') && currentPath !== '/professor/fichas') %>"><%- icone('usuarios') %> <%= externo ? 'Supervisionados' : 'Estagiários' %></a>
@@ -81,7 +80,8 @@
                     </button>
                     <div class="nav-user-dropdown" id="menu-usuario" hidden>
                         <a href="/perfil" class="nav-user-item"><%- icone('usuario') %> Meu perfil</a>
-                        <% if (user.cargo === 'admin') { %>
+                        <%# administrador e setor de estágios: configurações ficam na Administração %>
+                        <% if (user.cargo === 'admin' || (user.papeis && user.papeis.servidor && user.cargo !== 'supervisor')) { %>
                             <a href="/professor/administracao" class="nav-user-item"><%- icone('escudo') %> Administração</a>
                         <% } %>
                         <div class="nav-user-separador" role="separator"></div>

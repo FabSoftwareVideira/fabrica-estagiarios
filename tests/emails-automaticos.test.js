@@ -51,8 +51,13 @@ test('só administrador e setor de estágios abrem a tela; todos os e-mails come
         await salvar(quem, []);
         assert.equal(await ativo('prazo_banca'), true);
     }
-    // o setor de estágios chega pela barra de navegação
-    assert.match(await (await amb.pedir('/professor/acompanhamento', { como: servidora })).text(), /href="\/professor\/emails" class="nav-link/);
+    // o setor de estágios chega pela Administração, no menu do perfil, como o administrador
+    const comServidora = await (await amb.pedir('/professor/acompanhamento', { como: servidora })).text();
+    assert.doesNotMatch(comServidora, /href="\/professor\/emails" class="nav-link/);
+    assert.match(comServidora, /href="\/professor\/administracao" class="nav-user-item"/);
+    for (const quem of [admin, servidora]) {
+        assert.match(await (await amb.pedir('/professor/administracao', { como: quem })).text(), /href="\/professor\/emails" class="action-card"/);
+    }
 });
 
 test('salvar desliga o que foi desmarcado e registra quem mudou', async () => {

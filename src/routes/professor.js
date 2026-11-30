@@ -134,8 +134,13 @@ const CAMPOS_ORDENACAO_USUARIOS = ['nome', 'email', 'tipo', 'situacao', 'criado_
 
 // Administração: contas, papéis e configurações. Fica separada das telas de
 // alunos e fichas, porque quem administra nem sempre orienta ou supervisiona.
-router.get('/administracao', requireAdmin, async (req, res) => {
-    res.render('professor_administracao', { solicitacoesPendentes: await usuariosModel.contarSupervisoresPendentes() });
+// O setor de estágios também tem a sua Administração, só com o que lhe cabe
+// (e-mails automáticos e aprovação de supervisores); usuários e papéis são do administrador.
+router.get('/administracao', requireVisaoGeral, async (req, res) => {
+    res.render('professor_administracao', {
+        ehAdmin: req.session.user.cargo === 'admin',
+        solicitacoesPendentes: await usuariosModel.contarSupervisoresPendentes(),
+    });
 });
 
 // Primeira tela depois do login: depende dos papéis da pessoa.

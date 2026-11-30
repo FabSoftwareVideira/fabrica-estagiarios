@@ -14,9 +14,14 @@
 
     <main id="conteudo" class="container">
         <%- include('partials/flash') %>
-        <%- include('partials/breadcrumb', { itens: user.cargo === 'admin'
-            ? [{ texto: 'Administração', href: '/professor/administracao' }, { texto: 'Acompanhamento' }]
-            : [{ texto: 'Acompanhamento' }] }) %>
+        <%# sem título visível, para sobrar espaço: o botão de incluir fica na linha da trilha %>
+        <div class="pagina-topo">
+            <%- include('partials/breadcrumb', { itens: user.cargo === 'admin'
+                ? [{ texto: 'Administração', href: '/professor/administracao' }, { texto: 'Acompanhamento' }]
+                : [{ texto: 'Acompanhamento' }] }) %>
+            <a href="/professor/estagios/novo" class="btn btn-success btn-sm"><%- icone('mais') %> Incluir estágio</a>
+        </div>
+        <h1 class="sr-only">Acompanhamento dos estágios</h1>
 
         <% if (typeof solicitacoesPendentes !== 'undefined' && solicitacoesPendentes > 0) { %>
             <section class="card pending-requests-banner" aria-label="Solicitações de supervisores externos">
@@ -54,14 +59,6 @@
             const setaOrdem = (campo) => (filtros.ordenar !== campo ? '↕' : (filtros.dir === 'asc' ? '↑' : '↓'));
             const cursoCurto = (curso) => curso.replace(/^Curso Técnico (de|em) /, '').replace(/ Integrado ao Ensino Médio$/, '');
         %>
-
-        <div class="page-head">
-            <div>
-                <h1>Acompanhamento dos estágios</h1>
-                <p>Situação de cada estudante e de cada curso. Os números não contam estágios arquivados nem contas desativadas; os arquivados ficam no filtro "Arquivados" da lista.</p>
-            </div>
-            <a href="/professor/estagios/novo" class="btn btn-success"><%- icone('mais') %> Incluir estágio</a>
-        </div>
 
         <!-- Números gerais: cada cartão filtra a lista de estudantes -->
         <section class="acomp-tiles" aria-label="Resumo geral">

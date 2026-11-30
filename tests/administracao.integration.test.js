@@ -25,9 +25,15 @@ before(async () => {
 beforeEach(async () => { await amb.semear(); enviados = []; falhaSmtp = null; });
 after(async () => { await amb.fechar(); });
 
-test('administração é exclusiva de administradores', async () => {
+test('administração: completa para o administrador, só configurações do setor para o setor de estágios', async () => {
     assert.equal((await amb.pedir('/professor/administracao', { como: admin })).status, 200);
     assert.equal((await amb.pedir('/professor/administracao', { como: orientadora })).local, '/professor/dashboard');
+    // o setor de estágios tem a sua Administração: e-mails e supervisores externos, sem usuários e papéis
+    const doSetor = await (await amb.pedir('/professor/administracao', { como: servidora })).text();
+    assert.match(doSetor, /href="\/professor\/emails" class="action-card"/);
+    assert.match(doSetor, /Supervisores externos/);
+    assert.doesNotMatch(doSetor, /Usuários e papéis/);
+    assert.match(doSetor, /href="\/professor\/administracao" class="nav-user-item"/);
     assert.match(amb.flash(orientadora).message, /Apenas administradores/);
     assert.equal((await amb.pedir('/professor/professores', { como: admin })).local, '/professor/usuarios');
     assert.equal((await amb.pedir('/professor/cadastros', { como: admin })).local, '/professor/usuarios');

@@ -18,7 +18,7 @@
         <div class="page-head">
             <div>
                 <h1>Administração</h1>
-                <p>Gerencie contas, papéis e configurações da plataforma.</p>
+                <p><%= ehAdmin ? 'Gerencie contas, papéis e configurações da plataforma.' : 'Configurações do setor de estágios.' %></p>
             </div>
         </div>
 
@@ -33,16 +33,25 @@
         <% } %>
 
         <div class="action-grid">
-            <a href="/professor/acompanhamento" class="action-card">
-                <h3><%- icone('olho') %> Acompanhamento</h3>
-                <p>Consulte a situação geral dos estágios, acompanhe pendências e filtre os estudantes.</p>
-                <span class="btn btn-secondary">Ver acompanhamento</span>
-            </a>
-            <a href="/professor/usuarios" class="action-card">
-                <h3><%- icone('usuarios') %> Usuários e papéis</h3>
-                <p>Cadastre e edite estudantes, professores, servidores e supervisores externos; defina os papéis de cada conta.</p>
-                <span class="btn btn-secondary">Gerenciar usuários</span>
-            </a>
+            <%# o setor de estágios já tem o Acompanhamento na barra de navegação %>
+            <% if (ehAdmin) { %>
+                <a href="/professor/acompanhamento" class="action-card">
+                    <h3><%- icone('olho') %> Acompanhamento</h3>
+                    <p>Consulte a situação geral dos estágios, acompanhe pendências e filtre os estudantes.</p>
+                    <span class="btn btn-secondary">Ver acompanhamento</span>
+                </a>
+                <a href="/professor/usuarios" class="action-card">
+                    <h3><%- icone('usuarios') %> Usuários e papéis</h3>
+                    <p>Cadastre e edite estudantes, professores, servidores e supervisores externos; defina os papéis de cada conta.</p>
+                    <span class="btn btn-secondary">Gerenciar usuários</span>
+                </a>
+            <% } else { %>
+                <a href="/professor/usuarios" class="action-card">
+                    <h3><%- icone('usuarios') %> Supervisores externos</h3>
+                    <p>Revise e aprove as solicitações de acesso dos supervisores das empresas.</p>
+                    <span class="btn btn-secondary">Ver solicitações</span>
+                </a>
+            <% } %>
             <a href="/professor/emails" class="action-card">
                 <h3><%- icone('envelope') %> E-mails automáticos</h3>
                 <p>Ligue ou desligue cada e-mail que o sistema envia sozinho: avisos de conclusão, prazo da banca, lembretes, convites e relatório semanal.</p>

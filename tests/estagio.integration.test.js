@@ -1321,7 +1321,9 @@ test('papéis acumuláveis: o administrador combina servidor, orientador, superv
     assert.match(htmlServidor, /href="\/perfil" class="nav-user-item"/);
     assert.match(htmlServidor, /href="\/logout" class="nav-user-item/);
     assert.doesNotMatch(htmlServidor, /href="\/professor\/dashboard" class="nav-link/);
-    assert.doesNotMatch(htmlServidor, /href="\/professor\/administracao"/);
+    // o setor de estágios tem a própria Administração, no menu do perfil (não na barra)
+    assert.match(htmlServidor, /href="\/professor\/administracao" class="nav-user-item"/);
+    assert.doesNotMatch(htmlServidor, /href="\/professor\/administracao" class="nav-link/);
     assert.equal((await requisitar('/professor/aluno/1', { user: 103 })).status, 200);
     assert.equal((await requisitar('/professor/usuarios/novo', { user: 103 })).headers.get('location'), '/professor/dashboard');
     // busca por nome dentro do acompanhamento
