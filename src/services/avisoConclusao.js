@@ -5,6 +5,7 @@
 //   estudante:  escrever o relatório com o orientador e preencher a FAA
 // Cada estágio gera um único aviso (alunos.aviso_conclusao_versao).
 const { pool } = require('../config/database');
+const { emailAtivo } = require('../models/configuracoesEmail');
 const { obterConfiguracaoEmail, escaparHtml, rodapeEmailHtml, RODAPE_EMAIL_TEXTO } = require('./email');
 
 let configurarEmail = obterConfiguracaoEmail;
@@ -128,6 +129,8 @@ async function enviarMensagens(alunoId) {
 async function avisarConclusaoDasHoras(alunoId) {
     let reserva = null;
     try {
+        // desligado na tela "E-mails automáticos": não reserva, para avisar se for religado
+        if (!await emailAtivo('conclusao_horas')) return { enviado: false };
         reserva = await reservar(alunoId);
         if (!reserva) return { enviado: false };
         return { enviado: true, ok: true, papeis: await enviarMensagens(alunoId) };

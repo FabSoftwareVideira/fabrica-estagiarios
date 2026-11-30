@@ -4,6 +4,7 @@
 // porque o UID é fixo por estudante e a SEQUENCE acompanha a versão da banca.
 const { obterConfiguracaoEmail, escaparHtml, rodapeEmailHtml, RODAPE_EMAIL_TEXTO } = require('./email');
 const { formatarDataBr } = require('../utils/datas');
+const { emailAtivo } = require('../models/configuracoesEmail');
 
 let configurarEmail = obterConfiguracaoEmail;
 // Permite trocar o transporte na demonstração e nos testes.
@@ -137,6 +138,7 @@ function montarEmail(banca, tipo, urlAplicacao) {
 // Nunca lança erro: a banca já está salva; devolve { ok, erro } para a rota avisar.
 async function notificarBanca(banca, tipo, destinatarios) {
     try {
+        if (!await emailAtivo('convite_banca')) return { ok: true, enviados: 0, desativado: true };
         const para = (destinatarios || participantesDaBanca(banca)).filter((p) => p.email);
         if (!para.length) return { ok: true, enviados: 0 };
         const { transporte, remetente, enderecoRemetente, urlAplicacao } = configurarEmail();

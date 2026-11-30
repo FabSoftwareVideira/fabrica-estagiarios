@@ -27,7 +27,7 @@ function cabecalhosSeguranca({ https = false } = {}) {
 }
 
 // Campos de formulário que chegam mesmo como lista (caixas de seleção).
-const CAMPOS_EM_LISTA = ['dias_trabalho', 'papeis'];
+const CAMPOS_EM_LISTA = ['dias_trabalho', 'papeis', 'ativos'];
 
 // Os formulários só enviam textos. Um corpo forjado com campo repetido ou
 // aninhado (nome[]=a, nome[x]=b) chegaria como lista ou objeto e derrubaria a

@@ -12,6 +12,7 @@ const { veTodosOsEstagios } = require('../config/papeis');
 // Campos cuja mudança justifica avisar os participantes de novo.
 const CAMPOS_DO_CONVITE = ['data', 'hora_inicio', 'hora_fim', 'sala', 'link_reuniao', 'observacoes', 'orientador_id', 'avaliador_1_id', 'avaliador_2_id', 'convidar_supervisor'];
 const AVISO_SEM_EMAIL = ' Não foi possível enviar o aviso por e-mail; avise os participantes por outro meio.';
+const AVISO_DESATIVADO = ' Os convites de banca por e-mail estão desativados pelo setor de estágios; avise os participantes por outro meio.';
 
 function filtrosDaAgenda(query) {
     const filtros = { inicio: typeof query.inicio === 'string' ? query.inicio : agoraBrasilia().data,
@@ -95,7 +96,8 @@ router.post('/aluno/:id/banca', carregar, async (req, res) => {
                 const removidos = participantesDaBanca(antes).filter((p) => !atuais.has(p.email));
                 if (removidos.length) await notificarBanca(antes, 'removido', removidos);
             }
-            mensagem += envio.ok ? ' Os participantes foram avisados por e-mail, com convite para a agenda.' : AVISO_SEM_EMAIL;
+            mensagem += envio.desativado ? AVISO_DESATIVADO
+                : envio.ok ? ' Os participantes foram avisados por e-mail, com convite para a agenda.' : AVISO_SEM_EMAIL;
         }
         setFlash(req, 'success', mensagem);
         res.redirect('/professor/bancas');
@@ -111,7 +113,7 @@ router.post('/aluno/:id/banca/situacao', carregar, async (req, res) => {
         let mensagem = req.body.situacao === 'cancelada' ? 'Banca cancelada. Sala e participantes liberados neste horário.' : 'Banca marcada como realizada. O encerramento do estágio continua sendo feito pela ata.';
         if (req.body.situacao === 'cancelada') {
             const envio = await notificarBanca(await bancas.buscarPorAluno(req.aluno.usuario_id), 'cancelada');
-            mensagem += envio.ok ? ' Os participantes foram avisados por e-mail.' : AVISO_SEM_EMAIL;
+            mensagem += envio.desativado ? AVISO_DESATIVADO : envio.ok ? ' Os participantes foram avisados por e-mail.' : AVISO_SEM_EMAIL;
         }
         setFlash(req, 'success', mensagem);
         res.redirect('/professor/bancas');

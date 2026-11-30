@@ -1,5 +1,6 @@
 const { pool } = require('../config/database');
 const { obterConfiguracaoEmail, escaparHtml, rodapeEmailHtml, RODAPE_EMAIL_TEXTO } = require('../services/email');
+const { emailAtivo } = require('../models/configuracoesEmail');
 
 const ELEGIVEL = `a.status = 'em_andamento' AND a.arquivado = false
     AND a.encerrado_em IS NULL
@@ -47,6 +48,7 @@ async function executar({ banco = pool, configurarEmail = obterConfiguracaoEmail
         const { rows } = await client.query('SELECT pg_try_advisory_lock(728341, 2) AS adquirido');
         lock = rows[0].adquirido;
         if (!lock) return { ...resultado, motivo: 'em_execucao' };
+        if (!await emailAtivo('lembrete_atividades', client)) return { ...resultado, motivo: 'desativado' };
 
         const { rows: alunos } = await client.query(`SELECT a.usuario_id AS aluno_id,
             a.matricula, a.empresa, a.carga_horaria, u.nome, u.email,

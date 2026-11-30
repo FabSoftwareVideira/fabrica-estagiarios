@@ -1447,6 +1447,20 @@ html.alto-contraste .btn-acao { color: #fff; }
 .modal-acoes form { display: inline-flex; margin: 0; }
 html.alto-contraste .modal-cabecalho h2, html.alto-contraste .modal-subtitulo { color: #ffd700; }
 
+/* Tela "E-mails automáticos" */
+.emails-lista { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 12px; }
+.emails-item { background: var(--superficie); border: 1px solid var(--borda-suave); border-radius: var(--raio-cartao); padding: 16px 20px; box-shadow: var(--sombra); }
+.emails-chave { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; cursor: pointer; }
+.emails-chave input { width: 20px; height: 20px; flex: none; accent-color: var(--verde-600); cursor: pointer; }
+.emails-titulo { font-size: 17px; font-weight: 700; color: var(--azul-900); }
+.emails-detalhes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 20px; margin: 0 0 0 32px; font-size: 14px; }
+.emails-detalhes dt { font-size: 12px; color: var(--texto-suave); text-transform: uppercase; letter-spacing: 0.03em; }
+.emails-detalhes dd { margin: 2px 0 0; }
+.emails-autoria { margin: 8px 0 0 32px; font-size: 13px; color: var(--texto-suave); }
+.emails-item:has(input:not(:checked)) .emails-titulo { color: var(--texto-suave); }
+.emails-item:has(input:not(:checked)) .emails-titulo::after { content: " · desligado"; font-weight: 600; font-size: 13px; color: var(--vermelho-600); }
+html.alto-contraste .emails-titulo { color: #ffd700; }
+
 .agenda-minhas { display: inline-flex; align-items: center; gap: 8px; margin: 0; min-height: 44px; cursor: pointer; white-space: nowrap; }
 .agenda-fields { margin-top: 20px; }
 .agenda-card { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 24px; }

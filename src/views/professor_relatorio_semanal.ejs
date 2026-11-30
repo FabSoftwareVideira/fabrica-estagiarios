@@ -14,7 +14,8 @@
     <main id="conteudo" class="container">
         <%- include('partials/flash') %>
         <%- include('partials/breadcrumb', { itens: [
-            { texto: 'Administração', href: '/professor/administracao' },
+            ...(user.cargo === 'admin' ? [{ texto: 'Administração', href: '/professor/administracao' }] : []),
+            { texto: 'E-mails automáticos', href: '/professor/emails' },
             { texto: 'Relatório semanal' }
         ] }) %>
         <p class="page-subtitle text-muted">Configure o envio do resumo de estágio para os supervisores.</p>

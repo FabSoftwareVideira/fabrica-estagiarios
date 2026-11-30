@@ -7,6 +7,7 @@
 const { pool } = require('../config/database');
 const { obterConfiguracaoEmail, escaparHtml, rodapeEmailHtml, RODAPE_EMAIL_TEXTO } = require('../services/email');
 const { formatarDataBr } = require('../utils/datas');
+const { emailAtivo } = require('../models/configuracoesEmail');
 
 const DIAS_AVISO = 30;
 const PRAZO_BANCA_DIAS = 60;
@@ -107,8 +108,9 @@ async function enviar(transporte, remetente, mensagens) {
 }
 
 async function executar({ banco = pool, configurarEmail = obterConfiguracaoEmail, logger = console } = {}) {
-    const candidatos = await listarCandidatos(banco);
     const resultado = { enviados: 0, falhas: 0 };
+    if (!await emailAtivo('prazo_banca', banco)) return { ...resultado, motivo: 'desativado' };
+    const candidatos = await listarCandidatos(banco);
     if (!candidatos.length) return resultado;
     const { transporte, remetente, urlAplicacao } = configurarEmail();
     for (const alunoId of candidatos) {

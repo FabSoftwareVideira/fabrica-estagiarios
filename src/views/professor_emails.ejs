@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-mails automáticos · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+
+    <main id="conteudo" class="container">
+        <%- include('partials/flash') %>
+        <%- include('partials/breadcrumb', { itens: [
+            ...(user.cargo === 'admin' ? [{ texto: 'Administração', href: '/professor/administracao' }] : []),
+            { texto: 'E-mails automáticos' }
+        ] }) %>
+
+        <div class="page-head">
+            <div>
+                <h1>E-mails automáticos</h1>
+                <p>Escolha quais e-mails o sistema envia sozinho. Desligar um tipo vale para todos os estudantes e professores; as preferências individuais do perfil continuam valendo para quem está ligado.</p>
+            </div>
+        </div>
+
+        <form action="/professor/emails" method="POST" class="emails-form">
+            <ul class="emails-lista">
+                <% tipos.forEach((t) => { %>
+                    <li class="emails-item">
+                        <label class="emails-chave">
+                            <input type="checkbox" name="ativos" value="<%= t.chave %>" <%= t.ativo ? 'checked' : '' %> role="switch">
+                            <span class="emails-titulo"><%= t.titulo %></span>
+                        </label>
+                        <dl class="emails-detalhes">
+                            <div><dt>Quando</dt><dd><%= t.quando %></dd></div>
+                            <div><dt>Para</dt><dd><%= t.para %></dd></div>
+                            <div><dt>Conteúdo</dt><dd><%= t.conteudo %></dd></div>
+                        </dl>
+                        <% if (t.atualizado_em) { %>
+                            <p class="emails-autoria"><%= t.ativo ? 'Ligado' : 'Desligado' %> por <%= t.atualizado_por_nome || 'conta removida' %> em <%= dataBr(t.atualizado_em) %>.</p>
+                        <% } %>
+                        <% if (t.chave === 'conclusao_horas') { %>
+                            <p class="emails-autoria">O botão "Enviar aviso" do Acompanhamento continua funcionando mesmo com este e-mail desligado.</p>
+                        <% } %>
+                    </li>
+                <% }) %>
+                <% if (relatorio) { %>
+                    <li class="emails-item">
+                        <label class="emails-chave">
+                            <input type="checkbox" name="ativos" value="relatorio_semanal" <%= relatorio.habilitado ? 'checked' : '' %> role="switch">
+                            <span class="emails-titulo">Relatório semanal aos supervisores</span>
+                        </label>
+                        <dl class="emails-detalhes">
+                            <div><dt>Quando</dt><dd>Uma vez por semana, no dia e horário programados.</dd></div>
+                            <div><dt>Para</dt><dd>Supervisores com estudantes em andamento (quem não desligou no perfil)</dd></div>
+                            <div><dt>Conteúdo</dt><dd>Horas e atividades da semana de cada estudante.</dd></div>
+                        </dl>
+                        <p class="emails-autoria"><a href="/professor/relatorio-semanal">Programação, destinatários e envio manual</a></p>
+                    </li>
+                <% } %>
+            </ul>
+            <div class="form-actions">
+                <button type="submit"><%- icone('check') %> Salvar</button>
+            </div>
+        </form>
+    </main>
+
+    <%- include('partials/footer') %>
+</body>
+</html>

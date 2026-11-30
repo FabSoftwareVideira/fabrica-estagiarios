@@ -25,6 +25,7 @@ const { lerMatricula, MENSAGEM_MATRICULA } = require('../utils/matricula');
 const { PAPEIS, CHAVES_PAPEIS, papeisDoPerfil, veTodosOsEstagios, temAlunosProprios, telaInicial } = require('../config/papeis');
 const { podeVerAluno, podeArquivar, lerCargaHoraria } = require('../utils/acessoAluno');
 const { avisarConclusaoDasHoras, enviarAvisoManual, textoDoAviso } = require('../services/avisoConclusao');
+const configuracoesEmailModel = require('../models/configuracoesEmail');
 const { conferirFormulario } = require('../utils/versaoEstagio');
 
 // Acompanhamento geral: administradores e servidores do setor de estágios.
@@ -1110,7 +1111,34 @@ router.get(['/professores', '/cadastros'], requireAdmin, (req, res) => {
     res.redirect('/professor/usuarios');
 });
 
-router.get('/relatorio-semanal', requireAdmin, async (req, res) => {
+// ── E-mails automáticos (administrador e setor de estágios) ───────────────
+router.get('/emails', requireVisaoGeral, async (req, res) => {
+    const [tipos, relatorio] = await Promise.all([
+        configuracoesEmailModel.listar(),
+        relatorioSemanalModel.buscarConfiguracao(),
+    ]);
+    res.render('professor_emails', { tipos, relatorio });
+});
+
+router.post('/emails', requireVisaoGeral, async (req, res) => {
+    // caixa desmarcada não é enviada pelo navegador: ausente = desligado
+    const marcados = new Set([].concat(req.body.ativos || []));
+    await configuracoesEmailModel.definir(
+        Object.fromEntries(configuracoesEmailModel.CHAVES.map((chave) => [chave, marcados.has(chave)])),
+        req.session.user.id);
+    const relatorio = await relatorioSemanalModel.buscarConfiguracao();
+    if (relatorio) {
+        await relatorioSemanalModel.salvarConfiguracao({
+            habilitado: marcados.has('relatorio_semanal'),
+            diaSemana: Number(relatorio.dia_semana),
+            horario: relatorio.horario,
+        });
+    }
+    setFlash(req, 'success', 'Configuração dos e-mails automáticos salva.');
+    res.redirect('/professor/emails');
+});
+
+router.get('/relatorio-semanal', requireVisaoGeral, async (req, res) => {
     const [configuracao, destinatarios] = await Promise.all([
         relatorioSemanalModel.buscarConfiguracao(),
         relatorioSemanalModel.listarDestinatarios(),
@@ -1119,7 +1147,7 @@ router.get('/relatorio-semanal', requireAdmin, async (req, res) => {
     res.render('professor_relatorio_semanal', { configuracao, destinatarios });
 });
 
-router.post('/relatorio-semanal', requireAdmin, async (req, res) => {
+router.post('/relatorio-semanal', requireVisaoGeral, async (req, res) => {
     const diaSemana = typeof req.body.dia_semana === 'string' && /^[0-6]$/.test(req.body.dia_semana)
         ? Number(req.body.dia_semana)
         : NaN;
@@ -1140,7 +1168,7 @@ router.post('/relatorio-semanal', requireAdmin, async (req, res) => {
     res.redirect('/professor/relatorio-semanal');
 });
 
-router.post('/relatorio-semanal/enviar-agora', requireAdmin, async (req, res) => {
+router.post('/relatorio-semanal/enviar-agora', requireVisaoGeral, async (req, res) => {
     try {
         const resultado = await enviarRelatorioSemanal({ forcar: true });
         if (!resultado.enviado) {
