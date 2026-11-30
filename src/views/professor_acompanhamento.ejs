@@ -180,12 +180,7 @@
                                     <a href="/professor/aluno/<%= a.usuario_id %>"><strong><%= a.nome %></strong></a>
                                     <small class="acomp-sub"><%= a.cursoCurto %></small>
                                 </td>
-                                <td>
-                                    <%- include('partials/status', { classe: a.etapaClasse, label: a.etapaLabel }) %>
-                                    <% if (a.desligamento_id) { %>
-                                        <%- include('partials/cancelar_desligamento', { id: a.desligamento_id, nome: a.nome, semEscala: a.desligamento_sem_escala, classe: 'acomp-cancelar' }) %>
-                                    <% } %>
-                                </td>
+                                <td><%- include('partials/status', { classe: a.etapaClasse, label: a.etapaLabel }) %></td>
                                 <td class="acomp-horas">
                                     <% if (a.carga > 0) { %>
                                         <span><%= formatarHoras(a.validadas) %> de <%= formatarHoras(a.carga) %></span>
@@ -193,40 +188,20 @@
                                     <% } else { %><span class="text-muted">—</span><% } %>
                                 </td>
                                 <td>
-                                    <%# no máximo duas pendências à vista; as demais ficam no "+N" %>
-                                    <% if (!a.pendencias.length) { %><span class="text-muted">Nenhuma</span><% } %>
-                                    <% a.pendencias.slice(0, 2).forEach((p) => { %><span class="acomp-pendencia"><%= p %></span><% }) %>
-                                    <% if (a.pendencias.length > 2) { %><span class="acomp-pendencia acomp-pendencia-mais" title="<%= a.pendencias.slice(2).join(' · ') %>">+<%= a.pendencias.length - 2 %></span><% } %>
+                                    <%# discreto: só a quantidade; a lista completa fica na janela de detalhes %>
+                                    <% if (!a.pendencias.length) { %>
+                                        <span class="acomp-sem-pendencia">Nenhuma</span>
+                                    <% } else { %>
+                                        <button type="button" class="acomp-pendencias" data-abrir-modal="detalhes-<%= a.usuario_id %>"
+                                            title="<%= a.pendencias.join(' · ') %>" aria-label="<%= plural(a.pendencias.length, 'pendência', 'pendências') %> de <%= a.nome %>: ver detalhes">
+                                            <%- icone('alerta', 14) %> <%= a.pendencias.length %>
+                                        </button>
+                                    <% } %>
                                 </td>
                                 <td>
-                                    <%# funções do setor de estágios: arquivar em qualquer etapa; desarquivar e excluir os arquivados %>
-                                    <div class="table-actions">
-                                        <% if (a.arquivado) { %>
-                                            <form action="/professor/aluno/<%= a.usuario_id %>/desarquivar" method="POST">
-                                                <input type="hidden" name="voltar" value="<%= voltarPara %>">
-                                                <button type="submit" class="btn-secondary btn-sm" aria-label="Desarquivar <%= a.nome %>">Desarquivar</button>
-                                            </form>
-                                            <form action="/professor/aluno/<%= a.usuario_id %>/excluir" method="POST"
-                                                data-confirmar="Excluir <%= a.nome %> definitivamente? A exclusão só é permitida se não houver registros ou vínculos associados.">
-                                                <button type="submit" class="btn-danger btn-sm" aria-label="Excluir <%= a.nome %>">Excluir</button>
-                                            </form>
-                                        <% } else { %>
-                                            <% if (a.etapa === 'aguardando_banca') { %>
-                                                <% if (a.aviso_enviado_hoje) { %>
-                                                    <button type="button" class="btn-secondary btn-sm" disabled title="O aviso deste estudante já foi enviado hoje">Aviso enviado hoje</button>
-                                                <% } else { %>
-                                                    <form action="/professor/aluno/<%= a.usuario_id %>/aviso-conclusao" method="POST"
-                                                        data-confirmar="Enviar por e-mail ao orientador, ao supervisor e a <%= a.nome %> as tarefas finais do estágio (relatório, FAC, FAPO, banca e FAA)? O aviso pode ser enviado uma vez por dia.">
-                                                        <button type="submit" class="btn-secondary btn-sm" aria-label="Enviar aviso das tarefas finais a <%= a.nome %>">Enviar aviso</button>
-                                                    </form>
-                                                <% } %>
-                                            <% } %>
-                                            <form action="/professor/aluno/<%= a.usuario_id %>/arquivar" method="POST"
-                                                data-confirmar="Arquivar o estágio de <%= a.nome %>? Enquanto arquivado, ele sai das listas e não recebe validações.">
-                                                <input type="hidden" name="voltar" value="<%= voltarPara %>">
-                                                <button type="submit" class="btn-secondary btn-sm" aria-label="Arquivar <%= a.nome %>">Arquivar</button>
-                                            </form>
-                                        <% } %>
+                                    <div class="acomp-acoes">
+                                        <button type="button" class="btn-acao" data-abrir-modal="detalhes-<%= a.usuario_id %>" title="Ver detalhes" aria-label="Ver detalhes de <%= a.nome %>"><%- icone('info') %></button>
+                                        <%- include('partials/acomp_acoes', { a, voltarPara, comRotulo: false }) %>
                                     </div>
                                 </td>
                             </tr>
@@ -234,6 +209,42 @@
                     </tbody>
                 </table>
             </div>
+
+            <%# Detalhes de cada estudante: pendências completas, responsáveis e ações %>
+            <% estudantes.forEach((a) => { %>
+                <dialog class="modal" id="detalhes-<%= a.usuario_id %>" aria-labelledby="detalhes-<%= a.usuario_id %>-titulo">
+                    <div class="modal-cabecalho">
+                        <div>
+                            <h2 id="detalhes-<%= a.usuario_id %>-titulo"><%= a.nome %></h2>
+                            <p class="text-muted"><%= a.email %> · <%= a.cursoCurto %></p>
+                        </div>
+                        <form method="dialog"><button type="submit" class="btn-acao" aria-label="Fechar" title="Fechar"><%- icone('fechar') %></button></form>
+                    </div>
+                    <dl class="modal-dados">
+                        <div><dt>Etapa</dt><dd><%- include('partials/status', { classe: a.etapaClasse, label: a.etapaLabel }) %></dd></div>
+                        <div><dt>Horas validadas</dt><dd><%= a.carga > 0 ? `${formatarHoras(a.validadas)} de ${formatarHoras(a.carga)} (${a.percentual}%)` : '—' %></dd></div>
+                        <div><dt>Empresa</dt><dd><%= a.empresa || (a.desligamento_empresa ? `${a.desligamento_empresa} (desligado)` : '—') %></dd></div>
+                        <div><dt>Orientador</dt><dd><%= a.orientador_nome || '—' %></dd></div>
+                        <div><dt>Supervisor</dt><dd><%= a.supervisor_nome || (a.desligamento_supervisor_nome ? `${a.desligamento_supervisor_nome} (desligado)` : '—') %></dd></div>
+                        <div><dt>Último registro</dt><dd><%= a.ultima_atividade ? dataBr(a.ultima_atividade) : '—' %></dd></div>
+                        <% if (a.banca_data) { %><div><dt>Banca</dt><dd><%= dataBr(a.banca_data) %></dd></div><% } %>
+                    </dl>
+                    <h3 class="modal-subtitulo">Pendências</h3>
+                    <% if (!a.pendencias.length) { %>
+                        <p class="text-muted">Nenhuma pendência.</p>
+                    <% } else { %>
+                        <ul class="modal-pendencias">
+                            <% a.pendencias.forEach((p) => { %><li><%- icone('alerta', 14) %> <%= p %></li><% }) %>
+                        </ul>
+                    <% } %>
+                    <div class="modal-acoes">
+                        <a href="<%= a.etapa === 'lista_espera' && !a.arquivado ? '/professor/cadastro-aluno/' + a.usuario_id : '/professor/aluno/' + a.usuario_id %>" class="btn btn-sm">
+                            <%- icone(a.etapa === 'lista_espera' && !a.arquivado ? 'check' : 'olho') %> <%= a.etapa === 'lista_espera' && !a.arquivado ? 'Aprovar cadastro' : 'Abrir ficha do estudante' %>
+                        </a>
+                        <%- include('partials/acomp_acoes', { a, voltarPara, comRotulo: true }) %>
+                    </div>
+                </dialog>
+            <% }) %>
 
             <% if (paginacao.total > 0) { %>
                 <%- include('partials/paginacao', {

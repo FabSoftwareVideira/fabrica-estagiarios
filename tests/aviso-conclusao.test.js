@@ -215,3 +215,23 @@ test('todos os e-mails do sistema avisam que são automáticos e trazem o crédi
     }
     assert.equal(mensagens.length, 4);
 });
+
+test('Acompanhamento: ações em ícones, pendências discretas e detalhes numa janela', async () => {
+    await concluirAna();
+    const html = await (await amb.pedir('/professor/acompanhamento', { como: servidora })).text();
+    // na linha: botão de detalhes e ações só com ícone (rótulo para leitores de tela)
+    assert.match(html, new RegExp(`data-abrir-modal="detalhes-${ana}"[^>]*aria-label="Ver detalhes de Ana Andrade"`));
+    assert.match(html, /class="btn-acao" title="Arquivar" aria-label="Arquivar Ana Andrade"/);
+    // a janela traz os dados, as pendências e as mesmas ações com texto
+    const janela = new RegExp(`<dialog class="modal" id="detalhes-${ana}"[\\s\\S]*?</dialog>`).exec(html)?.[0] || '';
+    assert.match(janela, /Olga Orientadora/);
+    assert.match(janela, /Saulo Supervisor/);
+    assert.match(janela, /Pendências/);
+    assert.match(janela, /Abrir ficha do estudante/);
+    assert.match(janela, /Enviar aviso<\/button>/);
+    assert.match(janela, /Arquivar<\/button>/);
+    // pendências na linha só como contagem; a lista completa fica na janela
+    const linhaComPendencia = /<button type="button" class="acomp-pendencias"[^>]*>[\s\S]*?<\/button>/.exec(html)?.[0] || '';
+    assert.match(linhaComPendencia, /\d+\s*<\/button>$/);
+    assert.doesNotMatch(html, /class="acomp-pendencia"/);
+});

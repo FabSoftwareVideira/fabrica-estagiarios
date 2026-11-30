@@ -1,0 +1,39 @@
+<%# Ações do setor de estágios sobre um estudante do Acompanhamento.
+    Parâmetros: a (estudante), voltarPara, comRotulo (true: botões com texto, na janela de detalhes;
+    false: só ícones, na tabela) %>
+<%
+    const rotulo = (texto) => (comRotulo ? ` ${texto}` : '');
+    const classe = (extra = '') => (comRotulo ? `btn-secondary btn-sm ${extra}` : `btn-acao ${extra}`).trim();
+%>
+<% if (a.desligamento_id) { %>
+    <form method="POST" action="/professor/desligamentos/<%= a.desligamento_id %>/reverter">
+        <button type="submit" class="<%= classe() %>" title="Cancelar o desligamento" aria-label="Cancelar o desligamento de <%= a.nome %>"
+            data-confirmar="Cancelar o desligamento de <%= a.nome %>? O estágio anterior volta a valer, com o mesmo supervisor, empresa, horas e fichas. Uma banca que tenha sido cancelada continua cancelada.<%= a.desligamento_sem_escala ? ' A escala deverá ser informada novamente pelo orientador ou pelo setor de estágios, porque não foi guardada nesse desligamento.' : '' %>"><%- icone('refazer') %><%= rotulo('Cancelar desligamento') %></button>
+    </form>
+<% } %>
+<% if (a.arquivado) { %>
+    <form action="/professor/aluno/<%= a.usuario_id %>/desarquivar" method="POST">
+        <input type="hidden" name="voltar" value="<%= voltarPara %>">
+        <button type="submit" class="<%= classe() %>" title="Desarquivar" aria-label="Desarquivar <%= a.nome %>"><%- icone('desarquivar') %><%= rotulo('Desarquivar') %></button>
+    </form>
+    <form action="/professor/aluno/<%= a.usuario_id %>/excluir" method="POST">
+        <button type="submit" class="<%= classe('btn-acao-perigo') %>" title="Excluir definitivamente" aria-label="Excluir <%= a.nome %>"
+            data-confirmar="Excluir <%= a.nome %> definitivamente? A exclusão só é permitida se não houver registros ou vínculos associados."><%- icone('lixeira') %><%= rotulo('Excluir') %></button>
+    </form>
+<% } else { %>
+    <% if (a.etapa === 'aguardando_banca') { %>
+        <% if (a.aviso_enviado_hoje) { %>
+            <button type="button" class="<%= classe() %>" disabled title="O aviso deste estudante já foi enviado hoje" aria-label="Aviso de <%= a.nome %> já enviado hoje"><%- icone('envelope') %><%= rotulo('Aviso enviado hoje') %></button>
+        <% } else { %>
+            <form action="/professor/aluno/<%= a.usuario_id %>/aviso-conclusao" method="POST">
+                <button type="submit" class="<%= classe() %>" title="Enviar aviso das tarefas finais" aria-label="Enviar aviso das tarefas finais a <%= a.nome %>"
+                    data-confirmar="Enviar por e-mail ao orientador, ao supervisor e a <%= a.nome %> as tarefas finais do estágio (relatório, FAC, FAPO, banca e FAA)? O aviso pode ser enviado uma vez por dia."><%- icone('envelope') %><%= rotulo('Enviar aviso') %></button>
+            </form>
+        <% } %>
+    <% } %>
+    <form action="/professor/aluno/<%= a.usuario_id %>/arquivar" method="POST">
+        <input type="hidden" name="voltar" value="<%= voltarPara %>">
+        <button type="submit" class="<%= classe() %>" title="Arquivar" aria-label="Arquivar <%= a.nome %>"
+            data-confirmar="Arquivar o estágio de <%= a.nome %>? Enquanto arquivado, ele sai das listas e não recebe validações."><%- icone('arquivar') %><%= rotulo('Arquivar') %></button>
+    </form>
+<% } %>

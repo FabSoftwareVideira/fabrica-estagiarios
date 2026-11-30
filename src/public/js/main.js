@@ -256,6 +256,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (alvo && !window.confirm(alvo.dataset.confirmar)) evento.preventDefault();
     });
 
+    // janelas de detalhes (<dialog>): abrir pelo botão, fechar clicando fora
+    document.addEventListener('click', (evento) => {
+        const gatilho = evento.target.closest('[data-abrir-modal]');
+        if (gatilho) {
+            const janela = document.getElementById(gatilho.dataset.abrirModal);
+            if (janela && typeof janela.showModal === 'function') janela.showModal();
+            return;
+        }
+        if (evento.target instanceof HTMLDialogElement && evento.target.open) evento.target.close();
+    });
+
     document.querySelectorAll('[data-calendario]').forEach(iniciarCalendario);
     document.querySelectorAll('[data-ata]').forEach(iniciarAta);
     document.querySelectorAll('[data-wizard]').forEach(iniciarWizard);
