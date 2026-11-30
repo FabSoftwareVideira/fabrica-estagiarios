@@ -1,60 +1,37 @@
-<div class="table-actions">
-    <% if (typeof podeCancelarDesligamento === 'function' && podeCancelarDesligamento(user, a)) { %>
-        <%- include('cancelar_desligamento', { id: a.desligamento_id, nome: a.nome, semEscala: a.desligamento_sem_escala }) %>
-    <% } %>
+<%# Ações de cada estudante no painel do professor (orientador ou supervisor).
+    Botões compactos só com ícone (mesmo estilo do Acompanhamento); a ação
+    principal da etapa ganha destaque em verde. Parâmetros: a (estudante), user %>
+<div class="acomp-acoes">
     <% if (typeof podeAbrirEstudante !== 'function' || podeAbrirEstudante(user, a)) { %>
-    <a href="/professor/aluno/<%= a.usuario_id %>" class="btn btn-icon" title="Visualizar" aria-label="Visualizar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-            <circle cx="12" cy="12" r="3"></circle>
-        </svg>
-    </a>
+        <a href="/professor/aluno/<%= a.usuario_id %>" class="btn-acao" title="Ver ficha do estudante" aria-label="Ver ficha de <%= a.nome %>"><%- icone('olho') %></a>
+    <% } %>
+
+    <% if (typeof podeCancelarDesligamento === 'function' && podeCancelarDesligamento(user, a)) { %>
+        <form method="POST" action="/professor/desligamentos/<%= a.desligamento_id %>/reverter">
+            <button type="submit" class="btn-acao" title="Cancelar o desligamento" aria-label="Cancelar o desligamento de <%= a.nome %>"
+                data-confirmar="Cancelar o desligamento de <%= a.nome %>? O estágio anterior volta a valer, com o mesmo supervisor, empresa, horas e fichas. Uma banca que tenha sido cancelada continua cancelada.<%= a.desligamento_sem_escala ? ' A escala deverá ser informada novamente pelo orientador ou pelo setor de estágios, porque não foi guardada nesse desligamento.' : '' %>"><%- icone('refazer') %></button>
+        </form>
     <% } %>
 
     <% if (user.cargo === 'supervisor' && a.status === 'concluido' && !a.encerrado_em && !a.arquivado) { %>
-        <a href="/professor/aluno/<%= a.usuario_id %>/fac" class="btn btn-success btn-sm" title="Preencher FAC" aria-label="Preencher FAC"><%- icone('caneta') %> Preencher FAC</a>
+        <a href="/professor/aluno/<%= a.usuario_id %>/fac" class="btn-acao btn-acao-destaque" title="Preencher FAC" aria-label="Preencher FAC de <%= a.nome %>"><%- icone('caneta') %></a>
     <% } %>
 
     <% if (user.cargo !== 'supervisor' && a.arquivado) { %>
         <form action="/professor/aluno/<%= a.usuario_id %>/desarquivar" method="POST">
-            <button type="submit" class="btn-secondary btn-icon" title="Desarquivar" aria-label="Desarquivar">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="21 8 21 21 3 21 3 8"></polyline>
-                    <rect x="1" y="3" width="22" height="5"></rect>
-                    <polyline points="9 14 12 11 15 14"></polyline>
-                    <line x1="12" y1="11" x2="12" y2="17"></line>
-                </svg>
-            </button>
+            <button type="submit" class="btn-acao" title="Desarquivar" aria-label="Desarquivar <%= a.nome %>"><%- icone('desarquivar') %></button>
         </form>
-
     <% } else if (user.cargo !== 'supervisor') { %>
-        <%# desligado: cadastrar outro estágio é exceção, feita pela ficha do estudante %>
-        <% if (a.status === 'lista_espera' && !a.desligamento_id) { %>
-            <a href="/professor/cadastro-aluno/<%= a.usuario_id %>" class="btn btn-success btn-icon" title="Aprovar" aria-label="Aprovar">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-            </a>
+        <% if (a.status === 'concluido' && Number(a.orientador_id) === Number(user.id)) { %>
+            <% const rotuloAta = a.encerrado_em ? 'Ver ata da banca' : 'Preencher ata da banca'; %>
+            <a href="/professor/aluno/<%= a.usuario_id %>/fare" class="btn-acao<%= a.encerrado_em ? '' : ' btn-acao-destaque' %>" title="<%= rotuloAta %>" aria-label="<%= rotuloAta %> de <%= a.nome %>"><%- icone('arquivo') %></a>
         <% } %>
-
         <%# arquivar em qualquer etapa e excluir são do setor de estágios, pelo Acompanhamento %>
         <% if (a.status === 'lista_espera' || (a.status === 'concluido' && a.encerrado_em)) { %>
             <form action="/professor/aluno/<%= a.usuario_id %>/arquivar" method="POST">
-                <button type="submit" class="btn-secondary btn-icon" title="Arquivar" aria-label="Arquivar">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="21 8 21 21 3 21 3 8"></polyline>
-                        <rect x="1" y="3" width="22" height="5"></rect>
-                        <line x1="10" y1="12" x2="14" y2="12"></line>
-                    </svg>
-                </button>
+                <button type="submit" class="btn-acao" title="Arquivar" aria-label="Arquivar <%= a.nome %>"
+                    data-confirmar="Arquivar o estágio de <%= a.nome %>?"><%- icone('arquivar') %></button>
             </form>
-        <% } %>
-
-        <% if (a.status === 'concluido' && Number(a.orientador_id) === Number(user.id)) { %>
-            <% const rotuloAta = a.encerrado_em ? 'Ver ata da banca' : 'Preencher ata da banca'; %>
-            <a href="/professor/aluno/<%= a.usuario_id %>/fare" class="btn <%= a.encerrado_em ? 'btn-secondary' : 'btn-success' %> btn-icon" title="<%= rotuloAta %>" aria-label="<%= rotuloAta %>">
-                <%- icone('arquivo') %>
-            </a>
         <% } %>
     <% } %>
 </div>
