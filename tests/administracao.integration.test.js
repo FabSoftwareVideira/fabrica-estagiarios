@@ -70,9 +70,49 @@ test('desativar conta: regras de proteção e efeito na sessão', async () => {
     assert.equal(amb.flash(admin).message, 'Usuário ativado.');
     assert.equal((await amb.pedir('/aluno/dashboard', { como: ana })).status, 200);
 
-    // só administrador
+    // o setor de estágios também desativa contas, menos as de administrador; o orientador não
     await amb.pedir(`/professor/usuarios/${ana}/ativo`, { como: servidora, corpo: { ativo: 'false' } });
-    assert.match(amb.flash(servidora).message, /Apenas administradores/);
+    assert.equal(amb.flash(servidora).message, 'Usuário desativado. As sessões abertas serão encerradas.');
+    await amb.pedir(`/professor/usuarios/${admin}/ativo`, { como: servidora, corpo: { ativo: 'false' } });
+    assert.match(amb.flash(servidora).message, /só podem ser alteradas por um administrador/);
+    assert.equal((await amb.sql('SELECT ativo FROM usuarios WHERE id = $1', [admin]))[0].ativo, true);
+    await amb.pedir(`/professor/usuarios/${ana}/ativo`, { como: orientadora, corpo: { ativo: 'true' } });
+    assert.match(amb.flash(orientadora).message, /Apenas administradores e servidores/);
+});
+
+test('setor de estágios gerencia usuários, mas não concede nem retira o papel de administrador', async () => {
+    const lista = await (await amb.pedir('/professor/usuarios', { como: servidora })).text();
+    assert.match(lista, /Gerenciar usuários/);
+    assert.match(lista, new RegExp(`href="/professor/usuarios/${orientadora}/editar"`));
+    // conta de administrador: sem editar, desativar ou excluir
+    assert.doesNotMatch(lista, new RegExp(`href="/professor/usuarios/${admin}/editar"`));
+    assert.doesNotMatch(lista, new RegExp(`/professor/usuarios/${admin}/(ativo|excluir)`));
+    assert.match(lista, /conta de administrador, sem alterações/);
+    assert.equal((await amb.pedir(`/professor/usuarios/${admin}/editar`, { como: servidora })).local, '/professor/usuarios');
+
+    // no formulário, a caixa de administrador fica travada
+    const form = await (await amb.pedir(`/professor/usuarios/${orientadora}/editar`, { como: servidora })).text();
+    assert.match(form, /name="papeis" value="admin"\s*disabled data-travado/);
+    assert.match(form, /só pode ser concedido ou retirado por um administrador/);
+
+    // mesmo forjando o formulário, ninguém vira administrador pelo setor
+    const papeis = (id) => amb.sql('SELECT cargo, papel_servidor FROM professores WHERE usuario_id = $1', [id]);
+    await amb.pedir(`/professor/usuarios/${orientadora}`, { como: servidora, corpo: new URLSearchParams([
+        ['nome', 'Olga Orientadora'], ['email', 'orientadora@ifc.edu.br'], ['tipo', 'interno'],
+        ['papeis', 'admin'], ['papeis', 'orientador'], ['papeis', 'supervisor'], ['papeis', 'servidor']]), metodo: 'POST' });
+    assert.deepEqual(await papeis(orientadora), [{ cargo: 'comum', papel_servidor: true }]);
+    await amb.pedir(`/professor/usuarios/${orientadora}/papeis`, { como: servidora, corpo: new URLSearchParams([['papeis', 'admin'], ['papeis', 'orientador'], ['papeis', 'supervisor']]), metodo: 'POST' });
+    assert.equal((await papeis(orientadora))[0].cargo, 'comum');
+    await amb.pedir('/professor/usuarios', { como: servidora, corpo: new URLSearchParams([
+        ['tipo', 'interno'], ['nome', 'Nova Conta'], ['email', 'nova@ifc.edu.br'], ['papeis', 'admin'], ['papeis', 'servidor']]), metodo: 'POST' });
+    const nova = await amb.sql("SELECT p.cargo, p.papel_servidor FROM professores p JOIN usuarios u ON u.id = p.usuario_id WHERE u.email = 'nova@ifc.edu.br'");
+    assert.deepEqual(nova, [{ cargo: 'comum', papel_servidor: true }]);
+    // nem retira o papel de quem já é administrador
+    await amb.pedir(`/professor/usuarios/${admin}/papeis`, { como: servidora, corpo: new URLSearchParams([['papeis', 'servidor']]), metodo: 'POST' });
+    assert.equal((await papeis(admin))[0].cargo, 'admin');
+    // o administrador continua podendo conceder
+    await amb.pedir(`/professor/usuarios/${outroProfessor}/papeis`, { como: admin, corpo: new URLSearchParams([['papeis', 'admin'], ['papeis', 'orientador']]), metodo: 'POST' });
+    assert.equal((await papeis(outroProfessor))[0].cargo, 'admin');
 });
 
 test('excluir conta só quando não há vínculos', async () => {
@@ -81,7 +121,13 @@ test('excluir conta só quando não há vínculos', async () => {
     await amb.pedir('/professor/usuarios/9999/excluir', { como: admin, corpo: {} });
     assert.match(amb.flash(admin).message, /não encontrado/);
     await amb.pedir(`/professor/usuarios/${orientadora}/excluir`, { como: admin, corpo: {} });
-    assert.match(amb.flash(admin).message, /vínculos associados/);
+    assert.match(amb.flash(admin).message, /vínculo com estágios/);
+    // o setor de estágios segue a mesma regra
+    await amb.pedir(`/professor/usuarios/${orientadora}/excluir`, { como: servidora, corpo: {} });
+    assert.match(amb.flash(servidora).message, /vínculo com estágios/);
+    // estudante com estágio definido, mesmo sem atividades, também tem vínculo
+    await amb.pedir(`/professor/usuarios/${ana}/excluir`, { como: servidora, corpo: {} });
+    assert.match(amb.flash(servidora).message, /vínculo com estágios/);
 
     await amb.pedir(`/professor/usuarios/${outroProfessor}/excluir`, { como: admin, corpo: {} });
     assert.equal(amb.flash(admin).message, 'Usuário excluído com sucesso.');

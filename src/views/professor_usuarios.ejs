@@ -13,7 +13,7 @@
     <main id="conteudo" class="container users-page">
         <%- include('partials/flash') %>
         <%- include('partials/breadcrumb', { itens: [
-            ehAdmin ? { texto: 'Administração', href: '/professor/administracao' } : raizNav(user),
+            { texto: 'Administração', href: '/professor/administracao' },
             { texto: ehAdmin ? 'Usuários' : 'Supervisores externos' }
         ] }) %>
         <div class="page-head">
@@ -147,6 +147,8 @@
                                         : (supervisor ? 'Supervisor externo' : 'Conta interna');
                                     const proprio = Number(usuario.id) === Number(user.id);
                                     const principal = usuario.email.toLowerCase() === ADMIN_PRINCIPAL_EMAIL.toLowerCase();
+                                    // o setor de estágios não altera contas de administrador
+                                    const protegida = user.cargo !== 'admin' && interno && usuario.cargo === 'admin';
                                 %>
                                     <tr>
                                         <td class="user-cell">
@@ -176,8 +178,12 @@
                                         <td><%= new Date(usuario.criado_em).toLocaleDateString('pt-BR') %></td>
                                         <td>
                                             <div class="user-actions">
+                                                <% if (protegida) { %>
+                                                    <span class="user-action user-action-bloqueada" title="Contas de administrador só podem ser alteradas por um administrador" aria-label="<%= usuario.nome %>: conta de administrador, sem alterações"><%- icone('cadeado') %></span>
+                                                <% } else { %>
                                                 <a href="/professor/usuarios/<%= usuario.id %>/editar" class="user-action" title="Editar dados e papéis" aria-label="Editar <%= usuario.nome %>"><%- icone('caneta') %></a>
-                                                <% if (!proprio && !principal) { %>
+                                                <% } %>
+                                                <% if (!proprio && !principal && !protegida) { %>
                                                     <form action="/professor/usuarios/<%= usuario.id %>/ativo" method="POST">
                                                         <input type="hidden" name="ativo" value="<%= usuario.ativo ? 'false' : 'true' %>">
                                                         <button type="submit" class="user-action <%= usuario.ativo ? 'user-action-danger' : 'user-action-positive' %>" title="<%= usuario.ativo ? 'Desativar conta' : 'Ativar conta' %>" aria-label="<%= usuario.ativo ? 'Desativar ' + usuario.nome : 'Ativar ' + usuario.nome %>" <%= usuario.ativo ? `data-confirmar="Desativar esta conta? As sessões abertas serão encerradas."` : '' %>><%- icone(usuario.ativo ? 'cadeado' : 'check') %></button>

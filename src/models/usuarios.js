@@ -178,6 +178,9 @@ async function definirAtivo(id, ativo) {
     return rowCount > 0;
 }
 
+// Referências que não impedem a exclusão: só registram quem alterou uma configuração.
+const TABELAS_SEM_VINCULO = ['configuracoes_emails'];
+
 async function excluirSeSemVinculos(id) {
     const client = await pool.connect();
     try {
@@ -191,7 +194,16 @@ async function excluirSeSemVinculos(id) {
             return { excluido: false, motivo: 'nao_encontrado' };
         }
 
-        await client.query('SELECT usuario_id FROM alunos WHERE usuario_id = $1 FOR UPDATE', [id]);
+        // estudante com estágio definido (aprovado, com orientador ou supervisor,
+        // empresa, ou já encerrado) tem vínculo mesmo sem atividades registradas
+        const { rows: estagio } = await client.query(`
+            SELECT (status <> 'lista_espera' OR orientador_id IS NOT NULL OR supervisor_id IS NOT NULL
+                    OR empresa IS NOT NULL OR encerrado_em IS NOT NULL) AS com_estagio
+            FROM alunos WHERE usuario_id = $1 FOR UPDATE`, [id]);
+        if (estagio[0]?.com_estagio) {
+            await client.query('ROLLBACK');
+            return { excluido: false, motivo: 'vinculado' };
+        }
         const { rows: referencias } = await client.query(
             `SELECT filho_ns.nspname AS filho_schema, filho.relname AS filho_tabela,
                     filho_col.attname AS filho_coluna,
@@ -217,6 +229,8 @@ async function excluirSeSemVinculos(id) {
                 && ['alunos', 'professores'].includes(referencia.filho_tabela)
                 && referencia.filho_coluna === 'usuario_id';
             if (perfilProprio) continue;
+            // registros administrativos que não são vínculo de estágio (ficam sem autor)
+            if (TABELAS_SEM_VINCULO.includes(referencia.filho_tabela)) continue;
 
             const relacao = referencia.pai_tabela === 'usuarios'
                 ? `SELECT EXISTS (

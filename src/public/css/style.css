@@ -331,6 +331,7 @@ button[disabled], .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed
 .table-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .user-actions { display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
 .user-actions form { display: inline-flex; align-items: center; margin: 0; }
+.user-action-bloqueada { cursor: help; opacity: 0.6; }
 /* Formulário de usuário (cadastro e edição) */
 .usuario-form-pagina > form { max-width: none; margin: 0; }
 .user-form-card { max-width: none; padding: 8px 32px 28px; }

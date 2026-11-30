@@ -958,12 +958,12 @@ router.post('/aluno/:id/excluir', requireVisaoGeral, async (req, res) => {
 router.get('/usuarios', requireRole('professor'), async (req, res) => {
     res.locals.PAPEIS = PAPEIS;
     res.locals.papeisDoPerfil = papeisDoPerfil;
-    const ehAdmin = req.session.user.cargo === 'admin';
-    // a fila de supervisores externos é do administrador e do setor de estágios
+    // gestão de usuários: administrador e setor de estágios (lista completa para os dois)
     if (!veTodosOsEstagios(req.session.user)) {
-        setFlash(req, 'error', 'Apenas administradores e servidores do setor de estágios aprovam supervisores externos.');
+        setFlash(req, 'error', 'Apenas administradores e servidores do setor de estágios gerenciam usuários.');
         return res.redirect('/professor/inicio');
     }
+    const ehAdmin = true;
 
     const busca = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const solicitacoesPendentes = await usuariosModel.listarSupervisoresPendentes(ehAdmin ? '' : busca);
@@ -1031,7 +1031,34 @@ function formularioUsuario(res, dados = {}) {
     });
 }
 
-router.get('/usuarios/novo', requireAdmin, (req, res) => formularioUsuario(res));
+// Gestão de usuários: administrador e setor de estágios. O setor de estágios não
+// concede nem retira o papel de administrador e não altera contas de administrador
+// (mudar o e-mail de uma delas, por exemplo, entregaria o acesso a outra pessoa).
+const ehAdministrador = (user) => user.cargo === 'admin';
+
+async function ehContaDeAdministrador(usuarioId) {
+    const perfil = await professoresModel.buscarPorUsuarioId(usuarioId);
+    return Boolean(perfil && perfil.cargo === 'admin');
+}
+
+async function protegerContaDeAdministrador(req, res, next) {
+    if (ehAdministrador(req.session.user)) return next();
+    const id = Number(req.params.id);
+    if (Number.isSafeInteger(id) && id > 0 && await ehContaDeAdministrador(id)) {
+        setFlash(req, 'error', 'Contas de administrador só podem ser alteradas por um administrador.');
+        return res.redirect('/professor/usuarios');
+    }
+    next();
+}
+
+// Quem não é administrador não marca nem desmarca o papel de administrador.
+function limitarPapelAdmin(req, marcados, eraAdmin) {
+    if (ehAdministrador(req.session.user)) return marcados;
+    if (eraAdmin) marcados.add('admin'); else marcados.delete('admin');
+    return marcados;
+}
+
+router.get('/usuarios/novo', requireVisaoGeral, (req, res) => formularioUsuario(res));
 
 async function carregarUsuarioEditado(req, res, next) {
     const id = Number(req.params.id);
@@ -1046,7 +1073,7 @@ async function carregarUsuarioEditado(req, res, next) {
     next();
 }
 
-router.get('/usuarios/:id/editar', requireAdmin, carregarUsuarioEditado, (req, res) => {
+router.get('/usuarios/:id/editar', requireVisaoGeral, protegerContaDeAdministrador, carregarUsuarioEditado, (req, res) => {
     const usuario = req.usuarioEditado;
     formularioUsuario(res, {
         usuario,
@@ -1212,7 +1239,7 @@ async function validarPapeis(alvo, marcados) {
 }
 const papeisComoObjeto = (marcados) => Object.fromEntries(CHAVES_PAPEIS.map((p) => [p, marcados.has(p)]));
 
-router.post('/usuarios', requireAdmin, async (req, res) => {
+router.post('/usuarios', requireVisaoGeral, async (req, res) => {
     const voltar = '/professor/usuarios/novo';
     // aceita também os nomes antigos de tipo: 'professor' e 'servidor' são contas internas
     const tipoInformado = req.body.tipo;
@@ -1241,6 +1268,7 @@ router.post('/usuarios', requireAdmin, async (req, res) => {
         const marcados = lerPapeisMarcados(req.body);
         if (marcados.size === 0 && tipoInformado === 'servidor') marcados.add('servidor');
         if (marcados.size === 0 && tipoInformado === 'professor') { marcados.add('orientador'); marcados.add('supervisor'); }
+        limitarPapelAdmin(req, marcados, false);
         const erroPapeis = await validarPapeis(null, marcados);
         if (erroPapeis) {
             setFlash(req, 'error', erroPapeis);
@@ -1275,7 +1303,7 @@ router.post('/usuarios', requireAdmin, async (req, res) => {
 
 // Edição: nome e e-mail de qualquer conta, mais os dados do tipo dela
 // (estudante: matrícula e curso; interna: papéis; supervisor externo: empresa e função).
-router.post('/usuarios/:id', requireAdmin, carregarUsuarioEditado, async (req, res) => {
+router.post('/usuarios/:id', requireVisaoGeral, protegerContaDeAdministrador, carregarUsuarioEditado, async (req, res) => {
     const usuario = req.usuarioEditado;
     const aluno = req.alunoEditado;
     const professor = req.professorEditado;
@@ -1306,7 +1334,7 @@ router.post('/usuarios/:id', requireAdmin, carregarUsuarioEditado, async (req, r
         if (!empresa || empresa.length > 200 || !funcao || funcao.length > 150) return erro('Informe a empresa e o cargo ou função do supervisor.');
     } else if (professor && !proprio) {
         // ninguém altera os próprios papéis; o administrador principal nunca perde o de administrador
-        marcados = lerPapeisMarcados(req.body);
+        marcados = limitarPapelAdmin(req, lerPapeisMarcados(req.body), professor.cargo === 'admin');
         if (usuario.email.toLowerCase() === ADMIN_PRINCIPAL_EMAIL.toLowerCase()) marcados.add('admin');
         const erroPapeis = await validarPapeis(professor, marcados);
         if (erroPapeis) return erro(erroPapeis);
@@ -1345,7 +1373,7 @@ async function aprovarSupervisorExterno(req, res) {
 router.post('/usuarios/:id/aprovar', requireVisaoGeral, aprovarSupervisorExterno);
 router.post('/supervisores/:id/aprovar', requireVisaoGeral, aprovarSupervisorExterno);
 
-router.post('/usuarios/:id/ativo', requireAdmin, async (req, res) => {
+router.post('/usuarios/:id/ativo', requireVisaoGeral, protegerContaDeAdministrador, async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id < 1) {
         setFlash(req, 'error', 'Usuário inválido.');
@@ -1374,7 +1402,7 @@ router.post('/usuarios/:id/ativo', requireAdmin, async (req, res) => {
     res.redirect('/professor/usuarios');
 });
 
-router.post('/usuarios/:id/excluir', requireAdmin, async (req, res) => {
+router.post('/usuarios/:id/excluir', requireVisaoGeral, protegerContaDeAdministrador, async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id < 1) {
         setFlash(req, 'error', 'Usuário inválido.');
@@ -1397,7 +1425,7 @@ router.post('/usuarios/:id/excluir', requireAdmin, async (req, res) => {
     const resultado = await usuariosModel.excluirSeSemVinculos(id);
     if (!resultado.excluido) {
         setFlash(req, 'error', resultado.motivo === 'vinculado'
-            ? 'Este usuário possui dados ou vínculos associados e não pode ser excluído. Desative a conta para bloquear o acesso.'
+            ? 'Este usuário tem vínculo com estágios (orientação, supervisão, atividades, fichas, bancas ou outros registros) e não pode ser excluído. Desative a conta para bloquear o acesso.'
             : 'Usuário não encontrado.');
         return res.redirect('/professor/usuarios');
     }
@@ -1406,7 +1434,7 @@ router.post('/usuarios/:id/excluir', requireAdmin, async (req, res) => {
 });
 
 // Troca só os papéis de uma conta interna (a edição completa fica em /usuarios/:id).
-router.post('/usuarios/:id/papeis', requireAdmin, async (req, res) => {
+router.post('/usuarios/:id/papeis', requireVisaoGeral, protegerContaDeAdministrador, async (req, res) => {
     const id = Number(req.params.id);
     const voltar = '/professor/usuarios';
     const alvo = Number.isSafeInteger(id) ? await professoresModel.buscarPorUsuarioId(id) : null;
@@ -1418,7 +1446,7 @@ router.post('/usuarios/:id/papeis', requireAdmin, async (req, res) => {
         setFlash(req, 'error', 'Você não pode alterar os próprios papéis.');
         return res.redirect(voltar);
     }
-    const marcados = lerPapeisMarcados(req.body);
+    const marcados = limitarPapelAdmin(req, lerPapeisMarcados(req.body), alvo.cargo === 'admin');
     if (alvo.email.toLowerCase() === ADMIN_PRINCIPAL_EMAIL.toLowerCase()) marcados.add('admin');
     const erroPapeis = await validarPapeis(alvo, marcados);
     if (erroPapeis) {

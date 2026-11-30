@@ -1034,7 +1034,13 @@ test('exclusão de aluno arquivado é da gestão e bloqueada se houver registros
     assert.equal((await consultar('SELECT id FROM usuarios WHERE id=1')).rows.length, 1);
     assert.equal((await consultar('SELECT id FROM atividades WHERE aluno_id=1')).rows.length, 1);
 
+    // sem atividades, mas com estágio definido (orientador, supervisor, empresa): ainda é vínculo
     await db.exec('DELETE FROM atividades WHERE aluno_id=1');
+    await requisitar('/professor/aluno/1/excluir', { user: 104, method: 'POST' });
+    assert.equal((await consultar('SELECT id FROM usuarios WHERE id=1')).rows.length, 1);
+
+    // cadastro que nunca teve estágio definido pode ser excluído
+    await db.exec("UPDATE alunos SET status='lista_espera', orientador_id=NULL, supervisor_id=NULL, empresa=NULL WHERE usuario_id=1");
     const semRegistro = await requisitar('/professor/aluno/1/excluir', {
         user: 104, method: 'POST',
     });
@@ -1325,7 +1331,8 @@ test('papéis acumuláveis: o administrador combina servidor, orientador, superv
     assert.match(htmlServidor, /href="\/professor\/administracao" class="nav-user-item"/);
     assert.doesNotMatch(htmlServidor, /href="\/professor\/administracao" class="nav-link/);
     assert.equal((await requisitar('/professor/aluno/1', { user: 103 })).status, 200);
-    assert.equal((await requisitar('/professor/usuarios/novo', { user: 103 })).headers.get('location'), '/professor/dashboard');
+    // o setor de estágios também cadastra usuários
+    assert.equal((await requisitar('/professor/usuarios/novo', { user: 103 })).status, 200);
     // busca por nome dentro do acompanhamento
     const busca = await (await requisitar('/professor/acompanhamento?q=' + encodeURIComponent('estudante 10'), { user: 103 })).text();
     assert.match(busca, /Estudante 10</); assert.doesNotMatch(busca, /Estudante 2</);
