@@ -591,7 +591,7 @@ test('conta externa escolhe estudante ou solicita perfil de supervisor com empre
 test('aprovação e edição salvam a escala semanal e rejeitam jornadas acima de 6 horas', async () => {
     await db.exec("UPDATE alunos SET status='lista_espera' WHERE usuario_id=1");
     const resposta = await requisitar('/professor/cadastro-aluno/1', {
-        method: 'POST',
+        user: 104, method: 'POST',
         body: {
             empresa: 'Empresa Exemplo',
             carga_horaria: '60',
@@ -834,9 +834,11 @@ test('arquivamento: professor comum só arquiva lista de espera ou estágio ence
     assert.equal((await consultar('SELECT arquivado FROM alunos WHERE usuario_id=2')).rows[0].arquivado, true);
     await requisitar('/professor/aluno/2/desarquivar', { method: 'POST' });
     assert.equal((await consultar('SELECT arquivado FROM alunos WHERE usuario_id=2')).rows[0].arquivado, false);
-    // cadastro na lista de espera ainda sem orientador pode ser arquivado por qualquer professor
+    // a lista de espera é do setor de estágios: professor sem vínculo não arquiva
     await db.exec("UPDATE alunos SET status='lista_espera', orientador_id=NULL, supervisor_id=NULL WHERE usuario_id=8");
     await requisitar('/professor/aluno/8/arquivar', { method: 'POST', user: 103 });
+    assert.equal((await consultar('SELECT arquivado FROM alunos WHERE usuario_id=8')).rows[0].arquivado, false);
+    await requisitar('/professor/aluno/8/arquivar', { method: 'POST', user: 104 });
     assert.equal((await consultar('SELECT arquivado FROM alunos WHERE usuario_id=8')).rows[0].arquivado, true);
 });
 test('dados e fichas do estudante só abrem para responsáveis, banca e gestão; carga horária é validada', async () => {
@@ -1442,9 +1444,9 @@ test('breadcrumbs seguem as seções do menu: administração não vira raiz de 
     assert.deepEqual(await trilha('/perfil', 104), ['Início→/professor/inicio', 'Meu perfil']);
     assert.deepEqual(await trilha('/professor/administracao', 104), ['Administração']);
     assert.deepEqual(await trilha('/professor/usuarios', 104), ['Administração→/professor/administracao', 'Usuários']);
-    // professor comum aprova cadastro voltando para a própria lista, não para o acompanhamento
+    // aprovar cadastro da lista de espera é do setor de estágios: o professor comum é recusado
     await db.exec("UPDATE alunos SET status='lista_espera', orientador_id=NULL, supervisor_id=NULL WHERE usuario_id=2");
-    assert.deepEqual(await trilha('/professor/cadastro-aluno/2', 102), ['Estagiários→/professor/dashboard', 'Aprovar cadastro de Estudante 2']);
+    assert.equal((await requisitar('/professor/cadastro-aluno/2', { user: 102 })).headers.get('location'), '/professor/dashboard');
     assert.deepEqual(await trilha('/professor/aluno/1', 102), ['Estagiários→/professor/dashboard', 'Estudante 1']);
     // quem é só servidor chega aos estudantes pelo acompanhamento
     await requisitar('/professor/usuarios/103/papeis', { user: 104, method: 'POST', body: { papeis: ['servidor'] } });
@@ -1478,7 +1480,9 @@ test('Editar estágio: sem campo de situação, só orientador e administrador, 
     await db.exec("UPDATE alunos SET status='lista_espera' WHERE usuario_id=2");
     const espera = await (await requisitar('/professor/aluno/2', { user: 102 })).text();
     assert.doesNotMatch(espera, /id="panel-estagio"/);
-    assert.match(espera, /href="\/professor\/cadastro-aluno\/2"/);
+    // só a gestão aprova o cadastro
+    assert.doesNotMatch(espera, /href="\/professor\/cadastro-aluno\/2"/);
+    assert.match(await (await requisitar('/professor/aluno/2', { user: 104 })).text(), /href="\/professor\/cadastro-aluno\/2"/);
     const tentativa = await requisitar('/professor/aluno/2', { user: 102, method: 'POST', body: edicao });
     assert.equal(tentativa.headers.get('location'), '/professor/cadastro-aluno/2');
     assert.equal((await empresa(2)).status, 'lista_espera');
@@ -1568,9 +1572,12 @@ test('Editar estágio: dias e horários de trabalho são opcionais', async () =>
 });
 test('aprovação de cadastro: dias e horários de trabalho são opcionais', async () => {
     await db.exec("UPDATE alunos SET status='lista_espera', orientador_id=NULL, supervisor_id=NULL WHERE usuario_id=2");
-    const tela = await (await requisitar('/professor/cadastro-aluno/2', { user: 102 })).text();
+    const tela = await (await requisitar('/professor/cadastro-aluno/2', { user: 104 })).text();
     assert.match(tela, /data-horarios-opcionais/); assert.match(tela, /\(opcional\)<\/span><\/legend>/);
-    const ok = await requisitar('/professor/cadastro-aluno/2', { user: 102, method: 'POST', body: { empresa: 'Empresa Exemplo', carga_horaria: '60', orientador_id: '102' } });
+    // professor comum não aprova cadastros da lista de espera
+    await requisitar('/professor/cadastro-aluno/2', { user: 102, method: 'POST', body: { empresa: 'Empresa Exemplo', carga_horaria: '60', orientador_id: '102' } });
+    assert.equal((await consultar('SELECT status FROM alunos WHERE usuario_id=2')).rows[0].status, 'lista_espera');
+    const ok = await requisitar('/professor/cadastro-aluno/2', { user: 104, method: 'POST', body: { empresa: 'Empresa Exemplo', carga_horaria: '60', orientador_id: '102' } });
     assert.equal(ok.headers.get('location'), '/professor/dashboard');
     const aluno = (await consultar('SELECT status, horario_trabalho FROM alunos WHERE usuario_id=2')).rows[0];
     assert.deepEqual([aluno.status, aluno.horario_trabalho], ['em_andamento', {}]);

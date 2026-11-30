@@ -11,27 +11,20 @@ function ehResponsavel(user, aluno) {
     return mesmaPessoa(aluno.orientador_id, user) || mesmaPessoa(aluno.supervisor_id, user);
 }
 
-// Cadastro na lista de espera ainda sem orientador: aparece para todos os
-// professores, porque qualquer um deles pode aprovar o cadastro.
-function aguardaOrientador(aluno) {
-    return aluno.status === 'lista_espera' && !aluno.orientador_id;
-}
-
-// Consulta dos dados e das fichas: gestores, responsáveis, quem pode aprovar o
-// cadastro e os avaliadores da banca do estudante.
+// Consulta dos dados e das fichas: gestores, responsáveis e os avaliadores da
+// banca do estudante. A lista de espera é do setor de estágios.
 async function podeVerAluno(user, aluno) {
     if (veTodosOsEstagios(user) || ehResponsavel(user, aluno)) return true;
     if (user.cargo === 'supervisor') return false;
-    if (aguardaOrientador(aluno)) return true;
     const banca = await bancasModel.buscarPorAluno(aluno.usuario_id);
     return Boolean(banca) && banca.situacao !== 'cancelada'
         && [banca.orientador_id, banca.avaliador_1_id, banca.avaliador_2_id].some((id) => mesmaPessoa(id, user));
 }
 
-// Arquivar e desarquivar: gestores, responsáveis e quem pode aprovar o cadastro.
+// Arquivar e desarquivar: gestores e responsáveis pelo estudante.
 function podeArquivar(user, aluno) {
     if (user.cargo === 'supervisor') return false;
-    return veTodosOsEstagios(user) || ehResponsavel(user, aluno) || aguardaOrientador(aluno);
+    return veTodosOsEstagios(user) || ehResponsavel(user, aluno);
 }
 
 // Carga horária total do estágio, em horas inteiras. Devolve null se inválida.

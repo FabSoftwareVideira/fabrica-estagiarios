@@ -288,7 +288,9 @@ test('desligado aparece na lista como os demais, com a situação "Desligado" e 
     assert.match(linhaDaAna(doSupervisor), /Ex-supervisionado/);
     assert.doesNotMatch(linhaDaAna(doSupervisor), new RegExp(`href="/professor/aluno/${ana}"`));
     assert.doesNotMatch(doSupervisor, /supervisionados-grid/);
-    assert.match(doSupervisor, /Mostrando 1–3 de 3 estagiário/);
+    // a lista de espera (Carla) não entra no painel: é do setor de estágios
+    assert.match(doSupervisor, /Mostrando 1–2 de 2 estagiário/);
+    assert.doesNotMatch(doSupervisor, /Carla/);
 
     // orientador: vê a situação, mas o cancelamento é de quem desligou ou da gestão
     const doOrientador = await (await amb.pedir('/professor/dashboard', { como: orientadora })).text();
@@ -297,10 +299,11 @@ test('desligado aparece na lista como os demais, com a situação "Desligado" e 
     assert.doesNotMatch(linhaDaAna(doOrientador), botao);
     assert.doesNotMatch(linhaDaAna(doOrientador), /title="Aprovar"/);
 
-    // filtros: "Desligados" separa da lista de espera comum
+    // filtros: "Desligados" tem pílula própria; a lista de espera não aparece no painel
     const filtrar = async (status) => (await amb.pedir(`/professor/dashboard?f=1&status=${status}`, { como: orientadora })).text();
-    assert.match(await filtrar('desligado'), /Ana Andrade/);
-    assert.doesNotMatch(await filtrar('lista_espera'), /Ana Andrade/);
+    const desligados = await filtrar('desligado');
+    assert.match(desligados, /Ana Andrade/);
+    assert.doesNotMatch(desligados, /value="lista_espera"/);
 
     // ficha: aviso com o cancelamento como ação principal e o novo estágio como alternativa
     const fichaOrientador = await (await amb.pedir(`/professor/aluno/${ana}`, { como: orientadora })).text();

@@ -172,7 +172,7 @@
                     </div>
                 </div>
             </div>
-        <% } else if (emEspera && user.cargo !== 'supervisor' && !aluno.arquivado) { %>
+        <% } else if (emEspera && !aluno.arquivado && (ehGestor || (typeof desligamentos !== 'undefined' && desligamentos.length && ehOrientador))) { %>
             <div class="aviso aviso-info" role="status">
                 <%- icone('info') %>
                 <div>

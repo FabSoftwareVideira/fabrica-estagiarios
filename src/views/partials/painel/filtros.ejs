@@ -26,7 +26,6 @@
                     <%- include('../filtro_pilula', { nome: 'situacao', valor: 'desligado', label: 'Desligados', marcado: filtros.situacao.includes('desligado') }) %>
                 <% } else { %>
                     <% const temStatus = (...chaves) => chaves.some((c) => filtros.status.includes(c)); %>
-                    <%- include('../filtro_pilula', { nome: 'status', valor: 'lista_espera', label: 'Lista de espera', marcado: temStatus('lista_espera') }) %>
                     <%- include('../filtro_pilula', { nome: 'status', valor: 'em_andamento', label: 'Em andamento', marcado: temStatus('em_andamento') }) %>
                     <%- include('../filtro_pilula', { nome: 'status', valor: 'aguardando_banca', label: 'Aguardando banca', marcado: temStatus('aguardando_banca', 'concluido') }) %>
                     <%- include('../filtro_pilula', { nome: 'status', valor: 'encerrado', label: 'Encerrado', marcado: temStatus('encerrado', 'concluido') }) %>

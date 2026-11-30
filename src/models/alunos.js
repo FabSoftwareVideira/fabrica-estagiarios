@@ -94,12 +94,12 @@ async function listar({ status, busca, arquivados, limite, offset, ordenarPor, d
 
     if (professorId != null) {
         valores.push(professorId);
-        // além dos próprios estudantes, o professor vê quem está na lista de
-        // espera ainda sem orientador (qualquer professor pode aprovar o cadastro)
-        // e quem ele desligou, enquanto o desligamento puder ser cancelado
+        // os próprios estudantes e quem ele desligou, enquanto o desligamento puder
+        // ser cancelado. A lista de espera (cadastro aguardando aprovação) é do
+        // setor de estágios e fica só no Acompanhamento.
         filtros.push(`(a.orientador_id = $${valores.length} OR a.supervisor_id = $${valores.length}
-            OR dl.supervisor_id = $${valores.length}
-            OR (a.status = 'lista_espera' AND a.orientador_id IS NULL))`);
+            OR dl.supervisor_id = $${valores.length})`);
+        filtros.push("NOT (a.status = 'lista_espera' AND dl.id IS NULL)");
     } else if (orientadorId != null) {
         valores.push(orientadorId);
         filtros.push(`a.orientador_id = $${valores.length}`);

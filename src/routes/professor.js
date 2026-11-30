@@ -123,9 +123,10 @@ router.use(require('./estagios'));
 
 const TAMANHO_PAGINA = 10;
 const TAMANHO_PAGINA_USUARIOS = 10;
-const STATUS_VALIDOS = ['lista_espera', 'em_andamento', 'aguardando_banca', 'encerrado', 'concluido', 'desligado'];
+// a lista de espera não entra no painel: aprovar cadastros é do setor de estágios
+const STATUS_VALIDOS = ['em_andamento', 'aguardando_banca', 'encerrado', 'concluido', 'desligado'];
 const CAMPOS_ORDENACAO = ['nome', 'supervisor', 'horas', 'status'];
-const STATUS_FILTRO = ['lista_espera', 'em_andamento', 'aguardando_banca', 'encerrado', 'desligado'];
+const STATUS_FILTRO = ['em_andamento', 'aguardando_banca', 'encerrado', 'desligado'];
 const SITUACOES_SUPERVISOR = ['andamento', 'concluido', 'desligado'];
 const CAMPOS_ORDENACAO_USUARIOS = ['nome', 'email', 'tipo', 'situacao', 'criado_em'];
 
@@ -746,6 +747,14 @@ async function alterarValidacao(req, res, status) {
 router.post('/aluno/:id/atividade/:atividadeId/validar', (req, res) => alterarValidacao(req, res, 'validada'));
 router.post('/aluno/:id/atividade/:atividadeId/invalidar', (req, res) => alterarValidacao(req, res, 'invalidada'));
 
+// Aprovar um cadastro da lista de espera é do setor de estágios (e do
+// administrador). Depois de um desligamento, o orientador também cadastra o
+// novo estágio do estudante.
+function podeCadastrarEstagio(user, aluno, desligamentos) {
+    if (veTodosOsEstagios(user)) return true;
+    return desligamentos.length > 0 && Number(aluno.orientador_id) === Number(user.id);
+}
+
 router.get('/cadastro-aluno/:id', async (req, res) => {
     const aluno = await alunosModel.buscarPorUsuarioId(req.params.id);
     if (!aluno || aluno.status !== 'lista_espera') {
@@ -753,8 +762,10 @@ router.get('/cadastro-aluno/:id', async (req, res) => {
         return res.redirect('/professor/dashboard');
     }
     const desligamentos = await desligamentosModel.listar(aluno.usuario_id);
-    if (desligamentos.length && Number(aluno.orientador_id) !== Number(req.session.user.id) && !veTodosOsEstagios(req.session.user)) {
-        setFlash(req, 'error', 'Apenas o orientador ou a gestão pode cadastrar o novo estágio.');
+    if (!podeCadastrarEstagio(req.session.user, aluno, desligamentos)) {
+        setFlash(req, 'error', desligamentos.length
+            ? 'Apenas o orientador ou a gestão pode cadastrar o novo estágio.'
+            : 'A aprovação de cadastros da lista de espera é feita pelo setor de estágios.');
         return res.redirect('/professor/dashboard');
     }
 
@@ -777,8 +788,10 @@ router.post('/cadastro-aluno/:id', async (req, res) => {
     req.aluno = aluno;
     if (!conferirFormulario(req, res, `/professor/cadastro-aluno/${req.params.id}`)) return;
     const desligamentos = await desligamentosModel.listar(aluno.usuario_id);
-    if (desligamentos.length && Number(aluno.orientador_id) !== Number(req.session.user.id) && !veTodosOsEstagios(req.session.user)) {
-        setFlash(req, 'error', 'Apenas o orientador ou a gestão pode cadastrar o novo estágio.');
+    if (!podeCadastrarEstagio(req.session.user, aluno, desligamentos)) {
+        setFlash(req, 'error', desligamentos.length
+            ? 'Apenas o orientador ou a gestão pode cadastrar o novo estágio.'
+            : 'A aprovação de cadastros da lista de espera é feita pelo setor de estágios.');
         return res.redirect('/professor/dashboard');
     }
 
