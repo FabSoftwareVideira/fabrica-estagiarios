@@ -38,9 +38,7 @@
     <main id="conteudo" class="container indicadores">
         <%- include('partials/flash') %>
         <div class="pagina-topo">
-            <%- include('partials/breadcrumb', { itens: user.cargo === 'admin'
-                ? [{ texto: 'Administração', href: '/professor/administracao' }, { texto: 'Indicadores' }]
-                : [{ texto: 'Indicadores' }] }) %>
+            <%- include('partials/breadcrumb', { itens: [{ texto: 'Administração', href: '/professor/administracao' }, { texto: 'Indicadores' }] }) %>
             <a href="/professor/acompanhamento" class="btn btn-secondary btn-sm"><%- icone('olho') %> Acompanhamento</a>
         </div>
         <h1 class="sr-only">Indicadores dos estágios</h1>
