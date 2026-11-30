@@ -108,3 +108,24 @@ test('a mensagem escapa os nomes e omite quem não tem e-mail', () => {
     assert.match(mensagens[0].html, /Ana &lt;b&gt;/);
     assert.match(mensagens[0].html, /A &amp; B/);
 });
+
+test('aba de fichas indica com um selo quem preenche cada ficha', async () => {
+    await amb.sql("UPDATE alunos SET status = 'concluido' WHERE usuario_id = $1", [ana]);
+    const selo = (html, ficha) => new RegExp(`${ficha}[^<]*<span class="responsavel-ficha"[^>]*><span class="sr-only">Responsável pelo preenchimento: </span>([^<]+)</span>`).exec(html)?.[1];
+
+    const doOrientador = await (await amb.pedir(`/professor/aluno/${ana}?aba=fichas`, { como: orientadora })).text();
+    assert.equal(selo(doOrientador, 'FAA · Autoavaliação'), 'Estudante');
+    assert.equal(selo(doOrientador, 'FAC · Avaliação do supervisor'), 'Supervisor');
+    assert.equal(selo(doOrientador, 'FAPO · Avaliação do orientador'), 'Orientador · você');
+    assert.equal(selo(doOrientador, 'Ata da banca'), 'Orientador · você');
+    assert.equal(selo(doOrientador, 'Ficha de acompanhamento'), 'Gerada pelo sistema');
+
+    const doSupervisor = await (await amb.pedir(`/professor/aluno/${ana}?aba=fichas`, { como: supervisor })).text();
+    assert.equal(selo(doSupervisor, 'FAC · Avaliação do supervisor'), 'Supervisor · você');
+
+    const doEstudante = await (await amb.pedir('/aluno/dashboard?aba=fichas', { como: ana })).text();
+    assert.equal(selo(doEstudante, 'FAA · Autoavaliação'), 'Estudante · você');
+    assert.equal(selo(doEstudante, 'FAC · Avaliação do supervisor'), 'Supervisor');
+    assert.equal(selo(doEstudante, 'FAPO · Avaliação do orientador'), 'Orientador');
+    assert.equal(selo(doEstudante, 'Ata da banca'), 'Orientador');
+});

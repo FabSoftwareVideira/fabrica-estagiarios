@@ -333,21 +333,21 @@
                     <h2>Fichas</h2>
                     <ul class="docs-lista">
                         <% if (aluno.status === 'concluido' && user.cargo !== 'supervisor') { %>
-                            <li><span class="doc-nome">Agendamento da banca<small>Data, sala e participantes</small></span><a href="/professor/aluno/<%= aluno.usuario_id %>/banca" class="btn btn-secondary btn-sm"><%- icone('calendario') %> Consultar / agendar</a></li>
+                            <li><span class="doc-nome"><span class="doc-titulo">Agendamento da banca <%- include('partials/responsavel_ficha', { quem: 'Orientador', voce: ehOrientador }) %></span><small>Data, sala e participantes</small></span><a href="/professor/aluno/<%= aluno.usuario_id %>/banca" class="btn btn-secondary btn-sm"><%- icone('calendario') %> Consultar / agendar</a></li>
                         <% } %>
                         <li>
-                            <span class="doc-nome">Ficha de acompanhamento<small>Atividades validadas e horas</small></span>
+                            <span class="doc-nome"><span class="doc-titulo">Ficha de acompanhamento <%- include('partials/responsavel_ficha', { quem: 'Gerada pelo sistema' }) %></span><small>Atividades registradas pelo estudante e validadas pelo supervisor</small></span>
                             <a href="/professor/aluno/<%= aluno.usuario_id %>/ficha-acompanhamento" class="btn btn-secondary btn-sm"><%- icone('baixar') %> PDF</a>
                         </li>
                         <% if (user.cargo !== 'supervisor') { %>
                             <li>
-                                <span class="doc-nome">FAA · Autoavaliação<small><%= faa ? 'Preenchida pelo aluno' : 'Ainda não preenchida' %></small></span>
+                                <span class="doc-nome"><span class="doc-titulo">FAA · Autoavaliação <%- include('partials/responsavel_ficha', { quem: 'Estudante' }) %></span><small><%= faa ? 'Preenchida pelo aluno' : 'Ainda não preenchida' %></small></span>
                                 <% if (faa) { %><a href="/professor/aluno/<%= aluno.usuario_id %>/faa/pdf" class="btn btn-secondary btn-sm"><%- icone('baixar') %> PDF</a><% } %>
                             </li>
                         <% } %>
                         <% if (ehSupervisor || ehOrientador || user.cargo === 'admin' || (user.papeis && user.papeis.servidor)) { %>
                             <li>
-                                <span class="doc-nome">FAC · Avaliação do supervisor<small><%= fac ? 'Média ' + fac.nota.toFixed(1).replace('.', ',') : (facRascunho ? 'Rascunho salvo' : 'Ainda não preenchida') %></small></span>
+                                <span class="doc-nome"><span class="doc-titulo">FAC · Avaliação do supervisor <%- include('partials/responsavel_ficha', { quem: 'Supervisor', voce: ehSupervisor }) %></span><small><%= fac ? 'Média ' + fac.nota.toFixed(1).replace('.', ',') : (facRascunho ? 'Rascunho salvo' : 'Ainda não preenchida') %></small></span>
                                 <span class="table-actions">
                                     <% if (fac || (ehSupervisor && aluno.status === 'concluido' && !encerrado && !aluno.arquivado)) { %><a href="/professor/aluno/<%= aluno.usuario_id %>/fac" class="btn btn-secondary btn-sm"><%= ehSupervisor && !encerrado && !aluno.arquivado ? (facRascunho && !fac ? 'Continuar rascunho' : 'Preencher/editar') : 'Consultar' %></a><% } %>
                                     <% if (fac) { %><a href="/professor/aluno/<%= aluno.usuario_id %>/fac/pdf" class="btn btn-secondary btn-sm"><%- icone('baixar') %> PDF</a><% } %>
@@ -356,14 +356,14 @@
                         <% } %>
                         <% if (aluno.status === 'concluido' && user.cargo !== 'supervisor') { %>
                             <li>
-                                <span class="doc-nome">FAPO · Avaliação do orientador<small><%= fapo ? 'Nota ' + String(fapo.nota).replace('.', ',') : (fapoRascunho ? 'Rascunho salvo' : 'Ainda não preenchida') %></small></span>
+                                <span class="doc-nome"><span class="doc-titulo">FAPO · Avaliação do orientador <%- include('partials/responsavel_ficha', { quem: 'Orientador', voce: ehOrientador }) %></span><small><%= fapo ? 'Nota ' + String(fapo.nota).replace('.', ',') : (fapoRascunho ? 'Rascunho salvo' : 'Ainda não preenchida') %></small></span>
                                 <span class="table-actions">
                                     <% if (podeGerarFapo) { %><a href="/professor/aluno/<%= aluno.usuario_id %>/fapo" class="btn btn-success btn-sm"><%- icone('caneta') %> <%= fapo ? 'Editar' : (fapoRascunho ? 'Continuar rascunho' : 'Preencher') %></a><% } %>
                                     <% if (fapo && ehOrientador) { %><a href="/professor/aluno/<%= aluno.usuario_id %>/fapo/pdf" class="btn btn-secondary btn-sm"><%- icone('baixar') %> PDF</a><% } %>
                                 </span>
                             </li>
                             <li>
-                                <span class="doc-nome">Ata da banca<small><%= encerrado ? 'Estágio encerrado' : (fare ? 'Rascunho salvo' : 'Ainda não preenchida') %></small></span>
+                                <span class="doc-nome"><span class="doc-titulo">Ata da banca <%- include('partials/responsavel_ficha', { quem: 'Orientador', voce: ehOrientador }) %></span><small><%= encerrado ? 'Estágio encerrado' : (fare ? 'Rascunho salvo' : 'Ainda não preenchida') %></small></span>
                                 <span class="table-actions">
                                     <% if (ehOrientador) { %><a href="/professor/aluno/<%= aluno.usuario_id %>/fare" class="btn <%= encerrado ? 'btn-secondary' : 'btn-success' %> btn-sm"><%- icone('caneta') %> <%= encerrado ? 'Ver' : (fare ? 'Continuar' : 'Preencher') %></a><% } %>
                                     <% if (fare && ehOrientador) { %><a href="/professor/aluno/<%= aluno.usuario_id %>/fare/pdf" class="btn btn-secondary btn-sm"><%- icone('baixar') %> PDF</a><% } %>

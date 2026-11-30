@@ -1,0 +1,2 @@
+<%# Selo discreto com quem preenche a ficha. Parâmetros: quem (texto), voce (opcional: é a pessoa logada) %>
+<span class="responsavel-ficha" title="Responsável pelo preenchimento: <%= quem %>"><span class="sr-only">Responsável pelo preenchimento: </span><%= quem %><% if (typeof voce !== 'undefined' && voce) { %> · você<% } %></span>

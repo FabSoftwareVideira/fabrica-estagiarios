@@ -249,7 +249,7 @@
                             <div class="ficha-item-head">
                                 <span class="ficha-icon"><%- icone('lista') %></span>
                                 <div>
-                                    <h3>Ficha de acompanhamento</h3>
+                                    <h3>Ficha de acompanhamento <%- include('partials/responsavel_ficha', { quem: 'Gerada pelo sistema' }) %></h3>
                                     <p>Datas, horários, atividades e horas validadas.</p>
                                 </div>
                             </div>
@@ -264,7 +264,7 @@
                             <div class="ficha-item-head">
                                 <span class="ficha-icon"><%- icone('caneta') %></span>
                                 <div>
-                                    <h3>FAA · Autoavaliação</h3>
+                                    <h3>FAA · Autoavaliação <%- include('partials/responsavel_ficha', { quem: 'Estudante', voce: true }) %></h3>
                                     <p>Sua avaliação do estágio, com notas e comentários.</p>
                                 </div>
                             </div>
@@ -285,7 +285,7 @@
                         </article>
 
                         <article class="ficha-item <%= facSalva ? 'pronta' : '' %>">
-                            <div class="ficha-item-head"><span class="ficha-icon"><%- icone('usuario') %></span><div><h3>FAC · Avaliação do supervisor</h3><p>Preenchida pelo supervisor do estágio.</p></div></div>
+                            <div class="ficha-item-head"><span class="ficha-icon"><%- icone('usuario') %></span><div><h3>FAC · Avaliação do supervisor <%- include('partials/responsavel_ficha', { quem: 'Supervisor' }) %></h3><p>Preenchida pelo supervisor do estágio.</p></div></div>
                             <% if (facSalva) { %><a href="/aluno/fac/pdf" class="btn btn-success"><%- icone('baixar') %> Baixar PDF</a>
                             <% } else { %><span class="ficha-status text-muted">Aguardando o supervisor</span><% } %>
                         </article>
@@ -294,7 +294,7 @@
                             <div class="ficha-item-head">
                                 <span class="ficha-icon"><%- icone('usuario') %></span>
                                 <div>
-                                    <h3>FAPO · Avaliação do orientador</h3>
+                                    <h3>FAPO · Avaliação do orientador <%- include('partials/responsavel_ficha', { quem: 'Orientador' }) %></h3>
                                     <p>Preenchida pelo seu professor orientador.</p>
                                 </div>
                             </div>
@@ -311,7 +311,7 @@
                             <div class="ficha-item-head">
                                 <span class="ficha-icon"><%- icone('escudo') %></span>
                                 <div>
-                                    <h3>Ata da banca</h3>
+                                    <h3>Ata da banca <%- include('partials/responsavel_ficha', { quem: 'Orientador' }) %></h3>
                                     <p>Notas, resultado e assinaturas da banca de avaliação.</p>
                                 </div>
                             </div>
