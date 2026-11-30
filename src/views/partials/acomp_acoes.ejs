@@ -23,7 +23,10 @@
 <% } else { %>
     <% if (a.etapa === 'aguardando_banca') { %>
         <% if (a.aviso_enviado_hoje) { %>
-            <button type="button" class="<%= classe() %>" disabled title="O aviso deste estudante já foi enviado hoje" aria-label="Aviso de <%= a.nome %> já enviado hoje"><%- icone('envelope') %><%= rotulo('Aviso enviado hoje') %></button>
+            <%# não é botão desativado: botão desativado não mostra a dica ao passar o mouse %>
+            <span class="aviso-enviado<%= comRotulo ? ' aviso-enviado-rotulo' : '' %>" role="img" tabindex="0"
+                title="O aviso deste estudante já foi enviado hoje. Um novo envio fica liberado amanhã."
+                aria-label="Aviso de <%= a.nome %> já enviado hoje; um novo envio fica liberado amanhã"><%- icone('envelopeEnviado') %><%= rotulo('Aviso enviado hoje') %></span>
         <% } else { %>
             <form action="/professor/aluno/<%= a.usuario_id %>/aviso-conclusao" method="POST">
                 <button type="submit" class="<%= classe() %>" title="Enviar aviso das tarefas finais" aria-label="Enviar aviso das tarefas finais a <%= a.nome %>"

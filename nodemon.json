@@ -1,0 +1,7 @@
+{
+  "watch": ["src"],
+  "ext": "js,json",
+  "ignore": ["src/public/**", "src/**/*.test.js"],
+  "legacyWatch": true,
+  "pollingInterval": 1000
+}

@@ -1399,6 +1399,13 @@ html.alto-contraste .acomp-curso-texto strong { color: #ffd700; }
 .btn-secondary.btn-acao-perigo { color: var(--vermelho-600); border-color: var(--vermelho-600); }
 .btn-secondary.btn-acao-perigo:hover { background: var(--vermelho-600); color: #fff; }
 html.alto-contraste .btn-acao { color: #fff; }
+.aviso-enviado {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 34px; height: 34px;
+  border-radius: 8px; color: var(--verde-700); cursor: help;
+}
+.aviso-enviado svg { width: 17px; height: 17px; flex: none; }
+.aviso-enviado:focus-visible { outline: none; box-shadow: var(--foco); }
+.aviso-enviado-rotulo { width: auto; height: 36px; padding: 0 14px; border: 1px solid var(--verde-600); border-radius: 999px; font-size: 14px; font-weight: 700; background: var(--verde-100); }
 .acomp-pendencias {
   display: inline-flex; align-items: center; gap: 4px; min-height: 0; padding: 2px 8px; border-radius: 999px;
   background: transparent; border: 1px solid var(--borda-suave); color: var(--amarelo-700);
