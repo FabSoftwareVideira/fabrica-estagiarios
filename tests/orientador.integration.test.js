@@ -104,9 +104,9 @@ test('desligamento preserva histórico e aproveita só horas validadas após sol
     await amb.sql(`INSERT INTO atividades (aluno_id, data, hora_inicio, hora_fim, horas, descricao, status_validacao, avaliado_por)
         VALUES ($1, '2026-10-05', '08:00', '12:00', 4, 'Atividade anterior', 'validada', $2),
                ($1, '2026-10-06', '08:00', '10:00', 2, 'Pendente anterior', 'pendente', NULL)`, [ana, supervisor]);
-    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: orientadora, corpo: {} });
+    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: orientadora, corpo: { motivo: "Mudou de cidade" } });
     assert.match(amb.flash(orientadora).message, /Somente o supervisor/);
-    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: {} });
+    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: { motivo: "Mudou de cidade" } });
     assert.match(amb.flash(supervisor).message, /Comunique o estudante/);
     const [d] = await amb.sql('SELECT * FROM desligamentos WHERE aluno_id = $1', [ana]);
     assert.equal(d.empresa, 'Agro Vale');
@@ -170,7 +170,7 @@ test('desligamento preserva histórico e aproveita só horas validadas após sol
 });
 
 test('supervisor externo desliga sem fichas e sem pedido de aproveitamento', async () => {
-    await amb.pedir(`/professor/aluno/${bruno}/desligar`, { como: externo, corpo: {} });
+    await amb.pedir(`/professor/aluno/${bruno}/desligar`, { como: externo, corpo: { motivo: "Mudou de cidade" } });
     assert.equal(amb.flash(externo).type, 'success');
     const [d] = await amb.sql('SELECT * FROM desligamentos WHERE aluno_id = $1', [bruno]);
     assert.ok(d);
@@ -197,7 +197,7 @@ test('supervisor reverte desligamento e restaura estágio e fichas sem reabrir b
     await amb.sql(`INSERT INTO bancas (aluno_id, orientador_id, avaliador_1_id, avaliador_2_id, data, hora_inicio, hora_fim, sala, situacao)
         VALUES ($1, $2, $3, $4, '2026-12-10', '08:00', '09:00', 'Sala', 'agendada')`,
     [bruno, orientadora, supervisor, outroProfessor]);
-    await amb.pedir(`/professor/aluno/${bruno}/desligar`, { como: externo, corpo: {} });
+    await amb.pedir(`/professor/aluno/${bruno}/desligar`, { como: externo, corpo: { motivo: "Mudou de cidade" } });
     const [d] = await amb.sql('SELECT id FROM desligamentos WHERE aluno_id = $1', [bruno]);
     const botao = `/professor/desligamentos/${d.id}/reverter`;
     assert.match(await (await amb.pedir('/professor/dashboard', { como: externo })).text(), new RegExp(botao));
@@ -235,7 +235,7 @@ test('supervisor reverte desligamento e restaura estágio e fichas sem reabrir b
 });
 
 test('desligamento não pode ser revertido depois do cadastro de novo estágio', async () => {
-    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: {} });
+    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: { motivo: "Mudou de cidade" } });
     const [d] = await amb.sql('SELECT id FROM desligamentos WHERE aluno_id = $1', [ana]);
     await amb.pedir(`/professor/cadastro-aluno/${ana}`, { como: orientadora, corpo: {
         versao_estagio: '1', empresa: 'Outro local', carga_horaria: '100',
@@ -250,7 +250,7 @@ test('desligamento não pode ser revertido depois do cadastro de novo estágio',
 });
 
 test('setor de estágios desliga e desfaz o desligamento em nome do supervisor', async () => {
-    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: servidora, corpo: {} });
+    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: servidora, corpo: { motivo: "Mudou de cidade" } });
     assert.match(amb.flash(servidora).message, /Comunique o estudante/);
     const [d] = await amb.sql('SELECT id, supervisor_id, desligado_por FROM desligamentos WHERE aluno_id = $1', [ana]);
     assert.deepEqual({ supervisor_id: d.supervisor_id, desligado_por: d.desligado_por }, { supervisor_id: supervisor, desligado_por: servidora });
@@ -266,7 +266,7 @@ test('setor de estágios desliga e desfaz o desligamento em nome do supervisor',
 });
 
 test('reversão de desligamento antigo avisa quando a escala não foi preservada', async () => {
-    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: {} });
+    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: { motivo: "Mudou de cidade" } });
     const [d] = await amb.sql('UPDATE desligamentos SET horario_trabalho_anterior = NULL WHERE aluno_id = $1 RETURNING id', [ana]);
     const painel = await (await amb.pedir('/professor/dashboard', { como: supervisor })).text();
     assert.match(painel, /escala deverá ser informada novamente/);
@@ -276,7 +276,7 @@ test('reversão de desligamento antigo avisa quando a escala não foi preservada
 });
 
 test('desligado aparece na lista como os demais, com a situação "Desligado" e o cancelamento para quem pode', async () => {
-    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: {} });
+    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: { motivo: "Mudou de cidade" } });
     const [d] = await amb.sql('SELECT id FROM desligamentos WHERE aluno_id = $1', [ana]);
     const botao = new RegExp(`/professor/desligamentos/${d.id}/reverter`);
     const linhaDaAna = (html) => /<tr>\s*<td>(?:(?!<\/tr>)[\s\S])*Ana Andrade(?:(?!<\/tr>)[\s\S])*<\/tr>/.exec(html)?.[0] || '';
@@ -338,7 +338,7 @@ test('registrar desligamento fica recolhido no fim da ficha', async () => {
 });
 
 test('reversão não sobrescreve fichas criadas depois do desligamento', async () => {
-    await amb.pedir(`/professor/aluno/${bruno}/desligar`, { como: externo, corpo: {} });
+    await amb.pedir(`/professor/aluno/${bruno}/desligar`, { como: externo, corpo: { motivo: "Mudou de cidade" } });
     const [d] = await amb.sql('SELECT id FROM desligamentos WHERE aluno_id = $1', [bruno]);
     await amb.sql("INSERT INTO fapos (aluno_id, nota, comentarios, data_assinatura) VALUES ($1, 7, 'Ficha atual', '2026-11-12')", [bruno]);
     await amb.pedir(`/professor/desligamentos/${d.id}/reverter`, { como: externo, corpo: {} });
@@ -351,7 +351,7 @@ test('reversão não sobrescreve fichas criadas depois do desligamento', async (
 test('desligamentos sucessivos mantêm a decisão sobre cada estágio separadamente', async () => {
     await amb.sql(`INSERT INTO atividades (aluno_id, data, horas, descricao, status_validacao)
         VALUES ($1, '2026-10-05', 3, 'Primeiro local', 'validada')`, [ana]);
-    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: {} });
+    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: { motivo: "Mudou de cidade" } });
     const [primeiro] = await amb.sql('SELECT id FROM desligamentos WHERE aluno_id = $1', [ana]);
     await amb.pedir(`/professor/cadastro-aluno/${ana}`, { como: orientadora, corpo: {
         versao_estagio: '1', empresa: 'Segundo local', carga_horaria: '10',
@@ -360,7 +360,7 @@ test('desligamentos sucessivos mantêm a decisão sobre cada estágio separadame
     assert.equal(amb.flash(orientadora).type, 'success');
     const atividade = await atividades.criar({ alunoId: ana, data: '2026-11-10', horaInicio: '08:00', horaFim: '10:00', horas: 2, descricao: 'Segundo local' });
     await amb.pedir(`/professor/aluno/${ana}/atividade/${atividade.id}/validar`, { como: outroProfessor, corpo: {} });
-    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: outroProfessor, corpo: { versao_estagio: '1' } });
+    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: outroProfessor, corpo: { versao_estagio: '1', motivo: 'Empresa encerrou as vagas' } });
     assert.equal(amb.flash(outroProfessor).type, 'success');
     const historico = await amb.sql('SELECT id, empresa FROM desligamentos WHERE aluno_id = $1 ORDER BY id', [ana]);
     assert.deepEqual(historico.map((d) => d.empresa), ['Agro Vale', 'Segundo local']);
@@ -380,7 +380,7 @@ test('desligamento cancela banca agendada e preserva fichas já preenchidas', as
     await amb.sql(`INSERT INTO bancas (aluno_id, orientador_id, avaliador_1_id, avaliador_2_id, data, hora_inicio, hora_fim, sala, situacao)
         VALUES ($1, $2, $3, $4, '2026-12-10', '08:00', '09:00', 'Sala', 'agendada')`,
     [bruno, orientadora, supervisor, outroProfessor]);
-    await amb.pedir(`/professor/aluno/${bruno}/desligar`, { como: externo, corpo: {} });
+    await amb.pedir(`/professor/aluno/${bruno}/desligar`, { como: externo, corpo: { motivo: "Mudou de cidade" } });
     assert.match(amb.flash(externo).message, /banca agendada foi cancelada; avise os participantes/);
     const [d] = await amb.sql('SELECT fichas_anteriores FROM desligamentos WHERE aluno_id = $1', [bruno]);
     assert.equal(d.fichas_anteriores.faa.empresa, 'Agro Vale');
@@ -392,7 +392,7 @@ test('estágio com banca realizada não pode ser desligado', async () => {
     await amb.sql(`INSERT INTO bancas (aluno_id, orientador_id, avaliador_1_id, avaliador_2_id, data, hora_inicio, hora_fim, sala, situacao)
         VALUES ($1, $2, $3, $4, '2026-10-10', '08:00', '09:00', 'Sala', 'realizada')`,
     [bruno, orientadora, supervisor, outroProfessor]);
-    await amb.pedir(`/professor/aluno/${bruno}/desligar`, { como: externo, corpo: {} });
+    await amb.pedir(`/professor/aluno/${bruno}/desligar`, { como: externo, corpo: { motivo: "Mudou de cidade" } });
     assert.match(amb.flash(externo).message, /banca já foi realizada/);
     assert.equal((await amb.sql('SELECT COUNT(*)::int AS n FROM desligamentos WHERE aluno_id = $1', [bruno]))[0].n, 0);
 });
@@ -561,4 +561,17 @@ test('fichas para impressão: quem tem vínculo ou gestão; estranhos não', asy
 test('estagiário em lista de espera não tem ata nem FAPO', async () => {
     await amb.pedir(`/professor/aluno/${carla}/fare`, { como: orientadora });
     assert.match(amb.flash(orientadora).message, /cumprir todas as horas/);
+});
+
+test('desligamento exige o motivo, que aparece na ficha e no Acompanhamento', async () => {
+    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: {} });
+    assert.match(amb.flash(supervisor).message, /Informe o motivo do desligamento/);
+    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: { motivo: 'x'.repeat(201) } });
+    assert.match(amb.flash(supervisor).message, /até 200 caracteres/);
+    assert.equal((await amb.sql('SELECT COUNT(*)::int AS n FROM desligamentos WHERE aluno_id = $1', [ana]))[0].n, 0);
+
+    await amb.pedir(`/professor/aluno/${ana}/desligar`, { como: supervisor, corpo: { motivo: 'Estudante mudou de cidade' } });
+    assert.equal((await amb.sql('SELECT motivo FROM desligamentos WHERE aluno_id = $1', [ana]))[0].motivo, 'Estudante mudou de cidade');
+    assert.match(await (await amb.pedir(`/professor/aluno/${ana}`, { como: servidora })).text(), /Motivo: Estudante mudou de cidade/);
+    assert.match(await (await amb.pedir('/professor/acompanhamento?etapa=desligado', { como: servidora })).text(), /\(Estudante mudou de cidade\): aguarda novo estágio/);
 });

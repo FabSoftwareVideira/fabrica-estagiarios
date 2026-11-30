@@ -5,7 +5,7 @@ const { pool } = require('../config/database');
 // Enquanto existir, o estudante aparece como "Desligado" nas listas.
 const JOIN_DESLIGAMENTO = `
     LEFT JOIN LATERAL (
-        SELECT d.id, d.supervisor_id, d.supervisor_nome, d.empresa, d.desligado_em,
+        SELECT d.id, d.supervisor_id, d.supervisor_nome, d.empresa, d.desligado_em, d.motivo,
                d.horario_trabalho_anterior IS NULL AS sem_escala
         FROM desligamentos d
         WHERE d.aluno_id = a.usuario_id AND d.revertido_em IS NULL
@@ -14,7 +14,7 @@ const JOIN_DESLIGAMENTO = `
         AND NOT a.arquivado AND a.encerrado_em IS NULL`;
 const CAMPOS_DESLIGAMENTO = `dl.id AS desligamento_id, dl.supervisor_id AS desligamento_supervisor_id,
                 dl.supervisor_nome AS desligamento_supervisor_nome, dl.empresa AS desligamento_empresa,
-                dl.desligado_em, dl.sem_escala AS desligamento_sem_escala`;
+                dl.desligado_em, dl.sem_escala AS desligamento_sem_escala, dl.motivo AS desligamento_motivo`;
 
 async function buscarPorUsuarioId(usuarioId) {
     const { rows } = await pool.query(

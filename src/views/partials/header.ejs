@@ -49,6 +49,7 @@
                         <% const emAdmin = currentPath === '/professor/administracao' || currentPath.startsWith('/professor/usuarios') || ['/professor/relatorio-semanal', '/professor/professores', '/professor/cadastros', '/professor/emails'].includes(currentPath); %>
                         <% const emEmails = currentPath === '/professor/emails'; %>
                         <% const emAcompanhamento = currentPath === '/professor/acompanhamento'; %>
+                        <% const emIndicadores = currentPath.startsWith('/professor/indicadores'); %>
                         <% const emInclusao = currentPath.startsWith('/professor/estagios'); %>
                         <%# o servidor mantém acesso direto; para os demais admins, Acompanhamento fica na Administração %>
                         <% if (!externo && papeis.servidor && user.cargo !== 'admin') { %>
@@ -59,7 +60,7 @@
                             <a href="/professor/estagios" class="nav-link <%= ativo(emInclusao) %>"><%- icone('mais') %> Inclusão de estágios</a>
                         <% } %>
                         <% if (externo || papeis.orientador || papeis.supervisor) { %>
-                            <a href="/professor/dashboard" class="nav-link <%= ativo(!emFichas && !emBancas && !emAdmin && !emAcompanhamento && !emInclusao && !emEmails && currentPath.startsWith('/professor') && currentPath !== '/professor/fichas') %>"><%- icone('usuarios') %> <%= externo ? 'Supervisionados' : 'Estagiários' %></a>
+                            <a href="/professor/dashboard" class="nav-link <%= ativo(!emFichas && !emBancas && !emAdmin && !emAcompanhamento && !emInclusao && !emEmails && !emIndicadores && currentPath.startsWith('/professor') && currentPath !== '/professor/fichas') %>"><%- icone('usuarios') %> <%= externo ? 'Supervisionados' : 'Estagiários' %></a>
                             <% if (!externo && currentPath !== '/supervisor/pendente') { %>
                                 <a href="/professor/fichas" class="nav-link <%= ativo(emFichas) %>"><%- icone('arquivo') %> Fichas</a>
                             <% } %>

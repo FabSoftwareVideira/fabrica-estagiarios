@@ -27,7 +27,8 @@ async function atividades(id, alunoId) {
     return rows;
 }
 
-async function desligar(alunoId, userId, versao, gestor = false) {
+// motivo: texto curto (até 200 caracteres) informado por quem registra.
+async function desligar(alunoId, userId, versao, gestor = false, motivo = null) {
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -55,9 +56,10 @@ async function desligar(alunoId, userId, versao, gestor = false) {
                    (SELECT to_jsonb(f) FROM fares f WHERE f.aluno_id = $1) AS fare,
                    COALESCE((SELECT jsonb_agg(to_jsonb(r)) FROM fichas_rascunhos r WHERE r.aluno_id = $1), '[]'::jsonb) AS rascunhos`, [alunoId]);
         const { rows: criados } = await client.query(`
-            INSERT INTO desligamentos (aluno_id, supervisor_id, supervisor_nome, empresa, desligado_por, fichas_anteriores, horario_trabalho_anterior)
-            VALUES ($1, $2, $3, $4, $7, $5::jsonb, $6::jsonb) RETURNING id`,
-        [alunoId, aluno.supervisor_id, aluno.supervisor_nome || '', aluno.empresa || '', JSON.stringify(fichas[0]), JSON.stringify(aluno.horario_trabalho), userId]);
+            INSERT INTO desligamentos (aluno_id, supervisor_id, supervisor_nome, empresa, desligado_por, fichas_anteriores, horario_trabalho_anterior, motivo)
+            VALUES ($1, $2, $3, $4, $7, $5::jsonb, $6::jsonb, $8) RETURNING id`,
+        [alunoId, aluno.supervisor_id, aluno.supervisor_nome || '', aluno.empresa || '', JSON.stringify(fichas[0]), JSON.stringify(aluno.horario_trabalho), userId,
+            motivo ? String(motivo).trim().slice(0, 200) || null : null]);
         const id = criados[0].id;
         await client.query(`UPDATE atividades SET desligamento_id = $2, contabilizar = false
                             WHERE aluno_id = $1 AND desligamento_id IS NULL`, [alunoId, id]);

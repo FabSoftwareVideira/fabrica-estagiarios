@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indicadores · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+    <%
+        const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+        const nota = (n) => (n === null || n === undefined ? '—' : Number(n).toFixed(1).replace('.', ','));
+        const horas = (n) => `${Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}h`;
+        const pct = (n, max) => (max ? Math.max(2, Math.round((n / max) * 100)) : 0);
+        const consulta = (mudancas = {}) => {
+            const novo = { ...filtros, ...mudancas };
+            const p = new URLSearchParams();
+            if (novo.aba && novo.aba !== 'hoje') p.set('aba', novo.aba);
+            if (novo.curso) p.set('curso', novo.curso);
+            if (novo.periodo) p.set('periodo', novo.periodo);
+            const t = p.toString();
+            return t ? '?' + t : '';
+        };
+        const exportar = (tabela) => `/professor/indicadores/exportar.csv?tabela=${tabela}${filtros.curso ? '&curso=' + encodeURIComponent(filtros.curso) : ''}${filtros.periodo ? '&periodo=' + filtros.periodo : ''}`;
+        const cursoCurto = (c) => c.replace(/^Curso Técnico (de|em) /, '').replace(/ Integrado ao Ensino Médio$/, '');
+        const usaPeriodo = !['hoje'].includes(filtros.aba);
+    %>
+    <%# cabeçalho de cada bloco: título, explicação curta e a planilha do bloco %>
+    <% const cabecalho = (titulo, ajuda, tabela) => `
+        <div class="ind-cabecalho">
+            <div><h2>${titulo}</h2>${ajuda ? `<p class="text-muted">${ajuda}</p>` : ''}</div>
+            ${tabela ? `<a class="btn btn-ghost btn-sm" href="${exportar(tabela)}">${icone('baixar')} Planilha</a>` : ''}
+        </div>`; %>
+
+    <main id="conteudo" class="container indicadores">
+        <%- include('partials/flash') %>
+        <div class="pagina-topo">
+            <%- include('partials/breadcrumb', { itens: user.cargo === 'admin'
+                ? [{ texto: 'Administração', href: '/professor/administracao' }, { texto: 'Indicadores' }]
+                : [{ texto: 'Indicadores' }] }) %>
+            <a href="/professor/acompanhamento" class="btn btn-secondary btn-sm"><%- icone('olho') %> Acompanhamento</a>
+        </div>
+        <h1 class="sr-only">Indicadores dos estágios</h1>
+
+        <form method="GET" action="/professor/indicadores" class="ind-filtros">
+            <% if (filtros.aba !== 'hoje') { %><input type="hidden" name="aba" value="<%= filtros.aba %>"><% } %>
+            <label for="ind-curso" class="sr-only">Curso</label>
+            <select id="ind-curso" name="curso" data-auto-submit>
+                <option value="">Todos os cursos</option>
+                <% cursos.forEach((c) => { %><option value="<%= c %>" <%= filtros.curso === c ? 'selected' : '' %>><%= cursoCurto(c) %></option><% }) %>
+            </select>
+            <label for="ind-periodo" class="sr-only">Período</label>
+            <select id="ind-periodo" name="periodo" data-auto-submit <%= usaPeriodo ? '' : 'disabled' %>>
+                <option value="">Todo o período</option>
+                <% periodos.forEach((p) => { %><option value="<%= p.valor %>" <%= filtros.periodo === p.valor ? 'selected' : '' %>><%= p.rotulo %></option><% }) %>
+            </select>
+            <noscript><button type="submit" class="btn-sm">Aplicar</button></noscript>
+            <span class="text-muted ind-filtros-nota"><%= usaPeriodo ? 'Filas, prazos e projeções mostram a situação de hoje; o período vale para os históricos.' : 'Situação de hoje.' %></span>
+        </form>
+
+        <nav class="dashboard-tab-list ind-abas" aria-label="Indicadores">
+            <% abas.forEach(([chave, rotulo]) => { %>
+                <a href="/professor/indicadores<%= consulta({ aba: chave }) %>" class="dashboard-tab <%= filtros.aba === chave ? 'is-active' : '' %>" <%- filtros.aba === chave ? 'aria-current="page"' : '' %>><%= rotulo %></a>
+            <% }) %>
+        </nav>
+
+        <% if (filtros.aba === 'hoje') { %>
+            <section class="ind-numeros" aria-label="O que pede ação hoje">
+                <a href="#hoje-cadastros" class="ind-numero"><span>Cadastros aguardando aprovação</span><strong><%= dados.cadastros.length %></strong></a>
+                <a href="#hoje-bancas" class="ind-numero"><span>Bancas nos próximos 7 dias</span><strong><%= dados.bancas.length %></strong></a>
+                <a href="#hoje-prazos" class="ind-numero <%= dados.prazosVencendo.length ? 'ind-alerta' : '' %>"><span>Prazos de banca vencendo (45 a 60 dias)</span><strong><%= dados.prazosVencendo.length %></strong></a>
+                <a href="#hoje-prazos" class="ind-numero <%= dados.prazosVencidos.length ? 'ind-perigo' : '' %>"><span>Prazos de banca vencidos</span><strong><%= dados.prazosVencidos.length %></strong></a>
+                <a href="#hoje-validacao" class="ind-numero <%= dados.supervisoresAtrasados.length ? 'ind-alerta' : '' %>"><span>Supervisores com validação atrasada (&gt; 7 dias)</span><strong><%= dados.supervisoresAtrasados.length %></strong></a>
+            </section>
+
+            <div class="ind-grade">
+                <section class="card" id="hoje-cadastros">
+                    <%- cabecalho('Cadastros aguardando aprovação', '', 'hoje-cadastros') %>
+                    <% if (!dados.cadastros.length) { %><p class="text-muted">Nenhum cadastro aguardando.</p><% } else { %>
+                        <ul class="ind-lista"><% dados.cadastros.forEach((a) => { %>
+                            <li><a href="/professor/cadastro-aluno/<%= a.usuario_id %>"><%= a.nome %></a><span><%= a.cursoCurto %> · desde <%= dataBr(a.criado_em) %></span></li>
+                        <% }) %></ul>
+                    <% } %>
+                </section>
+                <section class="card" id="hoje-bancas">
+                    <%- cabecalho('Bancas nos próximos 7 dias', '', 'hoje-bancas') %>
+                    <% if (!dados.bancas.length) { %><p class="text-muted">Nenhuma banca marcada.</p><% } else { %>
+                        <ul class="ind-lista"><% dados.bancas.forEach((b) => { %>
+                            <li><a href="/professor/aluno/<%= b.aluno_id %>"><%= b.nome %></a><span><%= dataBr(b.data) %> às <%= b.hora %> · <%= b.sala %> · <%= b.orientador_nome %></span></li>
+                        <% }) %></ul>
+                    <% } %>
+                </section>
+                <section class="card" id="hoje-prazos">
+                    <%- cabecalho('Prazo da banca', `Estudantes que terminaram as horas há 45 dias ou mais e ainda não apresentaram (prazo de ${prazoBanca} dias).`) %>
+                    <% const prazos = [...dados.prazosVencidos, ...dados.prazosVencendo]; %>
+                    <% if (!prazos.length) { %><p class="text-muted">Nenhum prazo perto de vencer.</p><% } else { %>
+                        <ul class="ind-lista"><% prazos.forEach((a) => { %>
+                            <li class="<%= a.prazo.restantes < 0 ? 'ind-texto-perigo' : '' %>"><a href="/professor/aluno/<%= a.usuario_id %>"><%= a.nome %></a>
+                                <span><%= a.cursoCurto %> · <%= a.prazo.restantes < 0 ? `vencido há ${-a.prazo.restantes} dias` : `faltam ${a.prazo.restantes} dias` %></span></li>
+                        <% }) %></ul>
+                    <% } %>
+                </section>
+                <section class="card" id="hoje-validacao">
+                    <%- cabecalho('Validação atrasada', 'Supervisores com atividade pendente há mais de 7 dias.') %>
+                    <% if (!dados.supervisoresAtrasados.length) { %><p class="text-muted">Nenhuma validação atrasada.</p><% } else { %>
+                        <ul class="ind-lista"><% dados.supervisoresAtrasados.forEach((s) => { %>
+                            <li><strong><%= s.nome %></strong><span><%= plural(s.atividades, 'atividade', 'atividades') %> (<%= horas(s.horas) %>) · a mais antiga há <%= s.dias_mais_antiga %> dias</span></li>
+                        <% }) %></ul>
+                    <% } %>
+                </section>
+            </div>
+        <% } %>
+
+        <% if (filtros.aba === 'fluxo') { %>
+            <section class="card">
+                <%- cabecalho('Funil do estágio', 'Quantos estudantes chegaram a cada etapa (cadastrados no período).', 'funil') %>
+                <div class="ind-funil">
+                    <% dados.funilGeral.forEach((e) => { %>
+                        <div class="ind-barra-linha"><span class="ind-rotulo"><%= e.rotulo %></span>
+                            <span class="ind-trilho"><span class="ind-barra" style="width: <%= e.percentual %>%"></span></span>
+                            <span class="ind-valor"><%= e.n %> <small>(<%= e.percentual %>%)</small></span></div>
+                    <% }) %>
+                </div>
+                <div class="ind-grade ind-grade-cursos">
+                    <% dados.cursos.forEach((c) => { %>
+                        <div>
+                            <h3><%= c.nome %></h3>
+                            <% c.etapas.forEach((e) => { %>
+                                <div class="ind-barra-linha ind-compacta"><span class="ind-rotulo"><%= e.rotulo %></span>
+                                    <span class="ind-trilho"><span class="ind-barra" style="width: <%= e.percentual %>%"></span></span>
+                                    <span class="ind-valor"><%= e.n %></span></div>
+                            <% }) %>
+                        </div>
+                    <% }) %>
+                </div>
+            </section>
+
+            <section class="card">
+                <%- cabecalho('Tempo médio em cada etapa', 'Em dias, entre quem cumpriu as horas no período. Mostra onde os estágios demoram mais.', 'tempos') %>
+                <% const maiorTempo = Math.max(1, ...dados.tempos.flatMap((t) => t.etapas.map((e) => e.dias || 0))); %>
+                <div class="ind-grade ind-grade-cursos">
+                    <% dados.tempos.forEach((t) => { %>
+                        <div>
+                            <h3><%= t.nome %> <small class="text-muted">(<%= plural(t.estudantes, 'estudante', 'estudantes') %>)</small></h3>
+                            <% t.etapas.forEach((e) => { %>
+                                <div class="ind-barra-linha ind-compacta"><span class="ind-rotulo"><%= e.rotulo %></span>
+                                    <span class="ind-trilho"><span class="ind-barra ind-barra-tempo" style="width: <%= e.dias === null ? 0 : pct(e.dias, maiorTempo) %>%"></span></span>
+                                    <span class="ind-valor"><%= e.dias === null ? '—' : `${e.dias} d` %></span></div>
+                            <% }) %>
+                        </div>
+                    <% }) %>
+                </div>
+            </section>
+
+            <section class="card">
+                <%- cabecalho('Prazo da banca', `Quem terminou as horas e ainda não apresentou, pelo tempo desde o término (prazo de ${prazoBanca} dias).`, 'prazo-banca') %>
+                <div class="ind-grade ind-grade-cursos">
+                    <% dados.faixas.forEach((f) => { %>
+                        <div class="ind-faixa ind-faixa-<%= f.chave %>">
+                            <h3><%= f.rotulo %> <span class="ind-contagem"><%= f.estudantes.length %></span></h3>
+                            <ul class="ind-lista"><% f.estudantes.forEach((a) => { %>
+                                <li><a href="/professor/aluno/<%= a.usuario_id %>"><%= a.nome %></a><span><%= a.cursoCurto %> · há <%= a.prazo.dias %> dias</span></li>
+                            <% }) %></ul>
+                        </div>
+                    <% }) %>
+                </div>
+            </section>
+        <% } %>
+
+        <% if (filtros.aba === 'ritmo') { %>
+            <section class="card">
+                <%- cabecalho('Projeção de término', `Pelo ritmo das últimas 4 semanas. Em destaque quem não registra há 4 semanas ou só termina depois de ${dataBr(dados.fimLetivo)} (fim do período letivo).`, 'projecao') %>
+                <% if (!dados.projecao.length) { %><p class="text-muted">Nenhum estágio em andamento.</p><% } else { %>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>Estudante</th><th>Horas</th><th>Ritmo</th><th>Previsão de término</th></tr></thead>
+                        <tbody><% dados.projecao.forEach((a) => { %>
+                            <tr class="<%= a.alerta ? 'ind-linha-alerta' : '' %>">
+                                <td><a href="/professor/aluno/<%= a.usuario_id %>"><strong><%= a.nome %></strong></a><small class="acomp-sub"><%= a.cursoCurto %></small></td>
+                                <td class="ind-num"><%= horas(a.registradas) %> de <%= horas(a.carga_horaria) %>
+                                    <span class="ind-trilho ind-trilho-mini"><span class="ind-barra" style="width: <%= Math.min(100, pct(a.registradas, a.carga_horaria)) %>%"></span></span></td>
+                                <td class="ind-num"><%= a.ritmo ? `${String(a.ritmo).replace('.', ',')} h/semana` : '—' %></td>
+                                <td><%= a.previsao ? dataBr(a.previsao) : 'Sem registros recentes' %>
+                                    <% if (a.alerta === 'atrasa') { %><small class="ind-texto-perigo">depois do fim do período letivo</small><% } %></td>
+                            </tr>
+                        <% }) %></tbody>
+                    </table></div>
+                <% } %>
+            </section>
+
+            <section class="card">
+                <%- cabecalho('Calendário de atividades', `Horas registradas por dia, de ${dataBr(dados.mapa.inicio)} a ${dataBr(dados.mapa.fim)} (${horas(dados.mapa.totalHoras)} no total).`) %>
+                <% const celula = 12; const espaco = 3; const larguraMapa = dados.mapa.semanas.length * (celula + espaco); %>
+                <div class="ind-mapa-rolagem">
+                    <svg class="ind-mapa" viewBox="0 0 <%= larguraMapa + 24 %> <%= 7 * (celula + espaco) + 4 %>" width="<%= larguraMapa + 24 %>" role="img"
+                        aria-label="Mapa de calor das horas registradas por dia">
+                        <% ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].forEach((d, i) => { %><text x="0" y="<%= i * (celula + espaco) + celula - 2 %>" class="ind-mapa-dia"><%= i % 2 ? d : '' %></text><% }) %>
+                        <% dados.mapa.semanas.forEach((semana, s) => { semana.forEach((dia, d) => { if (dia.fora) return; %>
+                            <rect x="<%= 24 + s * (celula + espaco) %>" y="<%= d * (celula + espaco) %>" width="<%= celula %>" height="<%= celula %>" rx="2"
+                                class="ind-nivel-<%= dia.nivel %>"><title><%= dataBr(dia.data) %>: <%= horas(dia.horas) %><%= dia.estudantes ? ` · ${plural(dia.estudantes, 'estudante', 'estudantes')}` : '' %></title></rect>
+                        <% }) }) %>
+                    </svg>
+                </div>
+                <p class="ind-legenda">Menos <% [0, 1, 2, 3, 4].forEach((n) => { %><span class="ind-legenda-cor ind-nivel-<%= n %>"></span><% }) %> Mais</p>
+            </section>
+
+            <section class="card">
+                <%- cabecalho('Sem registrar atividades', 'Estudantes em andamento, do mais tempo sem registro para o menor.', 'sem-registro') %>
+                <% if (!dados.semRegistro.length) { %><p class="text-muted">Todos registraram hoje.</p><% } else { %>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>Estudante</th><th>Dias sem registro</th><th>Última atividade</th><th>Último lembrete</th></tr></thead>
+                        <tbody><% dados.semRegistro.forEach((a) => { %>
+                            <tr class="<%= a.dias_sem_registro > 5 ? 'ind-linha-alerta' : '' %>">
+                                <td><a href="/professor/aluno/<%= a.usuario_id %>"><strong><%= a.nome %></strong></a><small class="acomp-sub"><%= a.cursoCurto %></small></td>
+                                <td class="ind-num"><%= a.dias_sem_registro %></td>
+                                <td><%= a.ultima_atividade ? dataBr(a.ultima_atividade) : '—' %></td>
+                                <td><%= a.ultimo_lembrete ? dataBr(a.ultimo_lembrete) : '—' %></td>
+                            </tr>
+                        <% }) %></tbody>
+                    </table></div>
+                <% } %>
+            </section>
+        <% } %>
+
+        <% if (filtros.aba === 'supervisao') { %>
+            <section class="card">
+                <%- cabecalho('Fila de validação', 'Atividades esperando a validação de cada supervisor, agora.', 'fila-validacao') %>
+                <% if (!dados.fila.length) { %><p class="text-muted">Nenhuma atividade aguardando validação.</p><% } else { %>
+                    <% const maiorFila = Math.max(1, ...dados.fila.map((s) => s.horas)); %>
+                    <% dados.fila.forEach((s) => { %>
+                        <div class="ind-barra-linha"><span class="ind-rotulo"><%= s.nome %><small><%= plural(s.estudantes, 'estudante', 'estudantes') %> · a mais antiga há <%= s.dias_mais_antiga %> dias</small></span>
+                            <span class="ind-trilho"><span class="ind-barra <%= s.dias_mais_antiga > 7 ? 'ind-barra-perigo' : '' %>" style="width: <%= pct(s.horas, maiorFila) %>%"></span></span>
+                            <span class="ind-valor"><%= horas(s.horas) %> <small>(<%= s.atividades %>)</small></span></div>
+                    <% }) %>
+                <% } %>
+            </section>
+
+            <div class="ind-grade">
+                <% [['Tempo de resposta por supervisor', dados.porSupervisor, 'resposta-supervisor'], ['Tempo de resposta por empresa', dados.porEmpresa, 'resposta-empresa']].forEach(([titulo, linhas, tabela]) => { %>
+                    <section class="card">
+                        <%- cabecalho(titulo, 'Dias, em média, entre o registro da atividade e a validação (no período).', tabela) %>
+                        <% if (!linhas.length) { %><p class="text-muted">Nenhuma atividade avaliada no período.</p><% } else { %>
+                            <% const maior = Math.max(1, ...linhas.map((l) => l.dias_medios)); %>
+                            <% linhas.forEach((l) => { %>
+                                <div class="ind-barra-linha ind-compacta"><span class="ind-rotulo"><%= l.nome %><small><%= plural(l.avaliadas, 'atividade', 'atividades') %></small></span>
+                                    <span class="ind-trilho"><span class="ind-barra ind-barra-tempo" style="width: <%= pct(l.dias_medios, maior) %>%"></span></span>
+                                    <span class="ind-valor"><%= String(l.dias_medios).replace('.', ',') %> d</span></div>
+                            <% }) %>
+                        <% } %>
+                    </section>
+                <% }) %>
+            </div>
+
+            <section class="card">
+                <%- cabecalho('Carga por orientador e supervisor', 'Estudantes em andamento ou aguardando banca de cada pessoa, agora.', 'carga') %>
+                <% if (!dados.responsaveis.length) { %><p class="text-muted">Nenhum estágio em aberto.</p><% } else { %>
+                    <p class="ind-legenda"><span class="ind-legenda-cor ind-cor-orientando"></span> Orientandos <span class="ind-legenda-cor ind-cor-supervisionado"></span> Supervisionados</p>
+                    <% dados.responsaveis.forEach((r) => { %>
+                        <div class="ind-barra-linha ind-compacta"><span class="ind-rotulo"><%= r.nome %><small><%= r.andamento %> em andamento · <%= r.aguardandoBanca %> aguardando banca</small></span>
+                            <span class="ind-trilho ind-empilhada">
+                                <span class="ind-barra ind-cor-orientando" style="width: <%= pct(r.orientandos, dados.maxCarga) %>%" title="<%= r.orientandos %> orientandos"></span>
+                                <span class="ind-barra ind-cor-supervisionado" style="width: <%= r.supervisionados ? pct(r.supervisionados, dados.maxCarga) : 0 %>%" title="<%= r.supervisionados %> supervisionados"></span>
+                            </span>
+                            <span class="ind-valor"><%= r.orientandos + r.supervisionados %></span></div>
+                    <% }) %>
+                <% } %>
+            </section>
+        <% } %>
+
+        <% if (filtros.aba === 'empresas') { %>
+            <section class="card">
+                <%- cabecalho('Empresas concedentes', 'Estagiários por empresa (estágios iniciados no período), média da FAC e desligamentos.', 'empresas') %>
+                <% if (!dados.ranking.length) { %><p class="text-muted">Nenhuma empresa no período.</p><% } else { %>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>Empresa</th><th>Estagiários</th><th>Média da FAC</th><th>Desligamentos</th></tr></thead>
+                        <tbody><% dados.ranking.forEach((e) => { %>
+                            <tr>
+                                <td><strong><%= e.nome %></strong><small class="acomp-sub"><%= Object.entries(e.porCurso).map(([c, n]) => `${c}: ${n}`).join(' · ') %></small></td>
+                                <td class="ind-num"><%= e.estagiarios %><span class="ind-trilho ind-trilho-mini"><span class="ind-barra" style="width: <%= pct(e.estagiarios, dados.maxEstagiarios) %>%"></span></span></td>
+                                <td class="ind-num"><%= nota(e.mediaFac) %></td>
+                                <td class="ind-num <%= e.taxaDesligamento >= 25 ? 'ind-texto-perigo' : '' %>"><%= e.desligamentos %><% if (e.desligamentos) { %> <small>(<%= e.taxaDesligamento %>%)</small><% } %></td>
+                            </tr>
+                        <% }) %></tbody>
+                    </table></div>
+                <% } %>
+            </section>
+
+            <section class="card">
+                <%- cabecalho('Desligamentos', 'Desligamentos no período, com o quanto das horas já tinha sido cumprido e o motivo.', 'desligamentos') %>
+                <% if (!dados.desligamentos.length) { %><p class="text-muted">Nenhum desligamento no período.</p><% } else { %>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>Estudante</th><th>Empresa</th><th>Data</th><th>Horas cumpridas</th><th>Motivo</th></tr></thead>
+                        <tbody><% dados.desligamentos.forEach((d) => { %>
+                            <tr>
+                                <td><a href="/professor/aluno/<%= d.aluno_id %>"><strong><%= d.nome %></strong></a><small class="acomp-sub"><%= d.cursoCurto %></small></td>
+                                <td><%= d.empresa %></td>
+                                <td><%= dataBr(d.desligado_em) %></td>
+                                <td class="ind-num"><%= d.percentualHoras %>%<span class="ind-trilho ind-trilho-mini"><span class="ind-barra ind-barra-perigo" style="width: <%= Math.max(2, d.percentualHoras) %>%"></span></span></td>
+                                <td><%= d.motivo || '—' %></td>
+                            </tr>
+                        <% }) %></tbody>
+                    </table></div>
+                <% } %>
+            </section>
+        <% } %>
+
+        <% if (filtros.aba === 'resultados') { %>
+            <section class="card">
+                <%- cabecalho('Notas por curso', 'Estágios encerrados no período: médias da ata e distribuição da nota final.', 'notas') %>
+                <div class="ind-grade ind-grade-cursos">
+                    <% dados.porCurso.forEach((c) => { %>
+                        <div>
+                            <h3><%= c.nome %> <small class="text-muted">(<%= plural(c.encerrados, 'encerrado', 'encerrados') %>)</small></h3>
+                            <dl class="ind-medias">
+                                <div><dt>Nota final</dt><dd><%= nota(c.medias.final) %></dd></div>
+                                <div><dt>FAC</dt><dd><%= nota(c.medias.fac) %></dd></div>
+                                <div><dt>FAPO</dt><dd><%= nota(c.medias.fapo) %></dd></div>
+                                <div><dt>Banca</dt><dd><%= nota(c.medias.banca) %></dd></div>
+                                <div><dt>FAA</dt><dd><%= nota(c.medias.faa) %></dd></div>
+                            </dl>
+                            <% const maiorFaixa = Math.max(1, ...c.faixas.map((f) => f.n)); %>
+                            <div class="ind-histograma" role="img" aria-label="Distribuição da nota final: <%= c.faixas.map((f) => `${f.rotulo}: ${f.n}`).join(', ') %>">
+                                <% c.faixas.forEach((f) => { %>
+                                    <div class="ind-coluna"><span class="ind-coluna-valor"><%= f.n || '' %></span><span class="ind-coluna-barra" style="height: <%= f.n ? pct(f.n, maiorFaixa) : 0 %>%"></span><span class="ind-coluna-rotulo"><%= f.rotulo %></span></div>
+                                <% }) %>
+                            </div>
+                            <p class="ind-resultados"><% c.resultados.forEach((r) => { %><span class="ind-resultado ind-resultado-<%= r.chave %>"><%= r.rotulo %>: <strong><%= r.n %></strong></span><% }) %></p>
+                        </div>
+                    <% }) %>
+                </div>
+            </section>
+
+            <section class="card">
+                <%- cabecalho('Autoavaliação (FAA)', 'Como os estudantes avaliaram o estágio, por pergunta (estágios encerrados no período).', 'faa') %>
+                <p class="ind-legenda"><span class="ind-legenda-cor ind-cor-sim"></span> Sim <span class="ind-legenda-cor ind-cor-mais"></span> Mais ou menos <span class="ind-legenda-cor ind-cor-nao"></span> Não</p>
+                <div class="ind-grade ind-grade-cursos">
+                    <% dados.faa.forEach((c) => { %>
+                        <div>
+                            <h3><%= c.nome %> <small class="text-muted">(<%= plural(c.total, 'resposta', 'respostas') %>)</small></h3>
+                            <% if (!c.total) { %><p class="text-muted">Sem autoavaliações no período.</p><% } else { c.perguntas.forEach((p) => { %>
+                                <div class="ind-pergunta">
+                                    <span><%= p.pergunta %></span>
+                                    <span class="ind-trilho ind-empilhada" role="img" aria-label="Sim <%= p.pSim %>%, mais ou menos <%= p.pMais %>%, não <%= p.pNao %>%">
+                                        <span class="ind-barra ind-cor-sim" style="width: <%= p.pSim %>%"></span>
+                                        <span class="ind-barra ind-cor-mais" style="width: <%= p.pMais %>%"></span>
+                                        <span class="ind-barra ind-cor-nao" style="width: <%= p.pNao %>%"></span>
+                                    </span>
+                                </div>
+                            <% }) } %>
+                        </div>
+                    <% }) %>
+                </div>
+            </section>
+
+            <section class="card">
+                <%- cabecalho('Concluintes por semestre', 'Estágios encerrados em cada semestre, por curso.', 'concluintes') %>
+                <% if (!dados.concluintes.length) { %><p class="text-muted">Nenhum estágio encerrado no período.</p><% } else { %>
+                    <p class="ind-legenda"><% dados.concluintes[0].porCurso.forEach((c, i) => { %><span class="ind-legenda-cor ind-serie-<%= i %>"></span> <%= c.nome %> <% }) %></p>
+                    <% dados.concluintes.forEach((s) => { %>
+                        <div class="ind-barra-linha ind-compacta"><span class="ind-rotulo"><%= s.semestre.replace('.', ' · ') %>º sem.</span>
+                            <span class="ind-trilho ind-empilhada">
+                                <% s.porCurso.forEach((c, i) => { %><span class="ind-barra ind-serie-<%= i %>" style="width: <%= c.n ? pct(c.n, dados.maxConcluintes) : 0 %>%" title="<%= c.nome %>: <%= c.n %>"></span><% }) %>
+                            </span>
+                            <span class="ind-valor"><%= s.total %></span></div>
+                    <% }) %>
+                <% } %>
+            </section>
+        <% } %>
+    </main>
+
+    <%- include('partials/footer') %>
+</body>
+</html>

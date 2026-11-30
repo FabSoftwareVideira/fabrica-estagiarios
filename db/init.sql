@@ -69,7 +69,8 @@ CREATE TABLE IF NOT EXISTS desligamentos (
     horario_trabalho_anterior JSONB,
     revertido_em TIMESTAMP,
     revertido_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
-    fichas_anteriores JSONB NOT NULL DEFAULT '{}'::jsonb
+    fichas_anteriores JSONB NOT NULL DEFAULT '{}'::jsonb,
+    motivo VARCHAR(200)
 );
 
 CREATE TABLE IF NOT EXISTS atividades (

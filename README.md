@@ -62,6 +62,8 @@ O serviço `relatorio-semanal` do Compose de produção verifica a programação
 
 O mesmo serviço também roda `src/scripts/avisarPrazoBanca.js` (ou `npm run email:banca-prazo`): depois de cumprir as horas, o estudante tem 60 dias para apresentar à banca. Quando passam 30 dias do término sem banca marcada e sem o estágio encerrado, estudante e orientador recebem um e-mail, uma vez por estágio. O Acompanhamento mostra, como pendência, há quantos dias o estudante terminou as horas e se o prazo de 60 dias já venceu.
 
+A tela **Indicadores** (`/professor/indicadores`), do administrador e do setor de estágios, fica separada do Acompanhamento para não pesar o carregamento: cada aba (Hoje, Fluxo, Ritmo das horas, Supervisão, Empresas e Resultados) calcula só os próprios dados, com filtro por curso e período, e cada tabela pode ser baixada em planilha (CSV).
+
 O serviço `migrar` do Compose de produção aplica automaticamente as migrações pendentes em ordem, usando `src/scripts/runMigrations.js`, antes de iniciar o container web. O histórico fica registrado na tabela `schema_migrations`. Na primeira execução em bancos legados, o runner verifica se o schema já está no estado esperado até a migração 010 e registra esse baseline; caso não esteja, o deploy para com uma mensagem de erro em vez de presumir e pular migrações antigas. Em instalações novas, `db/init.sql` cria a estrutura atual e o runner aplica e registra as migrações recentes de forma idempotente.
 
 Em desenvolvimento, `npm run dev` aplica automaticamente as migrações pendentes antes de iniciar o servidor. Para aplicar sem reiniciar a aplicação, execute `docker exec fabrica-estagiarios-dev-web node src/scripts/runMigrations.js`.

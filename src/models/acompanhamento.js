@@ -62,7 +62,7 @@ function detalhar(linha) {
     const pendencias = [];
 
     if (etapa.chave === 'lista_espera') pendencias.push('Aguardando aprovação do cadastro');
-    if (etapa.chave === 'desligado') pendencias.push(`Desligado de ${linha.desligamento_empresa || 'empresa não informada'} em ${formatarDataBr(linha.desligado_em)}: aguarda novo estágio`);
+    if (etapa.chave === 'desligado') pendencias.push(`Desligado de ${linha.desligamento_empresa || 'empresa não informada'} em ${formatarDataBr(linha.desligado_em)}${linha.desligamento_motivo ? ` (${linha.desligamento_motivo})` : ''}: aguarda novo estágio`);
     if (!linha.curso) pendencias.push('Curso não informado');
     if (!['lista_espera', 'desligado'].includes(etapa.chave) && !linha.orientador_id) pendencias.push('Sem orientador');
     if (etapa.chave === 'em_andamento') {

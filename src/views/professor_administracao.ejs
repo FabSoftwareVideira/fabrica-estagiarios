@@ -40,12 +40,22 @@
                     <p>Consulte a situação geral dos estágios, acompanhe pendências e filtre os estudantes.</p>
                     <span class="btn btn-secondary">Ver acompanhamento</span>
                 </a>
+                <a href="/professor/indicadores" class="action-card">
+                    <h3><%- icone('grafico') %> Indicadores</h3>
+                    <p>Gráficos de fluxo, ritmo das horas, supervisão, empresas e resultados de todos os cursos.</p>
+                    <span class="btn btn-secondary">Ver indicadores</span>
+                </a>
                 <a href="/professor/usuarios" class="action-card">
                     <h3><%- icone('usuarios') %> Usuários e papéis</h3>
                     <p>Cadastre e edite estudantes, professores, servidores e supervisores externos; defina os papéis de cada conta.</p>
                     <span class="btn btn-secondary">Gerenciar usuários</span>
                 </a>
             <% } else { %>
+                <a href="/professor/indicadores" class="action-card">
+                    <h3><%- icone('grafico') %> Indicadores</h3>
+                    <p>Gráficos de fluxo, ritmo das horas, supervisão, empresas e resultados de todos os cursos.</p>
+                    <span class="btn btn-secondary">Ver indicadores</span>
+                </a>
                 <a href="/professor/usuarios" class="action-card">
                     <h3><%- icone('usuarios') %> Usuários</h3>
                     <p>Cadastre e edite estudantes, professores e supervisores externos e aprove as solicitações de acesso. O papel de administrador fica com os administradores.</p>

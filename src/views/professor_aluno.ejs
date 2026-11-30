@@ -158,6 +158,7 @@
                 <%- icone('alerta') %>
                 <div>
                     <strong>Desligado em <%= dataBr(aluno.desligado_em) %></strong>
+                    <% if (aluno.desligamento_motivo) { %>Motivo: <%= aluno.desligamento_motivo %>.<% } %>
                     <%= aluno.desligamento_supervisor_nome || 'O supervisor' %> registrou o desligamento do estágio em <%= aluno.desligamento_empresa || 'empresa não informada' %>.
                     Enquanto o estudante não começar outro estágio, o desligamento pode ser cancelado: o estágio volta como estava, com o mesmo supervisor, empresa, horas e fichas.
                     <% if (!podeCancelarDesligamento(user, aluno)) { %>O cancelamento é feito por quem registrou o desligamento ou pelo setor de estágios.<% } %>
@@ -191,6 +192,7 @@
                     <div class="ficha-item">
                         <h3><%= d.empresa || 'Local não informado' %></h3>
                         <p>Supervisor: <%= d.supervisor_nome || 'Não informado' %> · <%= Number(d.horas_validadas) %>h validadas · desligamento em <%= dataBr(d.desligado_em) %></p>
+                        <% if (d.motivo) { %><p>Motivo: <%= d.motivo %></p><% } %>
                         <p><%= d.confirmado_em ? 'Horas aproveitadas' : (d.solicitado_em ? 'Aproveitamento solicitado: aguardando conferência da ficha assinada pelo supervisor' : 'Aproveitamento não solicitado') %></p>
                         <% if (d.solicitado_em && !d.confirmado_em && !aluno.arquivado && !encerrado) { %>
                             <form method="POST" action="/professor/aluno/<%= aluno.usuario_id %>/desligamentos/<%= d.id %>/confirmar">
@@ -493,6 +495,11 @@
                     Avise o estudante por outro meio. Você pode cancelar o desligamento enquanto ele não começar outro estágio.</p>
                 <form method="POST" action="/professor/aluno/<%= aluno.usuario_id %>/desligar">
                     <input type="hidden" name="versao_estagio" value="<%= aluno.versao_estagio %>">
+                    <div class="form-field">
+                        <label for="motivo-desligamento">Motivo</label>
+                        <input type="text" id="motivo-desligamento" name="motivo" maxlength="200" required
+                            placeholder="Ex.: estudante pediu para sair; empresa encerrou as vagas">
+                    </div>
                     <button type="submit" class="btn-danger btn-sm" data-confirmar="Registrar o desligamento de <%= aluno.nome %>? O estudante volta para a lista de espera e as horas deixam de contar até o aproveitamento ser confirmado.">Registrar desligamento</button>
                 </form>
             </details>

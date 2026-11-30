@@ -26,6 +26,8 @@ const { PAPEIS, CHAVES_PAPEIS, papeisDoPerfil, veTodosOsEstagios, temAlunosPropr
 const { podeVerAluno, podeArquivar, lerCargaHoraria } = require('../utils/acessoAluno');
 const { avisarConclusaoDasHoras, enviarAvisoManual, textoDoAviso } = require('../services/avisoConclusao');
 const configuracoesEmailModel = require('../models/configuracoesEmail');
+const indicadoresModel = require('../models/indicadores');
+const { celulaCsv } = require('../utils/bancas');
 const { conferirFormulario } = require('../utils/versaoEstagio');
 
 // Acompanhamento geral: administradores e servidores do setor de estágios.
@@ -376,9 +378,14 @@ router.post('/aluno/:id/desligar', async (req, res) => {
     req.aluno = await alunosModel.buscarPorUsuarioId(req.params.id);
     if (!req.aluno) return res.status(404).send('Estudante não encontrado.');
     if (!conferirFormulario(req, res, `/professor/aluno/${req.params.id}`)) return;
+    const motivo = String(req.body.motivo ?? '').trim();
+    if (!motivo || motivo.length > 200) {
+        setFlash(req, 'error', 'Informe o motivo do desligamento, com até 200 caracteres.');
+        return res.redirect(`/professor/aluno/${req.params.id}`);
+    }
     try {
         const resultado = await desligamentosModel.desligar(req.params.id, req.session.user.id,
-            req.aluno.versao_estagio, veTodosOsEstagios(req.session.user));
+            req.aluno.versao_estagio, veTodosOsEstagios(req.session.user), motivo);
         const aviso = resultado.bancaCancelada
             ? ' A banca agendada foi cancelada; avise os participantes por outro meio.' : '';
         setFlash(req, 'success', 'Desligamento registrado. Comunique o estudante por outro meio.' + aviso);
@@ -1137,6 +1144,42 @@ router.get('/acompanhamento', requireVisaoGeral, async (req, res) => {
         cursos: CURSOS,
         formatarHoras,
     });
+});
+
+// ── Indicadores (administrador e setor de estágios) ──────────────────────
+// Tela separada do Acompanhamento: cada aba calcula só os próprios dados.
+function filtrosDosIndicadores(query) {
+    const abas = indicadoresModel.ABAS.map(([chave]) => chave);
+    return {
+        aba: abas.includes(query.aba) ? query.aba : 'hoje',
+        curso: ehCurso(query.curso) ? query.curso : '',
+        periodo: /^\d{4}(?:\.[12])?$/.test(String(query.periodo || '')) ? query.periodo : '',
+    };
+}
+
+router.get('/indicadores', requireVisaoGeral, async (req, res) => {
+    const filtros = filtrosDosIndicadores(req.query);
+    const [dados, periodos] = await Promise.all([
+        indicadoresModel.carregar(filtros.aba, filtros),
+        indicadoresModel.periodosDisponiveis(),
+    ]);
+    res.render('professor_indicadores', {
+        dados, filtros, periodos, cursos: CURSOS, abas: indicadoresModel.ABAS,
+        perguntasFaa: indicadoresModel.PERGUNTAS_FAA, prazoBanca: indicadoresModel.PRAZO_BANCA_DIAS,
+    });
+});
+
+router.get('/indicadores/exportar.csv', requireVisaoGeral, async (req, res) => {
+    const tabela = indicadoresModel.TABELAS[req.query.tabela];
+    if (!Object.hasOwn(indicadoresModel.TABELAS, String(req.query.tabela)) || !tabela) return res.status(404).send('Planilha não encontrada.');
+    const filtros = { ...filtrosDosIndicadores(req.query), aba: tabela.aba };
+    const linhas = tabela.montar(await indicadoresModel.carregar(tabela.aba, filtros));
+    const sufixo = [filtros.curso && indicadoresModel.cursoCurto(filtros.curso), filtros.periodo].filter(Boolean).join('-');
+    const nome = `${req.query.tabela}${sufixo ? '-' + sufixo : ''}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9.-]+/g, '-');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="indicadores-${nome}.csv"`);
+    res.setHeader('Cache-Control', 'no-store, private');
+    res.send('\uFEFF' + linhas.map((linha) => linha.map(celulaCsv).join(';')).join('\r\n'));
 });
 
 router.get(['/professores', '/cadastros'], requireAdmin, (req, res) => {

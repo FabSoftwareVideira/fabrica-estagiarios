@@ -19,7 +19,10 @@
             <%- include('partials/breadcrumb', { itens: user.cargo === 'admin'
                 ? [{ texto: 'Administração', href: '/professor/administracao' }, { texto: 'Acompanhamento' }]
                 : [{ texto: 'Acompanhamento' }] }) %>
-            <a href="/professor/estagios/novo" class="btn btn-success btn-sm"><%- icone('mais') %> Incluir estágio</a>
+            <div class="button-group">
+                <a href="/professor/indicadores" class="btn btn-secondary btn-sm"><%- icone('grafico') %> Indicadores</a>
+                <a href="/professor/estagios/novo" class="btn btn-success btn-sm"><%- icone('mais') %> Incluir estágio</a>
+            </div>
         </div>
         <h1 class="sr-only">Acompanhamento dos estágios</h1>
 
