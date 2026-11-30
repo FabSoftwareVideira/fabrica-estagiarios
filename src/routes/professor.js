@@ -145,12 +145,9 @@ router.get('/dashboard', async (req, res) => {
     if (!temAlunosProprios(req.session.user) && telaInicial(req.session.user) !== '/professor/dashboard') {
         return res.redirect(telaInicial(req.session.user));
     }
-    const isAdmin = req.session.user.cargo === 'admin';
     const isSupervisor = req.session.user.cargo === 'supervisor';
-    // só quem aprova supervisores externos recebe o aviso de solicitações
-    const solicitacoesPendentes = veTodosOsEstagios(req.session.user)
-        ? await usuariosModel.contarSupervisoresPendentes()
-        : 0;
+    // funções do setor de estágios (aprovar supervisores, arquivar em qualquer
+    // etapa, excluir) ficam no Acompanhamento, não no painel de quem orienta
     const aba = 'alunos';
 
     const busca = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
@@ -195,10 +192,9 @@ router.get('/dashboard', async (req, res) => {
         status,
         busca,
         arquivados,
-        // o painel mostra os estudantes da própria pessoa, também para o administrador
-        // (a visão de todos fica no Acompanhamento); só a lista de arquivados do
-        // administrador é geral, porque desarquivar e excluir são tarefas dele
-        professorId: isSupervisor || (isAdmin && arquivados) ? null : req.session.user.id,
+        // o painel mostra só os estudantes da própria pessoa, também para o
+        // administrador e o setor de estágios: a visão de todos é o Acompanhamento
+        professorId: isSupervisor ? null : req.session.user.id,
         supervisorId: isSupervisor ? req.session.user.id : null,
         limite: TAMANHO_PAGINA,
         offset: (pagina - 1) * TAMANHO_PAGINA,
@@ -235,7 +231,6 @@ router.get('/dashboard', async (req, res) => {
         filtros,
         filtroPersonalizado,
         ordenacao,
-        solicitacoesPendentes,
         minhasBancas,
         facPendentes,
         links: criarLinksDoPainel({ aba, filtros, ordenacao, supervisor: isSupervisor }),
@@ -844,8 +839,22 @@ router.post('/cadastro-aluno/:id', async (req, res) => {
 
 // a lista de arquivados agora é a mesma tabela do dashboard, só com a flag
 router.get('/arquivados', (req, res) => {
-    res.redirect('/professor/dashboard?arquivados=1');
+    res.redirect(veTodosOsEstagios(req.session.user)
+        ? '/professor/acompanhamento?arquivados=1#estudantes'
+        : '/professor/dashboard?arquivados=1');
 });
+
+// Para onde voltar depois de arquivar, desarquivar ou excluir: a lista de onde
+// a ação partiu (só destinos conhecidos).
+const RETORNOS_ARQUIVO = {
+    acompanhamento: '/professor/acompanhamento#estudantes',
+    'acompanhamento-arquivados': '/professor/acompanhamento?arquivados=1#estudantes',
+    painel: '/professor/dashboard',
+    'painel-arquivados': '/professor/dashboard?arquivados=1',
+};
+function retornoArquivo(req, padrao) {
+    return RETORNOS_ARQUIVO[req.body?.voltar] || RETORNOS_ARQUIVO[padrao];
+}
 
 // Só arquiva ou desarquiva quem tem vínculo com o estudante ou papel de gestão.
 async function requirePodeArquivar(req, res, next) {
@@ -857,34 +866,46 @@ async function requirePodeArquivar(req, res, next) {
     next();
 }
 
+// Arquivar em qualquer etapa é do setor de estágios (e do administrador);
+// quem orienta arquiva só a lista de espera e o estágio encerrado.
 router.post('/aluno/:id/arquivar', requirePodeArquivar, async (req, res) => {
-    const admin = req.session.user.cargo === 'admin';
-    const arquivado = await alunosModel.arquivar(req.params.id, admin);
+    const gestor = veTodosOsEstagios(req.session.user);
+    const voltar = retornoArquivo(req, gestor ? 'acompanhamento' : 'painel');
+    const arquivado = await alunosModel.arquivar(req.params.id, gestor);
     if (!arquivado) {
         setFlash(req, 'error', 'Esse estagiário não pode ser arquivado.');
-        return res.redirect('/professor/dashboard');
+        return res.redirect(voltar);
     }
     setFlash(req, 'success', 'Estagiário arquivado com sucesso.');
-    res.redirect('/professor/dashboard');
+    res.redirect(voltar);
 });
 
 router.post('/aluno/:id/desarquivar', requirePodeArquivar, async (req, res) => {
     await alunosModel.desarquivar(req.params.id);
     setFlash(req, 'success', 'Estagiário desarquivado com sucesso.');
-    res.redirect('/professor/arquivados');
+    res.redirect(retornoArquivo(req, veTodosOsEstagios(req.session.user) ? 'acompanhamento-arquivados' : 'painel-arquivados'));
 });
 
-router.post('/aluno/:id/excluir', requireAdmin, async (req, res) => {
-    const resultado = await usuariosModel.excluirSeSemVinculos(Number(req.params.id));
+// Exclusão definitiva: setor de estágios e administrador, pelo Acompanhamento.
+router.post('/aluno/:id/excluir', requireVisaoGeral, async (req, res) => {
+    const voltar = RETORNOS_ARQUIVO['acompanhamento-arquivados'];
+    const aluno = /^[1-9]\d{0,9}$/.test(req.params.id) ? await alunosModel.buscarPorUsuarioId(req.params.id) : null;
+    if (aluno && !aluno.arquivado) {
+        setFlash(req, 'error', 'Arquive o estagiário antes de excluí-lo.');
+        return res.redirect(voltar);
+    }
+    const resultado = aluno
+        ? await usuariosModel.excluirSeSemVinculos(Number(req.params.id))
+        : { excluido: false, motivo: 'nao_encontrado' };
     if (!resultado.excluido) {
         setFlash(req, 'error', resultado.motivo === 'vinculado'
             ? 'Este estagiário possui registros ou vínculos associados e não pode ser excluído, mesmo arquivado. Remova os vínculos antes de tentar novamente.'
             : 'Estagiário não encontrado.');
-        return res.redirect('/professor/arquivados');
+        return res.redirect(voltar);
     }
 
     setFlash(req, 'success', 'Estagiário excluído definitivamente.');
-    res.redirect('/professor/arquivados');
+    res.redirect(voltar);
 });
 
 // ── Lista de Professores (só admin) ──────────────────────────────────────
@@ -1012,13 +1033,15 @@ router.get('/acompanhamento', requireVisaoGeral, async (req, res) => {
         curso: ehCurso(req.query.curso) ? req.query.curso : '',
         etapa: ETAPAS_ACOMPANHAMENTO.some((e) => e.chave === req.query.etapa) ? req.query.etapa : '',
         pendencias: req.query.pendencias === '1',
+        arquivados: req.query.arquivados === '1',
         ordenar,
         dir: req.query.dir === 'desc' ? 'desc' : 'asc',
     };
     const todos = await acompanhamentoModel.listarEstudantes();
-    // os totais consideram todos; os filtros valem só para a lista de estudantes
+    // os totais consideram os estágios ativos; a lista pode trazer os arquivados
+    const lista = filtros.arquivados ? await acompanhamentoModel.listarEstudantes({ arquivados: true }) : todos;
     const termo = filtros.q.toLocaleLowerCase('pt-BR');
-    const filtrados = todos.filter((a) => (!termo || a.nome.toLocaleLowerCase('pt-BR').includes(termo) || a.email.toLowerCase().includes(termo))
+    const filtrados = lista.filter((a) => (!termo || a.nome.toLocaleLowerCase('pt-BR').includes(termo) || a.email.toLowerCase().includes(termo))
         && (!filtros.curso || a.curso === filtros.curso)
         && (!filtros.etapa || a.etapa === filtros.etapa)
         && (!filtros.pendencias || a.pendencias.length > 0));

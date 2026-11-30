@@ -21,7 +21,8 @@ const cursoCurto = (curso) => curso
     ? curso.replace(/^Curso Técnico (de|em) /, '').replace(/ Integrado ao Ensino Médio$/, '')
     : SEM_CURSO;
 
-async function listarEstudantes() {
+// arquivados: true lista só os estágios arquivados (para desarquivar ou excluir).
+async function listarEstudantes({ arquivados = false } = {}) {
     const { rows } = await pool.query(`
         SELECT a.usuario_id, u.nome, u.email, a.curso, a.status, a.arquivado, a.encerrado_em, a.empresa,
                a.carga_horaria, a.orientador_id, a.supervisor_id,
@@ -38,8 +39,8 @@ async function listarEstudantes() {
         LEFT JOIN usuarios sup ON sup.id = a.supervisor_id
         LEFT JOIN bancas b ON b.aluno_id = a.usuario_id AND b.situacao IN ('agendada', 'remarcada')
         ${JOIN_DESLIGAMENTO}
-        WHERE a.arquivado = false AND u.ativo = true
-        ORDER BY u.nome`);
+        WHERE a.arquivado = $1 AND u.ativo = true
+        ORDER BY u.nome`, [arquivados]);
     return rows.map(detalhar);
 }
 

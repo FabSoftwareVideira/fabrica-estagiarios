@@ -786,7 +786,7 @@ test('estudante não exclui atividade alheia ou após concluir ou arquivar o est
     assert.equal(arquivado.status, 302);
     assert.equal((await consultar('SELECT id FROM atividades WHERE id=$1', [atividade.id])).rows.length, 1);
 });
-test('dashboard só exibe arquivamento para status permitidos, exceto para admins', async () => {
+test('painel só exibe arquivamento para lista de espera e encerrado, também para admins', async () => {
     const renderAcoes = (status, encerradoEm, cargo = 'comum') => ejs.renderFile(
         path.join(raiz, 'src/views/partials/aluno_acoes.ejs'),
         { a: { usuario_id: 1, status, encerrado_em: encerradoEm, arquivado: false }, user: { id: 101, cargo }, icone: () => '' }
@@ -796,13 +796,14 @@ test('dashboard só exibe arquivamento para status permitidos, exceto para admin
         ['em_andamento', null, 'comum', false],
         ['concluido', null, 'comum', false],
         ['concluido', '2026-11-09', 'comum', true],
-        ['em_andamento', null, 'admin', true],
+        ['em_andamento', null, 'admin', false],
+        ['lista_espera', null, 'admin', true],
     ]) {
         const html = await renderAcoes(status, encerradoEm, cargo);
         assert.equal(html.includes('/arquivar'), esperado, `${cargo}: ${status}, encerrado=${Boolean(encerradoEm)}`);
     }
 });
-test('arquivamento: professor comum só arquiva lista de espera ou estágio encerrado; admin pode arquivar qualquer status', async () => {
+test('arquivamento: professor comum só arquiva lista de espera ou estágio encerrado; a gestão arquiva qualquer status', async () => {
     await db.exec(`UPDATE alunos SET status='lista_espera' WHERE usuario_id=2;
         UPDATE alunos SET status='concluido' WHERE usuario_id IN (3,4,6);
         UPDATE alunos SET encerrado_em=NOW() WHERE usuario_id=4;`);
@@ -1013,7 +1014,7 @@ test('admin exclui contas sem vínculos e preserva as que têm dados associados'
     assert.equal((await consultar('SELECT id FROM usuarios WHERE id=11')).rows.length, 0);
     assert.equal((await consultar('SELECT usuario_id FROM alunos WHERE usuario_id=11')).rows.length, 0);
 });
-test('exclusão de aluno arquivado é exclusiva do admin e bloqueada se houver registros', async () => {
+test('exclusão de aluno arquivado é da gestão e bloqueada se houver registros', async () => {
     await db.exec(`UPDATE alunos SET arquivado=true WHERE usuario_id=1;
         INSERT INTO atividades (aluno_id,data,horas,descricao) VALUES (1,'2026-11-08',1,'Registro associado');`);
 

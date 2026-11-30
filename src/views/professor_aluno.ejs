@@ -477,7 +477,7 @@
 
                     <div class="form-actions">
                         <button type="submit">Salvar alterações</button>
-                        <% if (user.cargo === 'admin' || aluno.status === 'lista_espera' || (aluno.status === 'concluido' && aluno.encerrado_em)) { %>
+                        <% if (ehGestor || aluno.status === 'lista_espera' || (aluno.status === 'concluido' && aluno.encerrado_em)) { %>
                             <button type="submit" formaction="/professor/aluno/<%= aluno.usuario_id %>/arquivar" formnovalidate class="btn-secondary">Arquivar</button>
                         <% } %>
                     </div>

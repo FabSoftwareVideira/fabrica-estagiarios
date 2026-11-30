@@ -159,7 +159,7 @@ test('equipe não grava matrícula com letras ou símbolos', async () => {
 });
 
 // ── Arquivar, desarquivar e excluir estagiário ───────────────────────────
-test('arquivar: quem tem vínculo arquiva o encerrado; estágio em andamento só o administrador', async () => {
+test('arquivar: quem tem vínculo arquiva o encerrado; estágio em andamento só o setor de estágios e o administrador', async () => {
     const arquivado = async (id) => (await amb.sql('SELECT arquivado FROM alunos WHERE usuario_id = $1', [id]))[0].arquivado;
     await amb.pedir(`/professor/aluno/${ana}/arquivar`, { como: outroProfessor, corpo: {} });
     assert.match(amb.flash(outroProfessor).message, /não pode arquivar/);
@@ -172,26 +172,40 @@ test('arquivar: quem tem vínculo arquiva o encerrado; estágio em andamento só
     assert.match(amb.flash(orientadora).message, /arquivado com sucesso/);
     assert.equal(await arquivado(PESSOAS.davi), true);
 
-    await amb.pedir(`/professor/aluno/${ana}/arquivar`, { como: admin, corpo: {} });
+    // a gestão arquiva em qualquer etapa e volta para o Acompanhamento
+    assert.equal((await amb.pedir(`/professor/aluno/${ana}/arquivar`, { como: admin, corpo: {} })).local, '/professor/acompanhamento#estudantes');
     assert.equal(await arquivado(ana), true);
 
-    assert.equal((await amb.pedir(`/professor/aluno/${ana}/desarquivar`, { como: orientadora, corpo: {} })).local, '/professor/arquivados');
+    assert.equal((await amb.pedir(`/professor/aluno/${ana}/desarquivar`, { como: orientadora, corpo: {} })).local, '/professor/dashboard?arquivados=1');
     assert.equal(await arquivado(ana), false);
     assert.equal((await amb.pedir('/professor/arquivados', { como: orientadora })).local, '/professor/dashboard?arquivados=1');
+
+    // o setor de estágios também, e o retorno respeita a lista de onde a ação partiu
+    assert.equal((await amb.pedir(`/professor/aluno/${ana}/arquivar`, { como: servidora, corpo: { voltar: 'acompanhamento' } })).local, '/professor/acompanhamento#estudantes');
+    assert.equal(await arquivado(ana), true);
+    assert.equal((await amb.pedir(`/professor/aluno/${ana}/desarquivar`, { como: servidora, corpo: { voltar: 'acompanhamento-arquivados' } })).local, '/professor/acompanhamento?arquivados=1#estudantes');
+    assert.equal(await arquivado(ana), false);
+    assert.equal((await amb.pedir(`/professor/aluno/${ana}/arquivar`, { como: servidora, corpo: { voltar: 'https://outro.example.test' } })).local, '/professor/acompanhamento#estudantes');
+    assert.equal((await amb.pedir('/professor/arquivados', { como: servidora })).local, '/professor/acompanhamento?arquivados=1#estudantes');
 });
 
-test('excluir estagiário: só administrador e sem registros', async () => {
+test('excluir estagiário: setor de estágios ou administrador, só arquivado e sem registros', async () => {
     await amb.pedir(`/professor/aluno/${eva}/excluir`, { como: orientadora, corpo: {} });
-    assert.match(amb.flash(orientadora).message, /Apenas administradores/);
+    assert.match(amb.flash(orientadora).message, /Apenas administradores e servidores do setor de estágios/);
     await amb.pedir('/professor/aluno/9999/excluir', { como: admin, corpo: {} });
     assert.match(amb.flash(admin).message, /não encontrado/);
 
     await amb.sql("INSERT INTO atividades (aluno_id, data, horas, descricao) VALUES ($1, '2026-11-10', 1, 'x')", [eva]);
-    await amb.pedir(`/professor/aluno/${eva}/excluir`, { como: admin, corpo: {} });
+    const comRegistros = await amb.pedir(`/professor/aluno/${eva}/excluir`, { como: admin, corpo: {} });
+    assert.equal(comRegistros.local, '/professor/acompanhamento?arquivados=1#estudantes');
     assert.match(amb.flash(admin).message, /possui registros ou vínculos/);
 
-    await amb.pedir(`/professor/aluno/${carla}/excluir`, { como: admin, corpo: {} });
-    assert.equal(amb.flash(admin).message, 'Estagiário excluído definitivamente.');
+    // só depois de arquivado
+    await amb.pedir(`/professor/aluno/${carla}/excluir`, { como: servidora, corpo: {} });
+    assert.match(amb.flash(servidora).message, /Arquive o estagiário antes/);
+    await amb.sql('UPDATE alunos SET arquivado = true WHERE usuario_id = $1', [carla]);
+    await amb.pedir(`/professor/aluno/${carla}/excluir`, { como: servidora, corpo: {} });
+    assert.equal(amb.flash(servidora).message, 'Estagiário excluído definitivamente.');
     assert.equal((await amb.sql('SELECT COUNT(*)::int AS n FROM usuarios WHERE id = $1', [carla]))[0].n, 0);
 });
 
@@ -240,7 +254,7 @@ test('relatório semanal: lista de destinatários conta os estagiários em andam
     assert.equal((await buscarConfiguracao()).horario, '08:00');
 });
 
-test('painel Estagiários: o administrador que orienta vê só os próprios estudantes; os arquivados continuam gerais', async () => {
+test('painel Estagiários sem funções de gestão; elas ficam no Acompanhamento', async () => {
     // a administradora também orienta a Ana
     await amb.db.exec(`UPDATE professores SET papel_orientador = true, papel_supervisor = true WHERE usuario_id = ${admin};
         UPDATE alunos SET orientador_id = ${admin} WHERE usuario_id = ${ana}`);
@@ -252,9 +266,25 @@ test('painel Estagiários: o administrador que orienta vê só os próprios estu
     assert.match(painel, /<th>Papel<\/th>/);
     assert.match(painel, />Orientando</);
 
-    // a lista de arquivados do administrador segue com todos (desarquivar e excluir são dele)
-    const arquivados = await (await amb.pedir('/professor/dashboard?arquivados=1&f=1', { como: admin })).text();
-    assert.match(arquivados, /Eva Esteves/);
-    // o professor comum não vê o arquivado de quem não orienta
-    assert.doesNotMatch(await (await amb.pedir('/professor/dashboard?arquivados=1&f=1', { como: outroProfessor })).text(), /Eva Esteves/);
+    // sem excluir, sem arquivar em andamento e sem o aviso de supervisores pendentes
+    assert.doesNotMatch(painel, /\/excluir"/);
+    assert.doesNotMatch(painel, new RegExp(`/professor/aluno/${ana}/arquivar`));
+    assert.doesNotMatch(painel, /Revisar solicitações/);
+    // os arquivados do painel são só os próprios, como para qualquer professor
+    assert.doesNotMatch(await (await amb.pedir('/professor/dashboard?arquivados=1&f=1', { como: admin })).text(), /Eva Esteves/);
+
+    // no Acompanhamento, administrador e setor de estágios arquivam, desarquivam e excluem
+    for (const quem of [admin, servidora]) {
+        const ativos = await (await amb.pedir('/professor/acompanhamento', { como: quem })).text();
+        assert.match(ativos, new RegExp(`action="/professor/aluno/${ana}/arquivar"`));
+        assert.match(ativos, /name="arquivados" value="1"/);
+        assert.match(ativos, /Revisar solicitações/);
+        assert.doesNotMatch(ativos, /Eva Esteves/);
+        const arquivados = await (await amb.pedir('/professor/acompanhamento?arquivados=1', { como: quem })).text();
+        assert.match(arquivados, /Estudantes arquivados/);
+        assert.match(arquivados, /Eva Esteves/);
+        assert.match(arquivados, new RegExp(`action="/professor/aluno/${eva}/desarquivar"`));
+        assert.match(arquivados, new RegExp(`action="/professor/aluno/${eva}/excluir"`));
+        assert.doesNotMatch(arquivados, /Ana Andrade/);
+    }
 });
