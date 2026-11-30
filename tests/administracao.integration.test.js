@@ -239,3 +239,22 @@ test('relatório semanal: lista de destinatários conta os estagiários em andam
     assert.deepEqual((await listarDestinatarios()).map((d) => [d.nome, d.quantidade_alunos]), [['Saulo Supervisor', 1]]);
     assert.equal((await buscarConfiguracao()).horario, '08:00');
 });
+
+test('painel Estagiários: o administrador que orienta vê só os próprios estudantes; os arquivados continuam gerais', async () => {
+    // a administradora também orienta a Ana
+    await amb.db.exec(`UPDATE professores SET papel_orientador = true, papel_supervisor = true WHERE usuario_id = ${admin};
+        UPDATE alunos SET orientador_id = ${admin} WHERE usuario_id = ${ana}`);
+    const painel = await (await amb.pedir('/professor/dashboard?f=1&status=em_andamento&status=aguardando_banca&status=encerrado', { como: admin })).text();
+    assert.match(painel, /Ana Andrade/);
+    assert.doesNotMatch(painel, /Bruno/);
+    assert.doesNotMatch(painel, /Davi/);
+    // mesma tabela do professor comum, com o papel de cada estudante
+    assert.match(painel, /<th>Papel<\/th>/);
+    assert.match(painel, />Orientando</);
+
+    // a lista de arquivados do administrador segue com todos (desarquivar e excluir são dele)
+    const arquivados = await (await amb.pedir('/professor/dashboard?arquivados=1&f=1', { como: admin })).text();
+    assert.match(arquivados, /Eva Esteves/);
+    // o professor comum não vê o arquivado de quem não orienta
+    assert.doesNotMatch(await (await amb.pedir('/professor/dashboard?arquivados=1&f=1', { como: outroProfessor })).text(), /Eva Esteves/);
+});

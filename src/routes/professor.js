@@ -195,7 +195,10 @@ router.get('/dashboard', async (req, res) => {
         status,
         busca,
         arquivados,
-        professorId: isAdmin || isSupervisor ? null : req.session.user.id,
+        // o painel mostra os estudantes da própria pessoa, também para o administrador
+        // (a visão de todos fica no Acompanhamento); só a lista de arquivados do
+        // administrador é geral, porque desarquivar e excluir são tarefas dele
+        professorId: isSupervisor || (isAdmin && arquivados) ? null : req.session.user.id,
         supervisorId: isSupervisor ? req.session.user.id : null,
         limite: TAMANHO_PAGINA,
         offset: (pagina - 1) * TAMANHO_PAGINA,
