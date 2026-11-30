@@ -104,3 +104,20 @@ test('o e-mail escapa nomes e leva o link de cada estagiário', () => {
     assert.match(html, /Ana &amp; Cia/);
     assert.match(texto, /atividades preenchidas na semana: Não; para avaliar: nenhuma pendente — https:\/\/x\.test\/professor\/aluno\/7/);
 });
+
+test('estudante desligado, de volta à lista de espera, sai do resumo e da lista de destinatários', async () => {
+    const desligamentos = require('../src/models/desligamentos');
+    const { listarDestinatarios } = require('../src/models/relatorioSemanal');
+    await configurar(true, 3, '15:00');
+    assert.deepEqual((await listarDestinatarios()).map((d) => [d.id, d.quantidade_alunos]), [[PESSOAS.supervisor, 1]]);
+
+    const { rows: [ana] } = await db.query('SELECT versao_estagio FROM alunos WHERE usuario_id = $1', [PESSOAS.ana]);
+    await desligamentos.desligar(PESSOAS.ana, PESSOAS.servidora, ana.versao_estagio, true);
+    const { rows: [depois] } = await db.query('SELECT status, supervisor_id FROM alunos WHERE usuario_id = $1', [PESSOAS.ana]);
+    assert.deepEqual(depois, { status: 'lista_espera', supervisor_id: null });
+
+    assert.deepEqual(await listarDestinatarios(), []);
+    assert.deepEqual(await executar(), { enviado: false, motivo: 'sem_destinatarios' });
+    assert.deepEqual(await executar({ forcar: true }), { enviado: false, motivo: 'sem_destinatarios' });
+    assert.equal(enviados.length, 0);
+});
