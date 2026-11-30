@@ -126,7 +126,7 @@ async function avisarConclusaoDasHoras(alunoId) {
         }
         return { enviado: true, ok: true, papeis: mensagens.map((m) => m.papel) };
     } catch (erro) {
-        console.error('[aviso-conclusao] não foi possível enviar o aviso por e-mail:', erro.message, erro.stack);
+        console.error('[aviso-conclusao] não foi possível enviar o aviso por e-mail:', erro.message);
         if (reserva) {
             try { await liberar(alunoId, reserva.anterior); } catch { /* o aviso fica pendente */ }
         }

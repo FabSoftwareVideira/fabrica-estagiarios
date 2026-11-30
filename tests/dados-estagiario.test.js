@@ -15,6 +15,7 @@ const fares = require('../src/models/fares');
 const facs = require('../src/models/facs');
 const fichasRascunhos = require('../src/models/fichasRascunhos');
 const bancas = require('../src/models/bancas');
+const { pool } = require('../src/config/database');
 const desligamentos = require('../src/models/desligamentos');
 
 const INFORMATICA = 'Curso Técnico em Informática Integrado ao Ensino Médio';
@@ -53,6 +54,8 @@ before(async () => {
     for (const modelo of [faas, fapos, fares, facs]) trocar(modelo, 'buscarPorAluno', async () => null);
     trocar(fichasRascunhos, 'buscar', async () => null);
     trocar(bancas, 'buscarPorAluno', async () => null);
+    // sem banco: o aviso de conclusão das horas não encontra nada a avisar
+    trocar(pool, 'query', async () => ({ rows: [], rowCount: 0 }));
     trocar(desligamentos, 'listar', async () => []);
 
     const app = express();

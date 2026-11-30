@@ -1,0 +1,110 @@
+// Aviso por e-mail quando o estagiário cumpre as horas: orientador (relatório,
+// FAPO e banca), supervisor (FAC) e estudante (relatório e FAA), uma vez por estágio.
+const { test, before, after, beforeEach } = require('node:test');
+const assert = require('node:assert/strict');
+const { criarAmbiente, PESSOAS } = require('./helpers/ambiente');
+const atividades = require('../src/models/atividades');
+const { usarConfiguracaoEmail, montarMensagens } = require('../src/services/avisoConclusao');
+
+let amb;
+let enviados;
+let falhaSmtp;
+const { orientadora, supervisor, servidora, ana } = PESSOAS;
+
+before(async () => {
+    amb = await criarAmbiente();
+    usarConfiguracaoEmail(() => ({
+        urlAplicacao: 'https://estagios.example.test', remetente: 'estagios@example.test',
+        transporte: { async sendMail(m) { if (falhaSmtp) throw falhaSmtp; enviados.push(m); return { rejected: [] }; } },
+    }));
+});
+beforeEach(async () => {
+    await amb.semear();
+    enviados = [];
+    falhaSmtp = null;
+    // Ana: 100 h de carga; 2 h pendentes bastam para concluir com a carga reduzida
+    await amb.sql('UPDATE alunos SET carga_horaria = 2 WHERE usuario_id = $1', [ana]);
+});
+after(async () => { usarConfiguracaoEmail(null); await amb.fechar(); });
+
+const criarAtividade = () => atividades.criar({ alunoId: ana, data: '2026-11-10', horaInicio: '08:00', horaFim: '10:00', horas: 2, descricao: 'Ensaio' });
+const validar = (id, acao = 'validar') => amb.pedir(`/professor/aluno/${ana}/atividade/${id}/${acao}`, { como: supervisor, corpo: {} });
+const destinatarios = () => enviados.map((m) => m.to.address).sort();
+
+test('ao completar as horas, orientador, supervisor e estudante recebem cada um as suas tarefas', async () => {
+    const a = await criarAtividade();
+    await validar(a.id);
+    assert.match(amb.flash(supervisor).message, /completou a carga horária.*avisados por e-mail/);
+    assert.deepEqual(destinatarios(), ['ana@estudante.test', 'orientadora@ifc.edu.br', 'supervisor@ifc.edu.br']);
+
+    const para = (email) => enviados.find((m) => m.to.address === email);
+    const doOrientador = para('orientadora@ifc.edu.br');
+    assert.match(doOrientador.subject, /relatório, FAPO e banca/);
+    assert.match(doOrientador.text, /relatório final de estágio em conjunto com o estudante/);
+    assert.match(doOrientador.text, new RegExp(`/professor/aluno/${ana}/fapo`));
+    assert.match(doOrientador.text, new RegExp(`/professor/aluno/${ana}/banca`));
+
+    const doSupervisor = para('supervisor@ifc.edu.br');
+    assert.match(doSupervisor.subject, /preencha a FAC/);
+    assert.match(doSupervisor.text, new RegExp(`/professor/aluno/${ana}/fac`));
+    assert.doesNotMatch(doSupervisor.text, /FAPO/);
+
+    const doEstudante = para('ana@estudante.test');
+    assert.match(doEstudante.text, /relatório final de estágio em conjunto com seu orientador \(Olga Orientadora\)/);
+    assert.match(doEstudante.text, /FAA \(autoavaliação\)/);
+    assert.match(doEstudante.text, /\/aluno\/dashboard\?aba=fichas/);
+});
+
+test('o aviso sai uma vez por estágio, mesmo se uma atividade for invalidada e validada de novo', async () => {
+    const a = await criarAtividade();
+    await validar(a.id);
+    await validar(a.id, 'invalidar');
+    await validar(a.id);
+    assert.equal(enviados.length, 3);
+    assert.doesNotMatch(amb.flash(supervisor).message, /avisados por e-mail/);
+});
+
+test('falha no SMTP avisa o supervisor e deixa o aviso pendente para a próxima conclusão', async () => {
+    const a = await criarAtividade();
+    falhaSmtp = new Error('SMTP fora do ar');
+    await validar(a.id);
+    assert.match(amb.flash(supervisor).message, /Não foi possível enviar o aviso por e-mail/);
+    assert.equal((await amb.sql('SELECT aviso_conclusao_versao FROM alunos WHERE usuario_id = $1', [ana]))[0].aviso_conclusao_versao, null);
+
+    falhaSmtp = null;
+    await validar(a.id, 'invalidar');
+    await validar(a.id);
+    assert.equal(enviados.length, 3);
+});
+
+test('reduzir a carga horária abaixo das horas validadas também avisa', async () => {
+    await amb.sql('UPDATE alunos SET carga_horaria = 100 WHERE usuario_id = $1', [ana]);
+    const a = await criarAtividade();
+    await validar(a.id);
+    assert.equal(enviados.length, 0);
+
+    await amb.pedir(`/professor/aluno/${ana}`, { como: servidora, corpo: {
+        empresa: 'Agro Vale', carga_horaria: '2', orientador_id: String(orientadora), supervisor_id: String(supervisor),
+    } });
+    assert.match(amb.flash(servidora).message, /avisados por e-mail/);
+    assert.equal(enviados.length, 3);
+});
+
+test('estágio arquivado ou encerrado não gera aviso', async () => {
+    const { avisarConclusaoDasHoras } = require('../src/services/avisoConclusao');
+    await amb.sql("UPDATE alunos SET status = 'concluido', arquivado = true WHERE usuario_id = $1", [ana]);
+    assert.deepEqual(await avisarConclusaoDasHoras(ana), { enviado: false });
+    await amb.sql('UPDATE alunos SET arquivado = false, encerrado_em = NOW() WHERE usuario_id = $1', [ana]);
+    assert.deepEqual(await avisarConclusaoDasHoras(ana), { enviado: false });
+    assert.equal(enviados.length, 0);
+});
+
+test('a mensagem escapa os nomes e omite quem não tem e-mail', () => {
+    const mensagens = montarMensagens({
+        aluno_id: 7, aluno_nome: 'Ana <b>', aluno_email: 'ana@x.test', carga_horaria: 60, empresa: 'A & B',
+        orientador_nome: 'Olga', orientador_email: 'olga@x.test', supervisor_nome: null, supervisor_email: null,
+    }, 'https://x.test');
+    assert.deepEqual(mensagens.map((m) => m.papel), ['orientador', 'estudante']);
+    assert.match(mensagens[0].html, /Ana &lt;b&gt;/);
+    assert.match(mensagens[0].html, /A &amp; B/);
+});
