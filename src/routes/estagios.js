@@ -12,6 +12,7 @@ const { DIAS_TRABALHO, validarHorarioTrabalho } = require('../utils/horarioTraba
 const { validarResponsaveis } = require('../utils/responsaveis');
 const { lerMatricula, MENSAGEM_MATRICULA } = require('../utils/matricula');
 const { veTodosOsEstagios } = require('../config/papeis');
+const { avisarConclusaoDasHoras, textoDoAviso } = require('../services/avisoConclusao');
 
 const ETAPAS = ['Estagiário', 'Responsáveis', 'Estágio', 'Horários', 'Revisão'];
 
@@ -185,9 +186,10 @@ router.post('/estagios', async (req, res) => {
     }
 
     if (rascunhoId) await rascunhosModel.excluir(rascunhoId);
-    setFlash(req, 'success', dados.modo === 'novo'
+    const aviso = await avisarConclusaoDasHoras(alunoId);
+    setFlash(req, 'success', (dados.modo === 'novo'
         ? 'Estágio incluído e conta do estudante criada. O estudante entra com a conta Google deste e-mail e já pode registrar atividades.'
-        : 'Estágio incluído. O estudante já pode registrar atividades.');
+        : 'Estágio incluído. O estudante já pode registrar atividades.') + textoDoAviso(aviso));
     res.redirect(`/professor/aluno/${alunoId}`);
 });
 

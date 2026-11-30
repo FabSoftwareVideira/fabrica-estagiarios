@@ -124,8 +124,12 @@ async function reverter(id, userId, gestor = false) {
         await client.query(`UPDATE atividades SET desligamento_id = NULL, contabilizar = true
             WHERE aluno_id = $1 AND desligamento_id = $2`, [alunoId, id]);
         await client.query(`UPDATE desligamentos SET revertido_em = NOW(), revertido_por = $2 WHERE id = $1`, [id, userId]);
+        // o estágio retomado é o mesmo: se ele já tinha sido avisado da conclusão
+        // (na versão anterior ao desligamento), o aviso não se repete
         await client.query(`UPDATE alunos SET empresa = NULLIF($2, ''), supervisor_id = $3,
             horario_trabalho = COALESCE($4::jsonb, horario_trabalho), versao_estagio = versao_estagio + 1,
+            aviso_conclusao_versao = CASE WHEN aviso_conclusao_versao = versao_estagio - 1
+                THEN versao_estagio + 1 ELSE aviso_conclusao_versao END,
             status = CASE WHEN COALESCE((SELECT SUM(horas) FROM atividades
                 WHERE aluno_id = $1 AND status_validacao = 'validada' AND contabilizar), 0) >= carga_horaria
                 THEN 'concluido' ELSE 'em_andamento' END

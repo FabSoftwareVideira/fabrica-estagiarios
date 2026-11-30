@@ -24,6 +24,7 @@ const { validarResponsaveis } = require('../utils/responsaveis');
 const { lerMatricula, MENSAGEM_MATRICULA } = require('../utils/matricula');
 const { PAPEIS, CHAVES_PAPEIS, papeisDoPerfil, veTodosOsEstagios, temAlunosProprios, telaInicial } = require('../config/papeis');
 const { podeVerAluno, podeArquivar, lerCargaHoraria } = require('../utils/acessoAluno');
+const { avisarConclusaoDasHoras, textoDoAviso } = require('../services/avisoConclusao');
 const { conferirFormulario } = require('../utils/versaoEstagio');
 
 // Acompanhamento geral: administradores e servidores do setor de estágios.
@@ -243,7 +244,8 @@ router.post('/desligamentos/:id/reverter', async (req, res) => {
     try {
         const resultado = await desligamentosModel.reverter(req.params.id, req.session.user.id, veTodosOsEstagios(req.session.user));
         const horario = resultado.horarioRecuperado ? '' : ' A escala anterior não foi salva; peça ao orientador ou à gestão que a informe novamente.';
-        setFlash(req, 'success', 'Desligamento revertido. O estágio anterior foi retomado; eventual banca cancelada permanece cancelada.' + horario);
+        const aviso = await avisarConclusaoDasHoras(resultado.alunoId);
+        setFlash(req, 'success', 'Desligamento revertido. O estágio anterior foi retomado; eventual banca cancelada permanece cancelada.' + horario + textoDoAviso(aviso));
         return res.redirect(`/professor/aluno/${resultado.alunoId}`);
     } catch (e) {
         if (!e.status) throw e;
@@ -689,7 +691,9 @@ router.post('/aluno/:id', async (req, res) => {
     }
     if (mudouCurso) await alunosModel.atualizarCurso(req.params.id, cursoInformado);
 
-    setFlash(req, 'success', 'Estágio atualizado com sucesso.');
+    // se a nova carga horária já foi cumprida, o estágio conclui agora
+    const aviso = await avisarConclusaoDasHoras(aluno.usuario_id);
+    setFlash(req, 'success', 'Estágio atualizado com sucesso.' + textoDoAviso(aviso));
     res.redirect(voltar);
 });
 
@@ -731,7 +735,8 @@ async function alterarValidacao(req, res, status) {
 
     if (status === 'validada') {
         if (resultado.status === 'concluido' && aluno.status !== 'concluido') {
-            setFlash(req, 'success', 'Horas validadas! O estagiário completou a carga horária e o estágio foi concluído.');
+            const aviso = await avisarConclusaoDasHoras(aluno.usuario_id);
+            setFlash(req, 'success', 'Horas validadas! O estagiário completou a carga horária e o estágio foi concluído.' + textoDoAviso(aviso));
         } else {
             setFlash(req, 'success', 'Atividade validada com sucesso.');
         }
@@ -841,13 +846,14 @@ router.post('/cadastro-aluno/:id', async (req, res) => {
         return res.redirect('/professor/cadastro-aluno/' + req.params.id);
     }
 
-    setFlash(req, 'success', 'Cadastro aprovado! O estagiário já pode registrar atividades.');
+    // horas aproveitadas de um estágio anterior podem já cumprir a carga
+    const aviso = await avisarConclusaoDasHoras(aluno.usuario_id);
+    setFlash(req, 'success', 'Cadastro aprovado! O estagiário já pode registrar atividades.' + textoDoAviso(aviso));
     res.redirect('/professor/dashboard');
 });
 
 // ── Arquivados ────────────────────────────────────────────────────────────
-// Arquivar/desarquivar: orientador, supervisor, administrador ou setor de estágios
-// (e qualquer professor, enquanto o cadastro aguarda orientador na lista de espera).
+// Arquivar/desarquivar: orientador, supervisor, administrador ou setor de estágios.
 // Excluir definitivamente: só admin.
 
 // a lista de arquivados agora é a mesma tabela do dashboard, só com a flag
