@@ -32,6 +32,8 @@ async function listarEstudantes({ arquivados = false } = {}) {
                (SELECT TO_CHAR(MAX(data), 'YYYY-MM-DD') FROM atividades WHERE aluno_id = a.usuario_id AND desligamento_id IS NULL) AS ultima_atividade,
                FLOOR(EXTRACT(EPOCH FROM (NOW() - a.relatorio_atualizado_em)) / 86400)::int AS dias_sem_registro,
                TO_CHAR(b.data, 'YYYY-MM-DD') AS banca_data,
+               (a.aviso_conclusao_manual_em AT TIME ZONE 'America/Sao_Paulo')::date
+                   = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date AS aviso_enviado_hoje,
                ${CAMPOS_DESLIGAMENTO}
         FROM alunos a
         JOIN usuarios u ON u.id = a.usuario_id

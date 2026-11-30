@@ -129,3 +129,66 @@ test('aba de fichas indica com um selo quem preenche cada ficha', async () => {
     assert.equal(selo(doEstudante, 'FAPO · Avaliação do orientador'), 'Orientador');
     assert.equal(selo(doEstudante, 'Ata da banca'), 'Orientador');
 });
+
+// ── Envio manual pelo Acompanhamento ─────────────────────────────────────
+const { admin } = PESSOAS;
+const enviarAviso = (quem) => amb.pedir(`/professor/aluno/${ana}/aviso-conclusao`, { como: quem, corpo: {} });
+const concluirAna = () => amb.sql("UPDATE alunos SET status = 'concluido' WHERE usuario_id = $1", [ana]);
+
+test('setor de estágios envia o aviso pelo Acompanhamento uma vez por dia', async () => {
+    await concluirAna();
+    const antes = await (await amb.pedir('/professor/acompanhamento', { como: servidora })).text();
+    assert.match(antes, new RegExp(`action="/professor/aluno/${ana}/aviso-conclusao"`));
+    // só para quem cumpriu as horas: Bruno também, os demais não
+    assert.doesNotMatch(antes, new RegExp(`action="/professor/aluno/${PESSOAS.carla}/aviso-conclusao"`));
+
+    assert.equal((await enviarAviso(servidora)).local, '/professor/acompanhamento#estudantes');
+    assert.match(amb.flash(servidora).message, /Aviso enviado por e-mail/);
+    assert.deepEqual(destinatarios(), ['ana@estudante.test', 'orientadora@ifc.edu.br', 'supervisor@ifc.edu.br']);
+
+    // no mesmo dia, o setor não envia de novo: botão desativado e rota recusa
+    await enviarAviso(servidora);
+    assert.match(amb.flash(servidora).message, /já foi enviado hoje/);
+    assert.equal(enviados.length, 3);
+    const depois = await (await amb.pedir('/professor/acompanhamento', { como: servidora })).text();
+    assert.doesNotMatch(depois, new RegExp(`action="/professor/aluno/${ana}/aviso-conclusao"`));
+    assert.match(depois, /Aviso enviado hoje/);
+
+    // no dia seguinte, pode
+    await amb.sql("UPDATE alunos SET aviso_conclusao_manual_em = NOW() - INTERVAL '1 day' WHERE usuario_id = $1", [ana]);
+    await enviarAviso(servidora);
+    assert.match(amb.flash(servidora).message, /Aviso enviado/);
+    assert.equal(enviados.length, 6);
+});
+
+test('o limite de um envio por dia vale também para o administrador; professor comum não envia', async () => {
+    await concluirAna();
+    await enviarAviso(admin);
+    await enviarAviso(admin);
+    assert.match(amb.flash(admin).message, /já foi enviado hoje/);
+    // o envio do dia vale para qualquer gestor
+    await enviarAviso(servidora);
+    assert.match(amb.flash(servidora).message, /já foi enviado hoje/);
+    assert.equal(enviados.length, 3);
+    assert.match(await (await amb.pedir('/professor/acompanhamento', { como: admin })).text(), /Aviso enviado hoje/);
+
+    await enviarAviso(orientadora);
+    assert.match(amb.flash(orientadora).message, /Apenas administradores e servidores/);
+    assert.equal(enviados.length, 3);
+});
+
+test('envio manual: estágio sem horas cumpridas é recusado e falha no SMTP não gasta o envio do dia', async () => {
+    await enviarAviso(servidora);
+    assert.match(amb.flash(servidora).message, /só pode ser enviado para estágios com as horas cumpridas/);
+
+    await concluirAna();
+    falhaSmtp = new Error('SMTP fora do ar');
+    await enviarAviso(servidora);
+    assert.match(amb.flash(servidora).message, /Não foi possível enviar o aviso/);
+    falhaSmtp = null;
+    await enviarAviso(servidora);
+    assert.match(amb.flash(servidora).message, /Aviso enviado/);
+    assert.equal(enviados.length, 3);
+    // o envio manual vale como o aviso automático: validar depois não repete
+    assert.equal((await amb.sql('SELECT aviso_conclusao_versao = versao_estagio AS avisado FROM alunos WHERE usuario_id = $1', [ana]))[0].avisado, true);
+});

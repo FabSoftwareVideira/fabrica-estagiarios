@@ -211,6 +211,16 @@
                                                 <button type="submit" class="btn-danger btn-sm" aria-label="Excluir <%= a.nome %>">Excluir</button>
                                             </form>
                                         <% } else { %>
+                                            <% if (a.etapa === 'aguardando_banca') { %>
+                                                <% if (a.aviso_enviado_hoje) { %>
+                                                    <button type="button" class="btn-secondary btn-sm" disabled title="O aviso deste estudante já foi enviado hoje">Aviso enviado hoje</button>
+                                                <% } else { %>
+                                                    <form action="/professor/aluno/<%= a.usuario_id %>/aviso-conclusao" method="POST"
+                                                        data-confirmar="Enviar por e-mail ao orientador, ao supervisor e a <%= a.nome %> as tarefas finais do estágio (relatório, FAC, FAPO, banca e FAA)? O aviso pode ser enviado uma vez por dia.">
+                                                        <button type="submit" class="btn-secondary btn-sm" aria-label="Enviar aviso das tarefas finais a <%= a.nome %>">Enviar aviso</button>
+                                                    </form>
+                                                <% } %>
+                                            <% } %>
                                             <form action="/professor/aluno/<%= a.usuario_id %>/arquivar" method="POST"
                                                 data-confirmar="Arquivar o estágio de <%= a.nome %>? Enquanto arquivado, ele sai das listas e não recebe validações.">
                                                 <input type="hidden" name="voltar" value="<%= voltarPara %>">

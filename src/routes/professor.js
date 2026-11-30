@@ -24,7 +24,7 @@ const { validarResponsaveis } = require('../utils/responsaveis');
 const { lerMatricula, MENSAGEM_MATRICULA } = require('../utils/matricula');
 const { PAPEIS, CHAVES_PAPEIS, papeisDoPerfil, veTodosOsEstagios, temAlunosProprios, telaInicial } = require('../config/papeis');
 const { podeVerAluno, podeArquivar, lerCargaHoraria } = require('../utils/acessoAluno');
-const { avisarConclusaoDasHoras, textoDoAviso } = require('../services/avisoConclusao');
+const { avisarConclusaoDasHoras, enviarAvisoManual, textoDoAviso } = require('../services/avisoConclusao');
 const { conferirFormulario } = require('../utils/versaoEstagio');
 
 // Acompanhamento geral: administradores e servidores do setor de estágios.
@@ -903,6 +903,24 @@ router.post('/aluno/:id/desarquivar', requirePodeArquivar, async (req, res) => {
     await alunosModel.desarquivar(req.params.id);
     setFlash(req, 'success', 'Estagiário desarquivado com sucesso.');
     res.redirect(retornoArquivo(req, veTodosOsEstagios(req.session.user) ? 'acompanhamento-arquivados' : 'painel-arquivados'));
+});
+
+// Aviso das tarefas finais (relatório, FAC, FAPO, banca e FAA), enviado pelo
+// botão do Acompanhamento: no máximo uma vez por dia para cada estudante,
+// tanto pelo setor de estágios quanto pelo administrador.
+router.post('/aluno/:id/aviso-conclusao', requireVisaoGeral, async (req, res) => {
+    const voltar = RETORNOS_ARQUIVO.acompanhamento;
+    const resultado = await enviarAvisoManual(req.params.id);
+    if (resultado.ok) {
+        setFlash(req, 'success', 'Aviso enviado por e-mail ao orientador, ao supervisor e ao estudante.');
+    } else {
+        setFlash(req, 'error', {
+            hoje: 'O aviso deste estudante já foi enviado hoje. Tente novamente amanhã.',
+            estado: 'O aviso só pode ser enviado para estágios com as horas cumpridas, ainda não encerrados nem arquivados.',
+            falha: 'Não foi possível enviar o aviso por e-mail. Confira a configuração de e-mail e tente novamente.',
+        }[resultado.motivo]);
+    }
+    res.redirect(voltar);
 });
 
 // Exclusão definitiva: setor de estágios e administrador, pelo Acompanhamento.

@@ -101,6 +101,25 @@ async function buscarDados(alunoId) {
     return rows[0] || null;
 }
 
+// Envia os três e-mails do estágio. Lança erro se o envio falhar.
+async function enviarMensagens(alunoId) {
+    const dados = await buscarDados(alunoId);
+    const { transporte, remetente, urlAplicacao } = configurarEmail();
+    const mensagens = montarMensagens(dados, urlAplicacao);
+    let relogio;
+    const limite = new Promise((_, rejeitar) => {
+        relogio = setTimeout(() => rejeitar(new Error('Tempo esgotado ao enviar o e-mail.')), LIMITE_ENVIO_MS);
+    });
+    const envios = Promise.all(mensagens.map((m) => transporte.sendMail({
+        from: remetente, to: m.para, subject: m.subject, html: m.html, text: m.text,
+    })));
+    const resultados = await Promise.race([limite, envios]).finally(() => clearTimeout(relogio));
+    if (resultados.some((info) => info && info.rejected && info.rejected.length)) {
+        throw new Error('Destinatário recusado pelo servidor de e-mail.');
+    }
+    return mensagens.map((m) => m.papel);
+}
+
 // Envia o aviso se o estágio acabou de ficar com as horas cumpridas.
 // Nunca lança erro: devolve { enviado: false } quando não há o que avisar e
 // { enviado: true, ok, papeis } depois de tentar o envio. Se o envio falhar,
@@ -110,27 +129,50 @@ async function avisarConclusaoDasHoras(alunoId) {
     try {
         reserva = await reservar(alunoId);
         if (!reserva) return { enviado: false };
-        const dados = await buscarDados(alunoId);
-        const { transporte, remetente, urlAplicacao } = configurarEmail();
-        const mensagens = montarMensagens(dados, urlAplicacao);
-        let relogio;
-        const limite = new Promise((_, rejeitar) => {
-            relogio = setTimeout(() => rejeitar(new Error('Tempo esgotado ao enviar o e-mail.')), LIMITE_ENVIO_MS);
-        });
-        const envios = Promise.all(mensagens.map((m) => transporte.sendMail({
-            from: remetente, to: m.para, subject: m.subject, html: m.html, text: m.text,
-        })));
-        const resultados = await Promise.race([limite, envios]).finally(() => clearTimeout(relogio));
-        if (resultados.some((info) => info && info.rejected && info.rejected.length)) {
-            throw new Error('Destinatário recusado pelo servidor de e-mail.');
-        }
-        return { enviado: true, ok: true, papeis: mensagens.map((m) => m.papel) };
+        return { enviado: true, ok: true, papeis: await enviarMensagens(alunoId) };
     } catch (erro) {
         console.error('[aviso-conclusao] não foi possível enviar o aviso por e-mail:', erro.message);
         if (reserva) {
             try { await liberar(alunoId, reserva.anterior); } catch { /* o aviso fica pendente */ }
         }
         return { enviado: Boolean(reserva), ok: false, erro: erro.message };
+    }
+}
+
+// Mesmo dia no horário de Brasília (o limite diário do envio manual).
+const MESMO_DIA = `(a.aviso_conclusao_manual_em AT TIME ZONE 'America/Sao_Paulo')::date
+    = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date`;
+
+// Envio manual pelo Acompanhamento (administrador e setor de estágios), para
+// lembrar as pessoas das tarefas da etapa final. Só para estágios com as horas
+// cumpridas, abertos e não arquivados, e no máximo uma vez por dia para cada
+// estudante, seja quem for que envie.
+// Devolve { ok: true, papeis } ou { ok: false, motivo: 'estado' | 'hoje' | 'falha' }.
+async function enviarAvisoManual(alunoId) {
+    const { rows } = await pool.query(`
+        UPDATE alunos a SET aviso_conclusao_manual_em = NOW()
+        FROM alunos anterior
+        WHERE a.usuario_id = $1 AND anterior.usuario_id = a.usuario_id
+          AND a.status = 'concluido' AND a.arquivado = false AND a.encerrado_em IS NULL
+          AND (a.aviso_conclusao_manual_em IS NULL OR NOT (${MESMO_DIA}))
+        RETURNING anterior.aviso_conclusao_manual_em AS anterior`, [alunoId]);
+    if (!rows.length) {
+        const { rows: atual } = await pool.query(`
+            SELECT a.status = 'concluido' AND a.arquivado = false AND a.encerrado_em IS NULL AS elegivel
+            FROM alunos a WHERE a.usuario_id = $1`, [alunoId]);
+        return { ok: false, motivo: atual[0]?.elegivel ? 'hoje' : 'estado' };
+    }
+    try {
+        const papeis = await enviarMensagens(alunoId);
+        // o envio manual também vale como o aviso automático deste estágio
+        await pool.query('UPDATE alunos SET aviso_conclusao_versao = versao_estagio WHERE usuario_id = $1', [alunoId]);
+        return { ok: true, papeis };
+    } catch (erro) {
+        console.error('[aviso-conclusao] envio manual falhou:', erro.message);
+        try {
+            await pool.query('UPDATE alunos SET aviso_conclusao_manual_em = $2 WHERE usuario_id = $1', [alunoId, rows[0].anterior]);
+        } catch { /* fica registrado como enviado hoje */ }
+        return { ok: false, motivo: 'falha' };
     }
 }
 
@@ -142,4 +184,4 @@ function textoDoAviso(resultado) {
         : ' Não foi possível enviar o aviso por e-mail ao orientador e ao supervisor; avise-os por outro meio.';
 }
 
-module.exports = { avisarConclusaoDasHoras, textoDoAviso, montarMensagens, usarConfiguracaoEmail };
+module.exports = { avisarConclusaoDasHoras, enviarAvisoManual, textoDoAviso, montarMensagens, usarConfiguracaoEmail };
