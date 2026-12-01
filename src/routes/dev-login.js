@@ -76,8 +76,16 @@ const USUARIOS_DEV = {
         cargo: 'comum',
     },
     alunoSeed: {
-        nome: 'Estudante de Teste 03',
-        email: 'estudante03@example.test',
+        nome: 'Estudante de Teste 04',
+        email: 'estudante04@example.test',
+        googleId: 'dev-google-aluno-seed',
+        avatarUrl: null,
+        tipo: 'aluno',
+    },
+
+    alunoTesteSeed: {
+        nome: 'Aluno de Teste',
+        email: 'aluno.dev@exemplo.com',
         googleId: 'dev-google-aluno-seed',
         avatarUrl: null,
         tipo: 'aluno',
@@ -150,5 +158,6 @@ router.get('/supervisor-seed', apenasDev, (req, res) => entrarComo('supervisorSe
 router.get('/supervisor-externo-seed', apenasDev, (req, res) => entrarComo('supervisorExternoSeed', req, res));
 router.get('/orientador-seed', apenasDev, (req, res) => entrarComo('orientadorSeed', req, res));
 router.get('/aluno-seed', apenasDev, (req, res) => entrarComo('alunoSeed', req, res));
+router.get('/aluno-teste-seed', apenasDev, (req, res) => entrarComo('alunoTesteSeed', req, res));
 
 module.exports = router;
