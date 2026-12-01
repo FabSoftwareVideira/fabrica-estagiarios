@@ -46,7 +46,7 @@
                         <% const emBancas = currentPath.startsWith('/professor/bancas') || /^\/professor\/aluno\/\d+\/banca/.test(currentPath); %>
                         <% const papeis = user.papeis || {}; %>
                         <% const externo = user.cargo === 'supervisor'; %>
-                        <% const emAdmin = currentPath === '/professor/administracao' || currentPath.startsWith('/professor/usuarios') || ['/professor/relatorio-semanal', '/professor/professores', '/professor/cadastros', '/professor/emails'].includes(currentPath); %>
+                        <% const emAdmin = currentPath === '/professor/administracao' || currentPath.startsWith('/professor/usuarios') || ['/professor/relatorio-semanal', '/professor/professores', '/professor/cadastros', '/professor/emails'].includes(currentPath) || currentPath.startsWith('/professor/administracao'); %>
                         <% const emEmails = currentPath === '/professor/emails'; %>
                         <% const emAcompanhamento = currentPath === '/professor/acompanhamento'; %>
                         <% const emIndicadores = currentPath.startsWith('/professor/indicadores'); %>

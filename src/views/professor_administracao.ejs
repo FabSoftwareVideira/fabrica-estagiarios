@@ -62,6 +62,13 @@
                     <span class="btn btn-secondary">Gerenciar usuários</span>
                 </a>
             <% } %>
+            <% if (ehAdmin) { %>
+                <a href="/professor/administracao/backups" class="action-card">
+                    <h3><%- icone('baixar') %> Backups</h3>
+                    <p>Veja os backups do banco, gere um backup agora, baixe ou restaure um backup anterior.</p>
+                    <span class="btn btn-secondary">Gerenciar backups</span>
+                </a>
+            <% } %>
             <a href="/professor/emails" class="action-card">
                 <h3><%- icone('envelope') %> E-mails automáticos</h3>
                 <p>Ligue ou desligue cada e-mail que o sistema envia sozinho: avisos de conclusão, prazo da banca, lembretes, convites e relatório semanal.</p>

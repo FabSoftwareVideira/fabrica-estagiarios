@@ -146,6 +146,8 @@ Para importar um backup existente, siga "Trazer os dados da VPS antiga" em "Back
 
 ## Backup e restauração
 
+**Pela tela (só administrador):** em Administração > Backups, o administrador vê os backups, faz um backup agora, baixa, exclui e restaura um backup. A restauração confere o arquivo do mesmo jeito que o `restaurar.sh`, guarda antes um backup "antes-da-restauracao", recria o banco numa única transação, mantém quem está conectado e aplica as migrações pendentes (não precisa de novo deploy). Para isso, o app usa a mesma pasta de backups (`BACKUP_DIR=/backups`, montada também no serviço web) e tem o cliente do PostgreSQL na imagem, na mesma versão do banco (`PG_CLIENT_VERSION`, 16 em produção).
+
 No Dokploy, o serviço `backup` do `docker-compose.yml` faz um backup do banco por dia numa pasta da VPS: `/srv/fabrica-estagiarios/backups` (configurável por `BACKUP_HOST_DIR`). Os scripts ficam em `deploy/backup/` e vão dentro da imagem do serviço.
 
 - **Pasta**: criada automaticamente a cada deploy, se não existir. O serviço `preparar-pasta-backup` passa a pasta para o usuário do container de backup (UID/GID 70, o usuário `postgres` da imagem), que não roda como root.

@@ -35,6 +35,9 @@ services:
     build:
       context: .
       target: dev
+      args:
+        # cliente do PostgreSQL da mesma versão do banco de desenvolvimento (backups)
+        PG_CLIENT_VERSION: "18"
     ports:
       - "3000:3000"
     depends_on:
@@ -53,10 +56,13 @@ services:
       SMTP_USER: "${DEV_SMTP_USER:-nao-responda@localhost}"
       SMTP_PASS: "${DEV_SMTP_PASS:-}"
       SMTP_FROM: "${DEV_SMTP_FROM:-Fábrica de Estagiários <nao-responda@localhost>}"
+      # Administração > Backups (em desenvolvimento, na pasta dev-backups do projeto)
+      BACKUP_DIR: /backups
     volumes:
       # hot reload — monta o código local no container
       - .:/app
       - /app/node_modules
+      - ./dev-backups:/backups
     networks:
       - fabrica-network
     restart: unless-stopped

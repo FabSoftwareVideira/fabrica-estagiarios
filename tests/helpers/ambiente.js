@@ -40,7 +40,8 @@ function ligarPool(db) {
         // instância isolada: os advisory locks dos jobs sempre são obtidos
         if (/pg_(try_advisory_lock|advisory_unlock)/.test(sql)) return { rows: [{ adquirido: true }], rowCount: 1 };
         const r = await db.query(sql, params);
-        return { ...r, rowCount: r.affectedRows ?? r.rows.length };
+        // como o pg: SELECT conta as linhas devolvidas; INSERT/UPDATE/DELETE, as afetadas
+        return { ...r, rowCount: r.rows.length || r.affectedRows || 0 };
     }
     let fila = Promise.resolve();
     pool.query = consultar;

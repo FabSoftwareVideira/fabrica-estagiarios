@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backups · Administração · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+    <%
+        const quando = (d) => d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    %>
+    <main id="conteudo" class="container">
+        <%- include('partials/flash') %>
+        <%- include('partials/breadcrumb', { itens: [{ texto: 'Administração', href: '/professor/administracao' }, { texto: 'Backups' }] }) %>
+
+        <div class="page-head">
+            <div>
+                <h1>Backups do banco de dados</h1>
+                <p>O backup automático roda todo dia a partir das <strong><%= hora %></strong> (Brasília) e os diários ficam <strong><%= retencao %> dias</strong>.
+                    Os manuais e os feitos antes de uma restauração ficam até serem excluídos.</p>
+            </div>
+            <% if (pasta.ok) { %>
+                <form method="POST" action="/professor/administracao/backups">
+                    <button type="submit" class="btn-success" <%= ocupado ? 'disabled' : '' %>><%- icone('baixar') %> Fazer backup agora</button>
+                </form>
+            <% } %>
+        </div>
+
+        <% if (!pasta.ok) { %>
+            <div class="aviso aviso-erro" role="alert"><%- icone('alerta') %><div><strong>Backups indisponíveis.</strong> <%= pasta.motivo %></div></div>
+        <% } %>
+        <% if (ocupado) { %>
+            <div class="aviso aviso-info" role="status"><%- icone('relogio') %><div><%= ocupado === 'restauracao' ? 'Restauração' : 'Backup' %> em andamento. Atualize a página em instantes.</div></div>
+        <% } %>
+
+        <section class="card">
+            <div class="card-header">
+                <h2>Backups disponíveis <span class="ind-contagem"><%= backups.length %></span></h2>
+            </div>
+            <% if (backups.length) { %>
+                <div class="aviso aviso-alerta" role="note">
+                    <%- icone('alerta') %>
+                    <div>Restaurar substitui <b>todos</b> os dados atuais pelos do backup. Antes, o sistema guarda um backup do estado atual
+                        (“Antes de restaurar”), que serve para desfazer. As migrações pendentes são aplicadas em seguida e quem está conectado continua conectado.</div>
+                </div>
+                <div class="table-wrap">
+                    <table class="backups-tabela">
+                        <thead><tr><th>Data</th><th>Origem</th><th>Tamanho</th><th>Ações</th></tr></thead>
+                        <tbody>
+                            <% backups.forEach((b) => { %>
+                                <tr>
+                                    <td><strong><%= quando(b.quando) %></strong><small class="acomp-sub"><%= b.nome %></small></td>
+                                    <td><span class="status <%= b.origem === 'manual' ? 'status-progress' : (b.origem === 'antes-da-restauracao' ? 'status-banca' : 'status-waiting') %>"><%= b.rotulo %></span></td>
+                                    <td class="ind-num"><%= b.tamanho %><% if (!b.comSha256) { %><small class="acomp-sub">sem SHA-256</small><% } %></td>
+                                    <td>
+                                        <div class="acomp-acoes">
+                                            <a href="/professor/administracao/backups/<%= encodeURIComponent(b.nome) %>" class="btn-acao" title="Baixar" aria-label="Baixar o backup de <%= quando(b.quando) %>"><%- icone('baixar') %></a>
+                                            <button type="button" class="btn-acao" data-abrir-modal="restaurar-<%= b.nome %>" title="Restaurar" aria-label="Restaurar o backup de <%= quando(b.quando) %>" <%= ocupado ? 'disabled' : '' %>><%- icone('refazer') %></button>
+                                            <form method="POST" action="/professor/administracao/backups/<%= encodeURIComponent(b.nome) %>/excluir">
+                                                <button type="submit" class="btn-acao btn-acao-perigo" title="Excluir" aria-label="Excluir o backup de <%= quando(b.quando) %>"
+                                                    data-confirmar="Excluir o backup de <%= quando(b.quando) %> (<%= b.nome %>)? Esta ação não pode ser desfeita." <%= ocupado ? 'disabled' : '' %>><%- icone('lixeira') %></button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } else { %>
+                <p class="empty-state"><%= pasta.ok ? 'Nenhum backup ainda. Use “Fazer backup agora” ou aguarde o backup automático.' : 'Não foi possível ler a pasta de backups.' %></p>
+            <% } %>
+        </section>
+
+        <%# confirmação da restauração: digitar RESTAURAR, como no terminal %>
+        <% backups.forEach((b) => { %>
+            <dialog class="modal" id="restaurar-<%= b.nome %>" aria-labelledby="restaurar-<%= b.nome %>-titulo">
+                <div class="modal-cabecalho">
+                    <div>
+                        <h2 id="restaurar-<%= b.nome %>-titulo">Restaurar o backup de <%= quando(b.quando) %></h2>
+                        <p class="text-muted"><%= b.nome %> · <%= b.rotulo %> · <%= b.tamanho %></p>
+                    </div>
+                    <form method="dialog"><button type="submit" class="btn-acao" aria-label="Fechar" title="Fechar"><%- icone('fechar') %></button></form>
+                </div>
+                <div class="aviso aviso-erro" role="note"><%- icone('alerta') %><div>
+                    <strong>Todos os dados atuais serão substituídos</strong> pelos deste backup: estagiários, atividades, fichas, bancas, usuários e configurações.
+                    Antes, o sistema guarda um backup do estado atual para desfazer.</div></div>
+                <form method="POST" action="/professor/administracao/backups/<%= encodeURIComponent(b.nome) %>/restaurar" class="form-field">
+                    <label for="confirmar-<%= b.nome %>">Para confirmar, digite <strong>RESTAURAR</strong></label>
+                    <input type="text" id="confirmar-<%= b.nome %>" name="confirmacao" autocomplete="off" required pattern="[Rr][Ee][Ss][Tt][Aa][Uu][Rr][Aa][Rr]">
+                    <div class="modal-acoes">
+                        <button type="submit" class="btn-danger btn-sm"><%- icone('refazer') %> Restaurar este backup</button>
+                    </div>
+                </form>
+            </dialog>
+        <% }) %>
+    </main>
+
+    <%- include('partials/footer') %>
+</body>
+</html>

@@ -286,6 +286,9 @@ html.alto-contraste .card h2, html.alto-contraste .card h3 { color: #ffd700; }
 .aviso svg { width: 22px; height: 22px; flex: none; margin-top: 1px; }
 .aviso strong { display: block; }
 .aviso-info { background: var(--azul-50); color: var(--azul-800); border-color: var(--azul-200); }
+.aviso-alerta { background: var(--amarelo-100); color: var(--amarelo-700); border-color: #f2d36b; }
+.aviso-erro { background: var(--vermelho-100); color: var(--vermelho-600); border-color: var(--vermelho-600); }
+.aviso strong.inline, .modal .aviso strong { display: inline; }
 .aviso-ok { background: var(--verde-100); color: var(--verde-700); border-color: #a7d6a1; }
 .aviso-desligado { background: #fff4ec; color: #7c2d12; border-color: #f5c5a3; }
 .aviso-acoes { margin-top: 10px; }
