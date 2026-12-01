@@ -1252,7 +1252,7 @@ test('acompanhamento: só o administrador vê; totais por curso, etapas, pendên
     const todos = await modelo.listarEstudantes();
     const { geral, cursos } = modelo.resumir(todos);
     assert.equal(geral.total, 9); // o arquivado fica de fora
-    assert.deepEqual(geral.etapas, { lista_espera: 1, em_andamento: 6, aguardando_banca: 1, encerrado: 1, desligado: 0 });
+    assert.deepEqual(geral.etapas, { lista_espera: 1, em_andamento: 6, aguardando_banca: 1, aguardando_ata: 1, encerrado: 0, desligado: 0 });
     const porNome = Object.fromEntries(cursos.map((c) => [c.nome, c]));
     assert.equal(porNome['Informática'].total, 2);
     assert.equal(porNome['Informática'].progressoMedio, 25); // 50% e 0%
@@ -1263,10 +1263,10 @@ test('acompanhamento: só o administrador vê; totais por curso, etapas, pendên
     assert.deepEqual(pendencias[1], ['4h aguardando validação']);
     assert.deepEqual(pendencias[2], ['Aguardando aprovação do cadastro']);
     assert.deepEqual(pendencias[3], ['Banca não agendada', 'Relatório de estágio não enviado', 'Terminou há 0 dias e ainda não apresentou à banca (faltam 60 dias do prazo de 60)']);
-    assert.deepEqual(pendencias[4], []);
+    assert.deepEqual(pendencias[4], ['Ata da banca ainda não recebida pelo SIPAC']);
     assert.deepEqual(pendencias[6], ['Curso não informado', 'Sem supervisor', 'Sem registrar há 9 dias']);
     assert.deepEqual(pendencias[7], []);
-    assert.equal(geral.comPendencias, 4);
+    assert.equal(geral.comPendencias, 5);
 
     const pagina = await requisitar('/professor/acompanhamento', { user: 104 });
     assert.equal(pagina.status, 200);

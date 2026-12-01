@@ -61,7 +61,13 @@
             <div class="aviso aviso-ok" role="status">
                 <%- icone('check') %>
                 <div>
-                    <strong>Estágio encerrado em <%= dataBr(aluno.encerrado_em) %></strong>
+                    <% if (aluno.ata_sipac_em) { %>
+                        <strong>Estágio concluído</strong>
+                        A ata da banca foi recebida pelo setor de estágios em <%= dataBr(aluno.ata_sipac_em) %>.
+                    <% } else { %>
+                        <strong>Ata da banca concluída em <%= dataBr(aluno.encerrado_em) %></strong>
+                        Falta o seu orientador enviar a ata assinada pela banca ao setor de estágios. O estágio é concluído quando o setor registrar o recebimento.
+                    <% } %>
                     Seus dados estão fechados para edição. Você pode consultar e imprimir todas as fichas na aba Fichas.
                 </div>
             </div>

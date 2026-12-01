@@ -79,7 +79,7 @@ test('etapas do estágio: orientador e supervisor veem o que foi feito, o que fa
 
     const doOrientador = await tela(ana, orientadora);
     assert.match(doOrientador, /Etapas do estágio/);
-    assert.match(doOrientador, /3 de 8 concluídas/); // cadastro, horas e FAC
+    assert.match(doOrientador, /3 de 9 concluídas/); // cadastro, horas e FAC
     assert.match(doOrientador, /<strong>Relatório<\/strong>[\s\S]*?Aguardando o estudante/);
     assert.match(doOrientador, new RegExp(`href="/professor/aluno/${ana}/fac/pdf"`));
     assert.match(doOrientador, new RegExp(`href="/professor/aluno/${ana}/ficha-acompanhamento"`));
@@ -90,7 +90,8 @@ test('etapas do estágio: orientador e supervisor veem o que foi feito, o que fa
 
     // o supervisor interno vê a trilha toda, mas não os atalhos do orientador
     const doSupervisor = await tela(ana, supervisor);
-    assert.match(doSupervisor, /Ata e encerramento/);
+    assert.match(doSupervisor, /Ata da banca/);
+    assert.match(doSupervisor, /Ata no SIPAC/);
     assert.doesNotMatch(doSupervisor, new RegExp(`href="/professor/aluno/${ana}/fapo`));
     assert.match(doSupervisor, new RegExp(`href="/professor/aluno/${ana}/fac"`)); // revisar a própria FAC
 });
@@ -99,5 +100,5 @@ test('etapas para o supervisor externo: só o que lhe cabe, sem FAA, FAPO, banca
     const html = await tela(bruno, externo);
     assert.match(html, /Etapas do estágio/);
     assert.match(html, /Estágio encerrado/);
-    assert.doesNotMatch(html, /FAA|FAPO|Ata e encerramento|\/banca|\/fare|\/faa\/pdf/);
+    assert.doesNotMatch(html, /FAA|FAPO|Ata da banca|Ata no SIPAC|\/banca|\/fare|\/faa\/pdf/);
 });

@@ -1332,12 +1332,13 @@ html.alto-contraste .public-flow-number { background: #1a1a1a; }
 
 /* Acompanhamento (administrador). As cores das etapas foram conferidas para
    daltonismo; a tabela ao lado da barra traz sempre os números. */
-:root { --etapa-desligado: #c2410c; --etapa-espera: #8792b0; --etapa-andamento: #1351b4; --etapa-banca: #e8a400; --etapa-encerrado: #136f20; }
-html.alto-contraste { --etapa-desligado: #f97316; --etapa-espera: #8f9ac0; --etapa-andamento: #2f7df0; --etapa-banca: #e0a400; --etapa-encerrado: #178f33; }
+:root { --etapa-desligado: #c2410c; --etapa-espera: #8792b0; --etapa-andamento: #1351b4; --etapa-banca: #e8a400; --etapa-ata: #7b3fa8; --etapa-encerrado: #136f20; }
+html.alto-contraste { --etapa-desligado: #f97316; --etapa-espera: #8f9ac0; --etapa-andamento: #2f7df0; --etapa-banca: #e0a400; --etapa-ata: #b37be0; --etapa-encerrado: #178f33; }
 .acomp-lista_espera { background: var(--etapa-espera); }
 .acomp-desligado { background: var(--etapa-desligado); }
 .acomp-em_andamento { background: var(--etapa-andamento); }
 .acomp-aguardando_banca { background: var(--etapa-banca); }
+.acomp-aguardando_ata { background: var(--etapa-ata); }
 .acomp-encerrado { background: var(--etapa-encerrado); }
 .acomp-cor { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
 .acomp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
@@ -1370,6 +1371,7 @@ a.acomp-curso:hover { border-color: var(--azul-700); }
 .acomp-fatia-desligado { stroke: var(--etapa-desligado); }
 .acomp-fatia-em_andamento { stroke: var(--etapa-andamento); }
 .acomp-fatia-aguardando_banca { stroke: var(--etapa-banca); }
+.acomp-fatia-aguardando_ata { stroke: var(--etapa-ata); }
 .acomp-fatia-encerrado { stroke: var(--etapa-encerrado); }
 .acomp-rosca-total { font-size: 11px; font-weight: 800; fill: var(--azul-900); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
 html.alto-contraste .acomp-rosca-total { fill: #ffd700; }
@@ -1583,6 +1585,11 @@ html.alto-contraste .ind-numero strong, html.alto-contraste .ind-medias dd, html
 html.alto-contraste .etapa-texto strong, html.alto-contraste .etapas-cabecalho h3 { color: #ffd700; }
 
 /* Relatório descritivo de estágio */
+.ata-sipac { margin-top: 12px; }
+.ata-sipac-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 10px; }
+.ata-sipac-form .form-field { margin: 0; flex: 1 1 240px; max-width: 360px; }
+.ata-sipac-form .form-field input { width: 100%; }
+.ata-sipac-desfazer { display: inline; }
 .relatorio-etapas { margin-bottom: 20px; }
 .relatorio-etapas .wizard-etapa { cursor: pointer; }
 .relatorio-etapas .wizard-etapa:hover .wizard-etapa-nome { text-decoration: underline; }

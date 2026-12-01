@@ -17,6 +17,7 @@ const { gerarFaaPdf } = require('../services/faaPdf');
 const { gerarFichaAcompanhamentoPdf } = require('../services/fichaAcompanhamentoPdf');
 const { CRITERIOS_BANCA, RESULTADOS, ehNumero, notaDaFaa, calcularAta } = require('../utils/ata');
 const { podeVerAluno } = require('../utils/acessoAluno');
+const { veTodosOsEstagios } = require('../config/papeis');
 const { dataLocalIso, dataIsoValida, dataParaInput, nomeParaArquivo, periodoDasAtividades } = require('../utils/datas');
 const { conferirFormulario } = require('../utils/versaoEstagio');
 const relatoriosModel = require('../models/relatorios');
@@ -291,6 +292,33 @@ router.post('/aluno/:id/fare/reabrir', carregarAluno, async (req, res) => {
     await faresModel.reabrir(aluno.usuario_id);
     setFlash(req, 'success', 'Estágio reaberto. O estagiário volta a poder editar a FAA e a ata pode ser alterada.');
     res.redirect(ehOrientador ? `/professor/aluno/${aluno.usuario_id}/fare` : '/professor/aluno/' + aluno.usuario_id);
+});
+
+// ── Ata da banca no SIPAC ────────────────────────────────────────────────
+// O orientador envia a ata assinada pela banca ao setor de estágios pelo SIPAC
+// (fora do sistema). O setor de estágios registra aqui o recebimento, e isso
+// conclui o processo do estágio.
+router.post('/aluno/:id/ata-sipac', carregarAluno, async (req, res) => {
+    const { aluno } = req;
+    const voltar = req.body.voltar === 'acompanhamento' ? '/professor/acompanhamento' : `/professor/aluno/${aluno.usuario_id}`;
+    if (!veTodosOsEstagios(req.session.user)) {
+        setFlash(req, 'error', 'Apenas o setor de estágios registra o recebimento da ata pelo SIPAC.');
+        return res.redirect(`/professor/aluno/${aluno.usuario_id}`);
+    }
+    if (req.body.desfazer === '1') {
+        await faresModel.desmarcarAtaSipac(aluno.usuario_id);
+        setFlash(req, 'success', `O recebimento da ata de ${aluno.nome} foi desfeito. O estágio volta a aguardar a ata no SIPAC.`);
+        return res.redirect(voltar);
+    }
+    const referencia = String(req.body.referencia || '').trim().slice(0, 100);
+    if (!await faresModel.marcarAtaSipac(aluno.usuario_id, { porId: req.session.user.id, referencia })) {
+        setFlash(req, 'error', aluno.encerrado_em
+            ? 'O recebimento da ata já estava registrado.'
+            : 'A ata da banca ainda não foi concluída pelo orientador no sistema.');
+        return res.redirect(voltar);
+    }
+    setFlash(req, 'success', `Ata de ${aluno.nome} registrada como recebida pelo SIPAC. O processo do estágio está concluído.`);
+    res.redirect(voltar);
 });
 
 // ── Relatório descritivo de estágio ──────────────────────────────────────

@@ -34,6 +34,13 @@
             </form>
         <% } %>
     <% } %>
+    <% if (a.etapa === 'aguardando_ata') { %>
+        <form action="/professor/aluno/<%= a.usuario_id %>/ata-sipac" method="POST">
+            <input type="hidden" name="voltar" value="acompanhamento">
+            <button type="submit" class="<%= classe() %>" title="Marcar a ata como recebida no SIPAC" aria-label="Marcar a ata de <%= a.nome %> como recebida no SIPAC"
+                data-confirmar="Registrar que a ata de <%= a.nome %>, assinada pela banca, foi recebida pelo SIPAC? Isso conclui o processo do estágio. Para informar o número do documento, use a página do estudante."><%- icone('check') %><%= rotulo('Ata recebida no SIPAC') %></button>
+        </form>
+    <% } %>
     <form action="/professor/aluno/<%= a.usuario_id %>/arquivar" method="POST">
         <input type="hidden" name="voltar" value="<%= voltarPara %>">
         <button type="submit" class="<%= classe() %>" title="Arquivar" aria-label="Arquivar <%= a.nome %>"

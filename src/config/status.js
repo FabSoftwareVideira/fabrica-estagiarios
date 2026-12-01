@@ -1,6 +1,8 @@
 // Rótulo e classe visual do estágio. "concluido" no banco significa que as
 // horas foram cumpridas; o estágio só é de fato encerrado quando o orientador
-// conclui a ata da banca (encerrado_em).
+// conclui a ata da banca (encerrado_em). Depois disso, o orientador envia a ata
+// assinada pela banca ao setor de estágios pelo SIPAC (fora do sistema) e o setor
+// registra o recebimento (ata_sipac_em): só então o processo está concluído.
 
 function estagioStatus(aluno) {
     if (!aluno) return { chave: 'indefinido', label: '—', classe: 'status-waiting' };
@@ -19,6 +21,10 @@ function estagioStatus(aluno) {
         return { chave: 'em_andamento', label: 'Em andamento', classe: 'status-progress' };
     }
     if (aluno.encerrado_em) {
+        // consultas que não trazem ata_sipac_em (undefined) tratam como concluído
+        if (aluno.ata_sipac_em === null) {
+            return { chave: 'aguardando_ata', label: 'Aguardando ata no SIPAC', classe: 'status-banca' };
+        }
         return { chave: 'encerrado', label: 'Encerrado', classe: 'status-completed' };
     }
     return { chave: 'aguardando_banca', label: 'Aguardando banca', classe: 'status-banca' };

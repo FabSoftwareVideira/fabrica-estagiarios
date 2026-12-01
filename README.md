@@ -252,6 +252,7 @@ Se a VPS antiga continuar recebendo uso depois do dump, o que for gravado lá de
 - O orientador abre **Fichas** no menu, preenche a FAPO e a ata da banca (média da FAC salva pelo supervisor, ou nota da ficha em papel, notas N1/N2/N3 de cada critério, avaliadores, resultado e comentários).
 - A nota final é a soma de (nota x peso) dividida por 10. A FAA vem da ficha do aluno (ou é digitada se o aluno não preencheu) e a FAPO vem da ficha salva.
 - Ao **concluir o estágio** (`alunos.encerrado_em`), o aluno não registra mais atividades nem altera a FAA, e o supervisor não valida mais horas: só é possível consultar e imprimir. O orientador (ou admin) pode **reabrir** o estágio.
+- **Ata no SIPAC**: concluída a ata no sistema, o orientador a imprime, colhe a assinatura dos membros da banca e envia ao setor de estágios pelo SIPAC (fora do sistema). Até o setor registrar o recebimento, o estágio fica na etapa **Aguardando ata no SIPAC**. O servidor do setor (ou admin) marca a ata como recebida na página do estudante, com o número do documento no SIPAC (opcional), ou pelo atalho no Acompanhamento. Isso conclui o processo, e o registro pode ser desfeito. Reabrir o estágio também desfaz o recebimento. Migração: `db/migrations/038_ata_sipac.sql`; estágios já encerrados antes dela contam como recebidos.
 - Migração: `db/migrations/014_ata_banca.sql` (coluna `encerrado_em` e tabela `fares`). O modelo do PDF fica em `docs/FARE - Avaliação-Estágio-Ata-Banca-.pdf`.
 
 ## Lembretes de atividades para estudantes
@@ -299,7 +300,7 @@ O setor de estágios costuma ser o primeiro contato do estudante. Quem tem o pap
 
 ## Acompanhamento (administrador e servidor)
 
-Em **Administração → Acompanhamento dos estágios** (ou no menu **Acompanhamento**, para o servidor; `/professor/acompanhamento`), o administrador ou o servidor vê quantos estudantes estão em cada etapa (lista de espera, em andamento, aguardando banca, encerrado), a distribuição por curso e a lista de estudantes com etapa, horas e pendências (cadastro a aprovar, sem orientador ou supervisor, mais de 5 dias sem registrar, horas aguardando validação, banca não agendada, curso não informado). Estágios arquivados e contas desativadas não entram.
+Em **Administração → Acompanhamento dos estágios** (ou no menu **Acompanhamento**, para o servidor; `/professor/acompanhamento`), o administrador ou o servidor vê quantos estudantes estão em cada etapa (lista de espera, em andamento, aguardando banca, aguardando ata no SIPAC, encerrado), a distribuição por curso e a lista de estudantes com etapa, horas e pendências (cadastro a aprovar, sem orientador ou supervisor, mais de 5 dias sem registrar, horas aguardando validação, banca não agendada, curso não informado). Estágios arquivados e contas desativadas não entram.
 
 ## Agenda de bancas
 

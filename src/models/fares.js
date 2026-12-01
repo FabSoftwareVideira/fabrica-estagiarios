@@ -96,9 +96,32 @@ async function encerrar(alunoId, versao = null, orientadorId = null) {
     return rows[0] || null;
 }
 
+// reabrir também desfaz o registro do envio pelo SIPAC: a ata vai ser refeita
 async function reabrir(alunoId) {
     const { rowCount } = await pool.query(
-        `UPDATE alunos SET encerrado_em = NULL WHERE usuario_id = $1 AND encerrado_em IS NOT NULL`,
+        `UPDATE alunos SET encerrado_em = NULL, ata_sipac_em = NULL, ata_sipac_por = NULL, ata_sipac_referencia = NULL
+         WHERE usuario_id = $1 AND encerrado_em IS NOT NULL`,
+        [alunoId]
+    );
+    return rowCount > 0;
+}
+
+// O setor de estágios registra que recebeu pelo SIPAC a ata assinada pela banca
+// (o envio é feito fora do sistema). Só vale para o estágio com a ata concluída.
+async function marcarAtaSipac(alunoId, { porId, referencia }) {
+    const { rows } = await pool.query(
+        `UPDATE alunos SET ata_sipac_em = NOW(), ata_sipac_por = $2, ata_sipac_referencia = NULLIF($3, '')
+         WHERE usuario_id = $1 AND encerrado_em IS NOT NULL AND ata_sipac_em IS NULL AND NOT arquivado
+         RETURNING ata_sipac_em`,
+        [alunoId, porId, referencia || '']
+    );
+    return rows[0] || null;
+}
+
+async function desmarcarAtaSipac(alunoId) {
+    const { rowCount } = await pool.query(
+        `UPDATE alunos SET ata_sipac_em = NULL, ata_sipac_por = NULL, ata_sipac_referencia = NULL
+         WHERE usuario_id = $1 AND ata_sipac_em IS NOT NULL`,
         [alunoId]
     );
     return rowCount > 0;
@@ -136,5 +159,7 @@ module.exports = {
     salvar,
     encerrar,
     reabrir,
+    marcarAtaSipac,
+    desmarcarAtaSipac,
     listarPorOrientador,
 };

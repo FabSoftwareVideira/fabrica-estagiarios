@@ -20,6 +20,7 @@ async function buscarPorUsuarioId(usuarioId) {
     const { rows } = await pool.query(
         `SELECT a.*, u.nome, u.email,
                 sup.nome AS supervisor_nome, ori.nome AS orientador_nome,
+                (SELECT nome FROM usuarios WHERE id = a.ata_sipac_por) AS ata_sipac_por_nome,
                 ${CAMPOS_DESLIGAMENTO},
                 COALESCE((SELECT SUM(horas) FROM atividades WHERE aluno_id = a.usuario_id AND status_validacao = 'validada' AND contabilizar), 0) AS horas_realizadas,
                 COALESCE((SELECT SUM(horas) FROM atividades WHERE aluno_id = a.usuario_id AND status_validacao = 'pendente' AND desligamento_id IS NULL), 0) AS horas_pendentes
@@ -85,6 +86,7 @@ const CONDICOES_STATUS = {
     em_andamento: "a.status = 'em_andamento'",
     aguardando_banca: "(a.status = 'concluido' AND a.encerrado_em IS NULL)",
     encerrado: "(a.status = 'concluido' AND a.encerrado_em IS NOT NULL)",
+    aguardando_ata: "(a.status = 'concluido' AND a.encerrado_em IS NOT NULL AND a.ata_sipac_em IS NULL)",
     concluido: "a.status = 'concluido'",
 };
 

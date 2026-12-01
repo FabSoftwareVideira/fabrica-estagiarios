@@ -12,6 +12,8 @@ const ETAPAS_ACOMPANHAMENTO = [
     { chave: 'lista_espera', label: 'Lista de espera', classe: 'status-waiting' },
     { chave: 'em_andamento', label: 'Em andamento', classe: 'status-progress' },
     { chave: 'aguardando_banca', label: 'Aguardando banca', classe: 'status-banca' },
+    // ata concluída no sistema, falta o setor registrar o recebimento pelo SIPAC
+    { chave: 'aguardando_ata', label: 'Aguardando ata no SIPAC', classe: 'status-banca' },
     { chave: 'encerrado', label: 'Encerrado', classe: 'status-completed' },
     // exceção, fora do fluxo normal: voltou à lista de espera e o desligamento ainda pode ser cancelado
     { chave: 'desligado', label: 'Desligado', classe: 'status-desligado' },
@@ -26,7 +28,7 @@ const cursoCurto = (curso) => curso
 // arquivados: true lista só os estágios arquivados (para desarquivar ou excluir).
 async function listarEstudantes({ arquivados = false } = {}) {
     const { rows } = await pool.query(`
-        SELECT a.usuario_id, u.nome, u.email, a.curso, a.status, a.arquivado, a.encerrado_em, a.empresa,
+        SELECT a.usuario_id, u.nome, u.email, a.curso, a.status, a.arquivado, a.encerrado_em, a.ata_sipac_em, a.empresa,
                a.carga_horaria, a.orientador_id, a.supervisor_id,
                ori.nome AS orientador_nome, sup.nome AS supervisor_nome,
                COALESCE((SELECT SUM(horas) FROM atividades WHERE aluno_id = a.usuario_id AND status_validacao = 'validada' AND contabilizar), 0) AS horas_validadas,
@@ -70,7 +72,8 @@ function detalhar(linha) {
         if (!linha.supervisor_id) pendencias.push('Sem supervisor');
         if (dias > DIAS_SEM_REGISTRO) pendencias.push(`Sem registrar há ${dias} dias`);
     }
-    if (pendentes > 0 && etapa.chave !== 'encerrado') pendencias.push(`${formatarHoras(pendentes)} aguardando validação`);
+    if (etapa.chave === 'aguardando_ata') pendencias.push('Ata da banca ainda não recebida pelo SIPAC');
+    if (pendentes > 0 && !['encerrado', 'aguardando_ata'].includes(etapa.chave)) pendencias.push(`${formatarHoras(pendentes)} aguardando validação`);
     if (etapa.chave === 'aguardando_banca' && !linha.banca_data) pendencias.push('Banca não agendada');
     if (etapa.chave === 'aguardando_banca' && linha.relatorio_situacao !== 'aprovado') {
         pendencias.push({ enviado: 'Relatório aguardando a avaliação do orientador', devolvido: 'Relatório devolvido para ajustes' }[linha.relatorio_situacao]

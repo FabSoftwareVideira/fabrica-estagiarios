@@ -12,6 +12,7 @@
     const bancaRealizada = (bancaAtiva && bancaAtiva.situacao === 'realizada') || encerrado;
     const nota = (n) => Number(n).toFixed(1).replace('.', ',');
     const relatorio = typeof locals.relatorio !== 'undefined' ? locals.relatorio : null;
+    const gestorEtapas = typeof locals.gestor !== 'undefined' ? Boolean(locals.gestor) : false;
 
     const etapas = [
         {
@@ -64,14 +65,21 @@
                     ? [{ href: `${base}/banca`, rotulo: ehOrientador && !encerrado ? (bancaAtiva ? 'Ver / remarcar' : 'Agendar') : 'Consultar' }] : [],
             },
             {
-                titulo: 'Ata e encerramento', quem: 'Orientador', voce: ehOrientador, feito: encerrado,
-                detalhe: encerrado ? `Encerrado em ${dataBr(aluno.encerrado_em)}` : (fare ? 'Ata em rascunho' : 'Depois da banca'),
+                titulo: 'Ata da banca', quem: 'Orientador', voce: ehOrientador && !encerrado, feito: encerrado,
+                detalhe: encerrado ? `Concluída em ${dataBr(aluno.encerrado_em)}` : (fare ? 'Ata em rascunho' : 'Depois da banca'),
                 links: [
                     ...(fare && ehOrientador ? [{ href: `${base}/fare/pdf`, rotulo: 'Ata', pdf: true }] : []),
                     ...(ehOrientador && horasCumpridas && !encerrado ? [{ href: `${base}/fare`, rotulo: fare ? 'Continuar' : 'Preencher' }] : []),
                 ],
             },
         );
+        etapas.push({
+            titulo: 'Ata no SIPAC', quem: 'Orientador e setor de estágios',
+            voce: encerrado && !aluno.ata_sipac_em && (ehOrientador || gestorEtapas),
+            feito: Boolean(encerrado && aluno.ata_sipac_em),
+            detalhe: !encerrado ? 'Depois da ata concluída'
+                : (aluno.ata_sipac_em ? `Recebida em ${dataBr(aluno.ata_sipac_em)}` : 'Orientador envia a ata assinada; setor registra o recebimento'),
+        });
     } else {
         etapas.push({ titulo: 'Estágio encerrado', quem: 'Orientador', feito: encerrado, detalhe: encerrado ? `Em ${dataBr(aluno.encerrado_em)}` : 'Depois da avaliação final' });
     }
