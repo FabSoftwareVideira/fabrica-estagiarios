@@ -50,7 +50,8 @@ function quebrar(texto, fonte, tamanho, largura) {
     return linhas;
 }
 
-async function gerarRelatorioPdf({ aluno, dados, periodo }) {
+// horas: carga horária validada (soma dos registros validados, que pode passar do mínimo)
+async function gerarRelatorioPdf({ aluno, dados, periodo, horas }) {
     const pdf = await PDFDocument.create();
     pdf.setTitle(`Relatório descritivo de estágio - ${limpar(aluno.nome)}`);
     const normal = await pdf.embedFont(StandardFonts.Helvetica);
@@ -116,7 +117,7 @@ async function gerarRelatorioPdf({ aluno, dados, periodo }) {
     campo('Empresa/Instituição:', aluno.empresa);
     campo('Área/Setor:', dados.area);
     campo('Período de realização:', periodo);
-    campo('Carga horária:', aluno.carga_horaria ? `${aluno.carga_horaria}h` : '');
+    campo('Carga horária:', horas ? `${String(Math.round(horas * 100) / 100).replace('.', ',')}h` : '');
 
     // ── 3. apresentação da empresa ──────────────────────────────────────────
     secao('3. APRESENTAÇÃO DA EMPRESA');
@@ -168,9 +169,12 @@ async function pdfDoRelatorio(aluno, relatorio) {
         return arquivo ? Buffer.from(arquivo.arquivo) : null;
     }
     const { listarPorAluno } = require('../models/atividades');
-    const { periodoDasAtividades } = require('../utils/datas');
-    const periodo = periodoDasAtividades(await listarPorAluno(aluno.usuario_id));
-    return Buffer.from(await gerarRelatorioPdf({ aluno, dados: relatorio.dados || {}, periodo }));
+    const { registrosValidados } = require('./relatorioSugestoes');
+    const { formatarDataBr } = require('../utils/datas');
+    const registros = registrosValidados(await listarPorAluno(aluno.usuario_id));
+    const periodo = registros.length ? `${formatarDataBr(registros[0].data)} a ${formatarDataBr(registros[registros.length - 1].data)}` : '';
+    const horas = registros.reduce((soma, r) => soma + r.horas, 0);
+    return Buffer.from(await gerarRelatorioPdf({ aluno, dados: relatorio.dados || {}, periodo, horas }));
 }
 
 module.exports = { gerarRelatorioPdf, pdfDoRelatorio };

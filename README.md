@@ -241,6 +241,7 @@ Se a VPS antiga continuar recebendo uso depois do dump, o que for gravado lá de
 ## Relatório descritivo de estágio
 
 - Depois que as horas são validadas, o estudante faz o relatório em **Fichas → Relatório de estágio**: envia o PDF preenchido no modelo do curso (até 10 MB) ou, no Curso Técnico em Informática, escreve no próprio sistema (empresa, atividades e considerações finais, conforme o modelo). O PDF do relatório escrito é gerado com o brasão, a identificação do IFC Campus Videira e o título do modelo.
+- O relatório escrito é preenchido em etapas (dados do estágio, empresa, atividades, considerações finais e revisão), com o rascunho salvo a cada etapa. Nome, matrícula, orientador, supervisor, empresa, período e carga horária vêm do cadastro; as atividades começam sugeridas a partir dos registros validados do diário (uma por mês, com período, horas e descrições), e a revisão mostra o que falta antes de liberar o envio.
 - Ao enviar, o orientador recebe um e-mail para avaliar. Ele aprova ou devolve com parecer (obrigatório para devolver); o estudante é avisado por e-mail nos dois casos e, se devolvido, ajusta e envia de novo. O histórico fica registrado.
 - O relatório aprovado vai anexado aos convites da banca (agendamento e remarcação). Se a banca já estiver marcada quando o orientador aprovar, os participantes recebem o relatório na hora.
 - Os avisos podem ser desligados em **E-mails automáticos** (tipo “Relatório de estágio”). O Acompanhamento mostra como pendência o relatório não enviado, aguardando avaliação ou devolvido.

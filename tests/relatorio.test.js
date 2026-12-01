@@ -33,7 +33,7 @@ const completo = () => {
     const corpo = new URLSearchParams({
         area: 'Tecnologia da Informação',
         empresa_localizacao: 'Rua A, 10, Videira', empresa_fundacao: 'Fundada em 1990', empresa_areas: 'Agronegócio',
-        empresa_setores: 'TI', empresa_funcionarios: '40', empresa_clientes: 'Produtores da região',
+        empresa_setores: 'TI', empresa_funcionarios: 'De 10 a 49', empresa_clientes: 'Produtores da região',
         final_contribuicoes: 'Aprendi muito.', final_dificuldades: 'Prazos.', final_disciplinas: 'Programação.', final_observacoes: 'Nenhuma.',
     });
     [['Inventário de computadores', '2026-10-01', '2026-10-10', '20'], ['Suporte aos usuários', '2026-10-11', '2026-10-30', '30,5']]
@@ -74,7 +74,7 @@ test('relatório escrito: rascunho, pendências e envio ao orientador com aviso'
     assert.equal(await situacao(), 'rascunho');
 
     r = await amb.pedir('/aluno/relatorio', { como: bruno, corpo: { acao: 'enviar', area: 'TI', atividade_nome: 'Só o nome' } });
-    assert.equal(r.local, '/aluno/relatorio?modo=escrever');
+    assert.equal(r.local, '/aluno/relatorio?etapa=revisao');
     assert.match(amb.flash(bruno).message, /falta preencher: 3\.1 Localização/);
     assert.equal(await situacao(), 'rascunho');
     assert.equal(enviados.length, 0);
@@ -241,4 +241,85 @@ test('pendências e leitura do formulário', () => {
     const faltando = pendenciasParaEnvio(dados);
     assert.ok(faltando.includes('3.1 Localização da empresa'));
     assert.ok(faltando.some((f) => /^atividade 1: setor, início, fim, objetivo, descrição$/.test(f)));
+});
+
+test('relatório em etapas: começa pela escolha, vem preenchido com o sistema e salva etapa por etapa', async () => {
+    // primeira visita: tela inicial com as duas formas
+    let tela = await (await amb.pedir('/aluno/relatorio', { como: bruno })).text();
+    assert.match(tela, /Como funciona/);
+    assert.match(tela, /href="\/aluno\/relatorio\?etapa=estagio"/);
+
+    // etapa 1: dados do sistema já aparecem
+    tela = await (await amb.pedir('/aluno/relatorio?etapa=estagio', { como: bruno })).text();
+    assert.match(tela, /Bruno Brito/);
+    assert.match(tela, /Agro Vale/);
+    assert.match(tela, /05\/10\/2026 a 05\/10\/2026/, 'período pelos registros validados');
+    assert.match(tela, /aria-current="step"/);
+
+    let r = await amb.pedir('/aluno/relatorio', { como: bruno, corpo: { etapa: 'estagio', acao: 'avancar', area: 'Fruticultura' } });
+    assert.equal(r.local, '/aluno/relatorio?etapa=empresa');
+    assert.equal(await situacao(), 'rascunho');
+
+    // a área sugere o setor da empresa; salvar a empresa não apaga a área
+    tela = await (await amb.pedir('/aluno/relatorio?etapa=empresa', { como: bruno })).text();
+    assert.match(tela, /name="empresa_setores"[^>]*value="Fruticultura"/);
+    r = await amb.pedir('/aluno/relatorio', { como: bruno, corpo: { etapa: 'empresa', acao: 'voltar', empresa_localizacao: 'Videira' } });
+    assert.equal(r.local, '/aluno/relatorio?etapa=estagio');
+    let [salvo] = await amb.sql('SELECT dados FROM relatorios WHERE aluno_id = $1', [bruno]);
+    assert.equal(salvo.dados.area, 'Fruticultura');
+    assert.equal(salvo.dados.empresa.localizacao, 'Videira');
+
+    // atividades sugeridas a partir do diário (uma por mês)
+    tela = await (await amb.pedir('/aluno/relatorio?etapa=atividades', { como: bruno })).text();
+    assert.match(tela, /ponto de partida com o seu diário/);
+    assert.match(tela, /05\/10: Manejo do pomar/);
+    assert.match(tela, /name="atividade_inicio" value="2026-10-05"/);
+    assert.match(tela, /name="atividade_horas"[^>]*value="4"/);
+
+    // o indicador de etapas leva direto a outra etapa salvando a atual
+    r = await amb.pedir('/aluno/relatorio', { como: bruno, corpo: { etapa: 'consideracoes', ir: 'revisao', final_contribuicoes: 'Muitas.' } });
+    assert.equal(r.local, '/aluno/relatorio?etapa=revisao');
+    [salvo] = await amb.sql('SELECT dados FROM relatorios WHERE aluno_id = $1', [bruno]);
+    assert.equal(salvo.dados.finais.contribuicoes, 'Muitas.');
+    assert.equal(salvo.dados.area, 'Fruticultura');
+
+    // revisão aponta o que falta e não deixa enviar; sem ?etapa, abre a primeira etapa com pendência
+    tela = await (await amb.pedir('/aluno/relatorio?etapa=revisao', { como: bruno })).text();
+    assert.match(tela, /Falta preencher/);
+    assert.match(tela, /value="enviar"[^>]*disabled/);
+    assert.equal((await amb.pedir('/aluno/relatorio', { como: bruno })).status, 200);
+    assert.match(await (await amb.pedir('/aluno/relatorio', { como: bruno })).text(), /name="etapa" value="empresa"/);
+
+    // completo, envia a partir da revisão
+    const corpo = completo();
+    corpo.set('acao', 'rascunho');
+    await amb.pedir('/aluno/relatorio', { como: bruno, corpo });
+    tela = await (await amb.pedir('/aluno/relatorio?etapa=revisao', { como: bruno })).text();
+    assert.match(tela, /Tudo preenchido/);
+    await amb.pedir('/aluno/relatorio', { como: bruno, corpo: { etapa: 'revisao', acao: 'enviar' } });
+    assert.equal(await situacao(), 'enviado');
+});
+
+test('cada campo do relatório tem limite de caracteres, mais curto na apresentação da empresa', async () => {
+    const dados = lerDados({ empresa_localizacao: 'x'.repeat(500), empresa_funcionarios: '9'.repeat(50), final_contribuicoes: 'y'.repeat(5000), atividade_descricao: 'z'.repeat(5000), atividade_nome: 'n'.repeat(500) });
+    assert.equal(dados.empresa.localizacao.length, 120);
+    assert.equal(dados.empresa.funcionarios, '', 'só vale uma das faixas');
+    assert.equal(lerDados({ empresa_funcionarios: 'De 50 a 99' }).empresa.funcionarios, 'De 50 a 99');
+    assert.equal(dados.finais.contribuicoes.length, 800);
+    assert.equal(dados.atividades[0].descricao.length, 1500);
+    assert.equal(dados.atividades[0].nome.length, 100);
+
+    const tela = await (await amb.pedir('/aluno/relatorio?etapa=empresa', { como: bruno })).text();
+    assert.match(tela, /<input type="text" id="empresa_fundacao"[^>]*maxlength="30"/);
+    assert.match(tela, /type="radio" name="empresa_funcionarios" value="Até 9"/);
+    assert.match(tela, /<textarea id="empresa_areas"[^>]*maxlength="200"/);
+    assert.match(tela, /data-contador>0\/120</);
+});
+
+test('a carga horária do relatório é a validada, mesmo acima do mínimo', async () => {
+    await amb.sql(`INSERT INTO atividades (aluno_id, data, horas, descricao, status_validacao, avaliado_por)
+        VALUES (202, '2026-10-20', 3.5, 'Poda', 'validada', 14), (202, '2026-10-21', 2, 'Colheita', 'pendente', NULL)`);
+    const tela = await (await amb.pedir('/aluno/relatorio?etapa=estagio', { como: bruno })).text();
+    assert.match(tela, /7,5h <small class="text-muted">\(validadas; mínimo do estágio: 4h\)/);
+    assert.match(tela, /05\/10\/2026 a 20\/10\/2026/);
 });

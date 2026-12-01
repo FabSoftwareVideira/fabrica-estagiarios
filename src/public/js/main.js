@@ -310,6 +310,22 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // Relatório de estágio escrito: contador de caracteres dos campos com limite
+    const atualizarContador = (campo) => {
+        const caixa = campo.closest('.form-field');
+        const contador = caixa && caixa.querySelector('[data-contador]');
+        const max = Number(campo.getAttribute('maxlength'));
+        if (!contador || !max) return;
+        contador.textContent = `${campo.value.length}/${max}`;
+        contador.classList.toggle('relatorio-contador-perto', campo.value.length >= max * 0.9);
+    };
+    document.querySelectorAll('.relatorio-form').forEach((form) => {
+        form.querySelectorAll('input[maxlength], textarea[maxlength]').forEach(atualizarContador);
+        form.addEventListener('input', (evento) => {
+            if (evento.target.matches('input[maxlength], textarea[maxlength]')) atualizarContador(evento.target);
+        });
+    });
+
     // Relatório de estágio escrito: adicionar e remover atividades
     document.querySelectorAll('[data-relatorio-atividades]').forEach((lista) => {
         const numerar = () => lista.querySelectorAll('[data-relatorio-atividade]').forEach((item, i) => {
@@ -317,14 +333,28 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         const secao = lista.closest('section');
         const adicionar = secao && secao.querySelector('[data-relatorio-adicionar]');
+        // soma das horas das atividades, comparada com as horas validadas
+        const soma = secao && secao.querySelector('[data-relatorio-soma]');
+        const validadas = secao && secao.querySelector('[data-relatorio-validadas]');
+        const somar = () => {
+            if (!soma) return;
+            const total = Array.from(lista.querySelectorAll('[data-relatorio-horas]'))
+                .reduce((acc, campo) => acc + (Number(campo.value.trim().replace(',', '.')) || 0), 0);
+            soma.textContent = String(Math.round(total * 100) / 100).replace('.', ',');
+            const alvo = validadas ? Number(validadas.dataset.relatorioValidadas) : 0;
+            soma.classList.toggle('relatorio-soma-diferente', Boolean(alvo) && Math.abs(total - alvo) > 0.01);
+        };
         if (adicionar) {
             adicionar.addEventListener('click', () => {
                 const itens = lista.querySelectorAll('[data-relatorio-atividade]');
                 if (itens.length >= 30) return;
                 const novo = itens[itens.length - 1].cloneNode(true);
                 novo.querySelectorAll('input, textarea').forEach((campo) => { campo.value = ''; });
+                novo.querySelectorAll('legend small').forEach((rotulo) => rotulo.remove());
+                novo.querySelectorAll('input[maxlength], textarea[maxlength]').forEach(atualizarContador);
                 lista.appendChild(novo);
                 numerar();
+                somar();
                 novo.querySelector('input').focus();
             });
         }
@@ -333,10 +363,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!remover) return;
             const itens = lista.querySelectorAll('[data-relatorio-atividade]');
             const item = remover.closest('[data-relatorio-atividade]');
-            if (itens.length === 1) item.querySelectorAll('input, textarea').forEach((campo) => { campo.value = ''; });
+            if (itens.length === 1) item.querySelectorAll('input, textarea').forEach((campo) => { campo.value = ''; atualizarContador(campo); });
             else item.remove();
             numerar();
+            somar();
         });
+        lista.addEventListener('input', (evento) => { if (evento.target.matches('[data-relatorio-horas]')) somar(); });
+        somar();
     });
 
     document.querySelectorAll('[data-calendario]').forEach(iniciarCalendario);

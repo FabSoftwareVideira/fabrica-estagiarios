@@ -1,0 +1,60 @@
+<%#
+    Conteúdo do relatório escrito, seção por seção.
+    Parâmetros: dados, aluno, contexto, SECOES_EMPRESA, SECOES_FINAIS,
+    editar (true: link "Editar" em cada seção), pendencias (por etapa, opcional).
+%>
+<%
+    const dataCurta = (iso) => (iso ? iso.split('-').reverse().join('/') : '-');
+    const pend = typeof pendencias !== 'undefined' && pendencias ? pendencias : {};
+    const cabecalho = (titulo, chave) => { %>
+        <div class="relatorio-resumo-cabecalho">
+            <h2><%= titulo %></h2>
+            <% if (pend[chave] && pend[chave].length) { %><span class="status status-waiting">Falta preencher</span><% } else if (pend[chave]) { %><span class="status status-completed">Completo</span><% } %>
+            <% if (editar) { %><a class="btn btn-secondary btn-sm" href="/aluno/relatorio?etapa=<%= chave %>"><%- icone('caneta') %> Editar</a><% } %>
+        </div>
+        <% if (pend[chave] && pend[chave].length) { %>
+            <p class="aviso aviso-alerta relatorio-faltando"><%- icone('alerta') %> <span>Falta: <%= pend[chave].join('; ') %>.</span></p>
+        <% } %>
+<%  };
+    const empresa = dados.empresa || {};
+    const finais = dados.finais || {};
+%>
+<section class="card relatorio-resumo">
+    <% cabecalho('1 e 2. Identificação e dados do estágio', 'estagio') %>
+    <dl class="summary-details">
+        <div><dt>Estagiário(a)</dt><dd><%= aluno.nome %></dd></div>
+        <div><dt>Orientador(a)</dt><dd><%= aluno.orientador_nome || '—' %></dd></div>
+        <div><dt>Supervisor(a)</dt><dd><%= aluno.supervisor_nome || '—' %></dd></div>
+        <div><dt>Empresa/Instituição</dt><dd><%= aluno.empresa || '—' %></dd></div>
+        <div><dt>Área/Setor</dt><dd><%= dados.area || '—' %></dd></div>
+        <div><dt>Período de realização</dt><dd><%= contexto.periodo || '—' %></dd></div>
+        <div><dt>Carga horária</dt><dd><%= contexto.horasValidadasTexto %>h</dd></div>
+    </dl>
+</section>
+
+<section class="card relatorio-resumo">
+    <% cabecalho('3. Apresentação da empresa', 'empresa') %>
+    <dl class="relatorio-conteudo">
+        <% SECOES_EMPRESA.forEach(([chave, titulo]) => { %><dt><%= titulo %></dt><dd><%= empresa[chave] || '—' %></dd><% }) %>
+    </dl>
+</section>
+
+<section class="card relatorio-resumo">
+    <% cabecalho('4. Relatório descritivo das atividades', 'atividades') %>
+    <% if (!(dados.atividades || []).length) { %><p class="text-muted">Nenhuma atividade.</p><% } %>
+    <% (dados.atividades || []).forEach((a, i) => { %>
+        <article class="relatorio-resumo-atividade">
+            <h3>4.<%= i + 1 %> <%= a.nome || 'Atividade sem nome' %></h3>
+            <p class="text-muted"><%= a.setor || 'Setor não informado' %> · <%= dataCurta(a.inicio) %> a <%= dataCurta(a.fim) %> · <%= a.horas ? String(a.horas).replace('.', ',') + 'h' : 'horas não informadas' %></p>
+            <% if (a.objetivo) { %><p><strong>Objetivo:</strong> <%= a.objetivo %></p><% } %>
+            <p class="relatorio-parecer"><%= a.descricao || '' %></p>
+        </article>
+    <% }) %>
+</section>
+
+<section class="card relatorio-resumo">
+    <% cabecalho('5. Considerações finais', 'consideracoes') %>
+    <dl class="relatorio-conteudo">
+        <% SECOES_FINAIS.forEach(([chave, titulo]) => { %><dt><%= titulo %></dt><dd class="relatorio-parecer"><%= finais[chave] || '—' %></dd><% }) %>
+    </dl>
+</section>

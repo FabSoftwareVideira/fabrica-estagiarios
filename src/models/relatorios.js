@@ -28,36 +28,57 @@ function lerDados(body) {
     const lista = (campo) => [].concat(body[campo] ?? []);
     const nomes = lista('atividade_nome');
     const atividades = nomes.map((_, i) => ({
-        nome: texto(nomes[i], LIMITES.curto),
-        setor: texto(lista('atividade_setor')[i], LIMITES.curto),
+        nome: texto(nomes[i], LIMITES.atividade.nome),
+        setor: texto(lista('atividade_setor')[i], LIMITES.atividade.setor),
         inicio: dataIsoValida(String(lista('atividade_inicio')[i] || '')) ? String(lista('atividade_inicio')[i]) : '',
         fim: dataIsoValida(String(lista('atividade_fim')[i] || '')) ? String(lista('atividade_fim')[i]) : '',
         horas: /^\d{1,4}([.,]\d{1,2})?$/.test(String(lista('atividade_horas')[i] || '').trim()) ? String(lista('atividade_horas')[i]).trim().replace(',', '.') : '',
-        objetivo: texto(lista('atividade_objetivo')[i], LIMITES.curto),
-        descricao: texto(lista('atividade_descricao')[i], LIMITES.longo),
+        objetivo: texto(lista('atividade_objetivo')[i], LIMITES.atividade.objetivo),
+        descricao: texto(lista('atividade_descricao')[i], LIMITES.atividade.descricao),
     })).filter((a) => Object.values(a).some(Boolean)).slice(0, LIMITES.atividades);
     return {
-        area: texto(body.area, LIMITES.curto),
-        empresa: Object.fromEntries(SECOES_EMPRESA.map(([chave]) => [chave, texto(body[`empresa_${chave}`], LIMITES.curto)])),
+        area: texto(body.area, LIMITES.area),
+        empresa: Object.fromEntries(SECOES_EMPRESA.map(([chave, , , max, campo, opcoes]) => {
+            const valor = texto(body[`empresa_${chave}`], max);
+            // nas opções, só vale uma das faixas oferecidas
+            return [chave, campo === 'opcoes' && !opcoes.includes(valor) ? '' : valor];
+        })),
         atividades,
-        finais: Object.fromEntries(SECOES_FINAIS.map(([chave]) => [chave, texto(body[`final_${chave}`], LIMITES.longo)])),
+        finais: Object.fromEntries(SECOES_FINAIS.map(([chave, , , max]) => [chave, texto(body[`final_${chave}`], max)])),
     };
 }
 
-// O que falta para o relatório escrito poder ir ao orientador.
-function pendenciasParaEnvio(dados) {
-    const faltando = [];
-    if (!dados.area) faltando.push('área/setor do estágio');
-    SECOES_EMPRESA.forEach(([chave, titulo]) => { if (!dados.empresa?.[chave]) faltando.push(titulo); });
-    if (!dados.atividades?.length) faltando.push('ao menos uma atividade');
+// O que falta em cada etapa do relatório escrito para ele poder ir ao orientador.
+function pendenciasPorEtapa(dados = {}) {
+    const atividades = [];
+    if (!dados.atividades?.length) atividades.push('ao menos uma atividade');
     (dados.atividades || []).forEach((a, i) => {
         const vazios = [['nome', 'nome'], ['setor', 'setor'], ['inicio', 'início'], ['fim', 'fim'], ['horas', 'total de horas'], ['objetivo', 'objetivo'], ['descricao', 'descrição']]
             .filter(([campo]) => !a[campo]).map(([, rotulo]) => rotulo);
-        if (vazios.length) faltando.push(`atividade ${i + 1}: ${vazios.join(', ')}`);
-        else if (a.fim < a.inicio) faltando.push(`atividade ${i + 1}: o fim é antes do início`);
+        if (vazios.length) atividades.push(`atividade ${i + 1}: ${vazios.join(', ')}`);
+        else if (a.fim < a.inicio) atividades.push(`atividade ${i + 1}: o fim é antes do início`);
     });
-    SECOES_FINAIS.forEach(([chave, titulo]) => { if (!dados.finais?.[chave]) faltando.push(titulo); });
-    return faltando;
+    return {
+        estagio: dados.area ? [] : ['área/setor do estágio'],
+        empresa: SECOES_EMPRESA.filter(([chave]) => !dados.empresa?.[chave]).map(([, titulo]) => titulo),
+        atividades,
+        consideracoes: SECOES_FINAIS.filter(([chave]) => !dados.finais?.[chave]).map(([, titulo]) => titulo),
+    };
+}
+
+function pendenciasParaEnvio(dados) {
+    return Object.values(pendenciasPorEtapa(dados)).flat();
+}
+
+// Junta ao rascunho só a parte do formulário de uma etapa.
+const PARTES_DA_ETAPA = { estagio: ['area'], empresa: ['empresa'], atividades: ['atividades'], consideracoes: ['finais'] };
+function mesclarEtapa(atuais, etapa, body) {
+    const base = { area: '', empresa: {}, atividades: [], finais: {}, ...(atuais || {}) };
+    const partes = PARTES_DA_ETAPA[etapa];
+    if (!partes) return base;
+    const lidos = lerDados(body);
+    partes.forEach((parte) => { base[parte] = lidos[parte]; });
+    return base;
 }
 
 // Grava o rascunho (relatório escrito). Só enquanto o relatório pode ser editado:
@@ -115,4 +136,4 @@ async function avaliar(alunoId, versao, { aprovado, parecer, orientadorId, orien
     return rows[0] || null;
 }
 
-module.exports = { buscar, buscarArquivo, lerDados, pendenciasParaEnvio, salvarEscrito, salvarArquivo, enviar, avaliar };
+module.exports = { buscar, buscarArquivo, lerDados, pendenciasPorEtapa, pendenciasParaEnvio, mesclarEtapa, salvarEscrito, salvarArquivo, enviar, avaliar };

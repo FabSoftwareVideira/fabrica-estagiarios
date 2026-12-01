@@ -1583,8 +1583,70 @@ html.alto-contraste .ind-numero strong, html.alto-contraste .ind-medias dd, html
 html.alto-contraste .etapa-texto strong, html.alto-contraste .etapas-cabecalho h3 { color: #ffd700; }
 
 /* Relatório descritivo de estágio */
-.relatorio-pagina .dashboard-tab-list { margin-bottom: 16px; }
-.relatorio-pagina .dashboard-tab { text-decoration: none; display: inline-flex; align-items: center; }
+.relatorio-etapas { margin-bottom: 20px; }
+.relatorio-etapas .wizard-etapa { cursor: pointer; }
+.relatorio-etapas .wizard-etapa:hover .wizard-etapa-nome { text-decoration: underline; }
+.relatorio-etapas .wizard-etapa.atual:hover .wizard-etapa-nome { text-decoration: none; }
+.relatorio-etapas .wizard-etapa-numero svg { width: 14px; height: 14px; }
+.relatorio-passos { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 10px; }
+.relatorio-escolhas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 16px; }
+.relatorio-escolha { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; border: 2px solid var(--borda-suave); transition: border-color .15s; }
+.relatorio-escolha:hover, .relatorio-escolha:focus-visible { border-color: var(--azul-700); }
+.relatorio-escolha strong { font-size: 18px; color: var(--azul-900); }
+.relatorio-escolha .btn { align-self: flex-start; margin-top: auto; }
+.relatorio-escolha-principal { border-color: var(--azul-700); }
+.relatorio-escolha-icone { color: var(--azul-700); }
+.relatorio-trocar { margin-top: 12px; font-size: 14px; }
+.relatorio-sistema small { font-weight: 400; }
+.relatorio-campo-area { margin-top: 20px; max-width: 560px; }
+.relatorio-empresa-campos { display: grid; gap: 20px; max-width: 760px; margin-top: 16px; }
+.relatorio-empresa-campos .form-field { margin: 0; min-width: 0; }
+.relatorio-campo input:not([type="radio"]), .relatorio-campo textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
+.relatorio-campo textarea { min-height: 4.5em; }
+.relatorio-campo-curto input { max-width: 16rem; }
+.relatorio-form textarea { resize: vertical; }
+.relatorio-dica { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 4px; }
+.relatorio-dica small { margin: 0 !important; flex: 1 1 auto; min-width: 0; color: var(--texto-suave); }
+.relatorio-contador { flex: none; margin-left: auto; font-size: 12px; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+.relatorio-contador-perto { color: var(--amarelo-700); font-weight: 700; }
+.relatorio-opcoes { border: 0; padding: 0; margin: 0; min-width: 0; }
+.relatorio-opcoes legend { font-weight: 600; padding: 0; margin-bottom: 8px; }
+.relatorio-opcoes-lista { display: flex; flex-wrap: wrap; gap: 8px; }
+.relatorio-opcao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid var(--borda); border-radius: 999px; cursor: pointer; font-weight: 500; background: var(--superficie); }
+.relatorio-opcao:has(input:checked) { border-color: var(--azul-700); background: var(--azul-50, var(--superficie)); color: var(--azul-900); font-weight: 700; box-shadow: inset 0 0 0 1px var(--azul-700); }
+.relatorio-opcao:has(input:focus-visible) { outline: 3px solid var(--azul-700); outline-offset: 2px; }
+.relatorio-opcao input[type="radio"] { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; accent-color: var(--azul-700); }
+.relatorio-opcao span { white-space: nowrap; }
+@media (max-width: 560px) {
+  .relatorio-opcoes-lista { display: grid; grid-template-columns: 1fr 1fr; }
+}
+.relatorio-campo-curto .relatorio-dica { justify-content: flex-start; }
+.relatorio-campo-curto .relatorio-dica small { flex: 0 1 auto; }
+.relatorio-campo-curto .relatorio-contador { margin-left: 0; }
+.relatorio-voltar-curto { display: none; }
+@media (max-width: 560px) {
+  .relatorio-campo-curto input { max-width: 100%; }
+  /* barra de ações compacta: Voltar e Rascunho lado a lado, Continuar embaixo */
+  .relatorio-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 0; }
+  .relatorio-acoes > .btn, .relatorio-acoes > button { width: 100%; min-height: 44px; margin: 0; }
+  .relatorio-acoes > .relatorio-avancar { grid-column: 1 / -1; }
+  .relatorio-acoes > :only-child, .relatorio-acoes > button:first-child:nth-last-child(2) ~ .relatorio-avancar { grid-column: 1 / -1; }
+  .relatorio-voltar-nome { display: none; }
+  .relatorio-voltar-curto { display: inline; }
+}
+.relatorio-form .form-field > small { display: block; margin-top: 4px; color: var(--texto-suave); }
+.relatorio-atividades-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.relatorio-soma { margin: 0; font-size: 14px; color: var(--texto-suave); }
+.relatorio-soma-diferente { color: var(--amarelo-700); }
+.relatorio-diario summary { cursor: pointer; font-weight: 700; color: var(--azul-900); }
+.relatorio-diario table { margin-top: 12px; }
+.relatorio-diario td:last-child { white-space: pre-line; }
+.relatorio-resumo-cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.relatorio-resumo-cabecalho h2 { margin: 0; margin-right: auto; }
+.relatorio-faltando { margin: 12px 0 0; }
+.relatorio-resumo-atividade { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--borda-suave); }
+.relatorio-resumo-atividade h3 { margin-bottom: 2px; }
+.relatorio-acoes .relatorio-avancar { margin-left: auto; }
 .relatorio-atividade { border: 1px solid var(--borda-suave); border-radius: var(--raio-cartao); padding: 14px 16px 10px; margin: 0 0 14px; }
 .relatorio-atividade legend { font-weight: 700; color: var(--azul-900); padding: 0 6px; }
 .relatorio-atividade label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
