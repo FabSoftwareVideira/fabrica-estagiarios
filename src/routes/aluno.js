@@ -23,6 +23,11 @@ const { DIAS_TRABALHO } = require('../utils/horarioTrabalho');
 const { CURSOS, ehCurso } = require('../config/cursos');
 const { lerMatricula, MENSAGEM_MATRICULA } = require('../utils/matricula');
 const { conferirFormulario } = require('../utils/versaoEstagio');
+const express = require('express');
+const relatoriosModel = require('../models/relatorios');
+const { pdfDoRelatorio } = require('../services/relatorioPdf');
+const { avisarRelatorio } = require('../services/avisoRelatorio');
+const { podeEscrever, SECOES_EMPRESA, SECOES_FINAIS, SITUACOES_RELATORIO, LIMITES } = require('../config/relatorio');
 
 router.use(requireRole('aluno'));
 
@@ -141,6 +146,8 @@ router.get('/dashboard', async (req, res) => {
         horariosTrabalho: aluno.horario_trabalho || {},
         diasTrabalho: DIAS_TRABALHO,
         desligamentos: await desligamentosModel.listar(req.session.user.id),
+        relatorio: await relatoriosModel.buscar(aluno.usuario_id, aluno.versao_estagio),
+        situacoesRelatorio: SITUACOES_RELATORIO,
         hoje: dataLocalIso(),
     });
 });
@@ -372,6 +379,124 @@ router.get('/fapo/pdf', requireEstagioConcluido, async (req, res) => {
         setFlash(req, 'error', 'Não foi possível gerar o PDF da FAPO. Tente novamente.');
         return res.redirect('/aluno/dashboard');
     }
+});
+
+// ── Relatório descritivo de estágio ─────────────────────────────────────
+// Depois de cumprir as horas, o estudante envia o relatório ao orientador:
+// o PDF do modelo do curso ou, nos cursos que permitem, escrito no sistema.
+async function requireRelatorio(req, res, next) {
+    const aluno = await alunosModel.buscarPorUsuarioId(req.session.user.id);
+    if (!aluno || aluno.status !== 'concluido') {
+        setFlash(req, 'error', 'O relatório de estágio fica disponível depois que as suas horas forem validadas.');
+        return res.redirect('/aluno/dashboard?aba=fichas');
+    }
+    req.aluno = aluno;
+    req.relatorio = await relatoriosModel.buscar(aluno.usuario_id, aluno.versao_estagio);
+    next();
+}
+const relatorioEditavel = (aluno, relatorio) => !aluno.encerrado_em && !aluno.arquivado
+    && (!relatorio || ['rascunho', 'devolvido'].includes(relatorio.situacao));
+const textoDoAvisoRelatorio = (aviso) => (aviso.desativado ? '' : aviso.ok
+    ? ' O orientador foi avisado por e-mail.'
+    : ' Não foi possível avisar o orientador por e-mail; avise-o por outro meio.');
+
+router.get('/relatorio', requireRelatorio, (req, res) => {
+    const escrever = podeEscrever(req.aluno.curso);
+    const modoPedido = req.query.modo === 'escrever' || req.query.modo === 'pdf' ? req.query.modo : null;
+    const modo = !escrever ? 'pdf' : (modoPedido || (req.relatorio && req.relatorio.formato === 'pdf' ? 'pdf' : 'escrever'));
+    const formulario = req.session.relatorioForm || null;
+    delete req.session.relatorioForm;
+    res.render('aluno_relatorio', {
+        aluno: req.aluno, relatorio: req.relatorio, podeEscrever: escrever, modo,
+        editavel: relatorioEditavel(req.aluno, req.relatorio),
+        dados: formulario || (req.relatorio && req.relatorio.formato === 'escrito' ? req.relatorio.dados : null) || { empresa: {}, atividades: [], finais: {} },
+        SECOES_EMPRESA, SECOES_FINAIS, SITUACOES_RELATORIO, LIMITES,
+    });
+});
+
+// Relatório escrito no sistema: salvar rascunho ou enviar ao orientador.
+router.post('/relatorio', requireRelatorio, async (req, res) => {
+    const voltar = '/aluno/relatorio?modo=escrever';
+    if (!podeEscrever(req.aluno.curso)) {
+        setFlash(req, 'error', 'O relatório do seu curso é enviado em PDF, no modelo do curso.');
+        return res.redirect('/aluno/relatorio');
+    }
+    if (!relatorioEditavel(req.aluno, req.relatorio)) {
+        setFlash(req, 'error', 'O relatório já foi enviado ao orientador e não pode ser alterado agora.');
+        return res.redirect('/aluno/relatorio');
+    }
+    const dados = relatoriosModel.lerDados(req.body);
+    const salvo = await relatoriosModel.salvarEscrito(req.aluno.usuario_id, req.aluno.versao_estagio, dados);
+    if (!salvo) {
+        setFlash(req, 'error', 'O relatório não pode ser alterado agora.');
+        return res.redirect('/aluno/relatorio');
+    }
+    if (req.body.acao !== 'enviar') {
+        setFlash(req, 'success', 'Rascunho do relatório salvo. Você pode continuar depois.');
+        return res.redirect(voltar);
+    }
+    const faltando = relatoriosModel.pendenciasParaEnvio(dados);
+    if (faltando.length) {
+        setFlash(req, 'error', `O rascunho foi salvo, mas para enviar ao orientador falta preencher: ${faltando.slice(0, 6).join('; ')}${faltando.length > 6 ? '…' : ''}.`);
+        return res.redirect(voltar);
+    }
+    await relatoriosModel.enviar(req.aluno.usuario_id, req.aluno.versao_estagio, req.aluno.nome);
+    const aviso = await avisarRelatorio('enviado', req.aluno.usuario_id);
+    setFlash(req, 'success', 'Relatório enviado ao orientador para avaliação.' + textoDoAvisoRelatorio(aviso));
+    res.redirect('/aluno/relatorio');
+});
+
+// Upload do PDF: a página envia o arquivo como application/pdf (sem multipart).
+const lerPdf = express.raw({ type: 'application/pdf', limit: LIMITES.arquivoBytes });
+router.post('/relatorio/arquivo', requireRelatorio, (req, res, next) => {
+    lerPdf(req, res, (erro) => {
+        if (erro) {
+            return res.status(erro.status === 413 ? 413 : 400).json({ ok: false, mensagem: erro.status === 413
+                ? `O arquivo passa de ${LIMITES.arquivoBytes / 1024 / 1024} MB. Diminua o tamanho do PDF e tente de novo.`
+                : 'Não foi possível ler o arquivo enviado.' });
+        }
+        return next();
+    });
+}, async (req, res) => {
+    if (!relatorioEditavel(req.aluno, req.relatorio)) {
+        return res.status(409).json({ ok: false, mensagem: 'O relatório já foi enviado ao orientador e não pode ser alterado agora.' });
+    }
+    const arquivo = req.body;
+    if (!Buffer.isBuffer(arquivo) || arquivo.length < 5 || arquivo.subarray(0, 5).toString('latin1') !== '%PDF-') {
+        return res.status(400).json({ ok: false, mensagem: 'Envie o relatório em PDF.' });
+    }
+    let nome = 'relatorio.pdf';
+    try { nome = decodeURIComponent(String(req.get('x-nome-arquivo') || nome)); } catch { /* mantém o padrão */ }
+    nome = nome.replace(/[\\/\u0000-\u001f]/g, '').slice(0, 150) || 'relatorio.pdf';
+    await relatoriosModel.salvarArquivo(req.aluno.usuario_id, req.aluno.versao_estagio, arquivo, nome);
+    setFlash(req, 'success', 'PDF do relatório recebido. Confira o arquivo e envie ao orientador.');
+    return res.json({ ok: true });
+});
+
+router.post('/relatorio/enviar', requireRelatorio, async (req, res) => {
+    if (!req.relatorio || req.relatorio.formato !== 'pdf' || !relatorioEditavel(req.aluno, req.relatorio)) {
+        setFlash(req, 'error', 'Envie o PDF do relatório antes de mandar ao orientador.');
+        return res.redirect('/aluno/relatorio?modo=pdf');
+    }
+    if (!await relatoriosModel.enviar(req.aluno.usuario_id, req.aluno.versao_estagio, req.aluno.nome)) {
+        setFlash(req, 'error', 'Envie o PDF do relatório antes de mandar ao orientador.');
+        return res.redirect('/aluno/relatorio?modo=pdf');
+    }
+    const aviso = await avisarRelatorio('enviado', req.aluno.usuario_id);
+    setFlash(req, 'success', 'Relatório enviado ao orientador para avaliação.' + textoDoAvisoRelatorio(aviso));
+    res.redirect('/aluno/relatorio');
+});
+
+router.get('/relatorio/pdf', requireRelatorio, async (req, res) => {
+    const pdf = await pdfDoRelatorio(req.aluno, req.relatorio);
+    if (!pdf) {
+        setFlash(req, 'error', 'Ainda não há relatório para baixar.');
+        return res.redirect('/aluno/relatorio');
+    }
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="Relatorio-Estagio-${nomeParaArquivo(req.aluno.nome)}.pdf"`);
+    res.setHeader('Cache-Control', 'no-store, private');
+    res.send(pdf);
 });
 
 router.get('/fare/pdf', requireEstagioConcluido, async (req, res) => {

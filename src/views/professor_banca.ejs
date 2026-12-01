@@ -18,6 +18,11 @@
         <% if (banca) { %><span class="status status-progress"><%= situacoes[banca.situacao] %></span><% } %>
     </div>
     <% if (erros.length) { %><div class="flash flash-error" role="alert"><ul><% erros.forEach((e) => { %><li><%= e %></li><% }) %></ul></div><% } %>
+    <% if (relatorio && relatorio.situacao === 'aprovado') { %>
+        <p class="aviso aviso-ok"><%- icone('check') %> <span>Relatório de estágio aprovado pelo orientador: segue anexado ao convite da banca. <a href="/professor/aluno/<%= aluno.usuario_id %>/relatorio/pdf" target="_blank" rel="noopener">Abrir o relatório</a></span></p>
+    <% } else if (podeEditar) { %>
+        <p class="aviso aviso-info"><%- icone('alerta') %> <span>O relatório de estágio ainda não foi aprovado<%= relatorio && relatorio.situacao === 'enviado' ? ' (aguarda a sua avaliação)' : '' %>. Quando você aprovar, ele é enviado aos participantes da banca.</span></p>
+    <% } %>
     <% if (!podeEditar) { %><p class="aviso aviso-info">Consulta do agendamento. Só o orientador do estagiário agenda ou remarca a banca, com as horas cumpridas e o estágio aberto.</p><% } %>
     <form action="/professor/aluno/<%= aluno.usuario_id %>/banca" method="POST" class="card wizard" <%- emFluxo ? 'data-wizard data-wizard-inicio="' + (erros.length ? 1 : 0) + '"' : '' %>>
         <input type="hidden" name="versao" value="<%= valores.versao %>">

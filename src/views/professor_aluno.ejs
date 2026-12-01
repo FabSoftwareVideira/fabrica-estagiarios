@@ -108,7 +108,7 @@
             </dl>
 
             <% if (!desligado && !(aluno.status === 'lista_espera' && !aluno.arquivado)) { %>
-                <%- include('partials/etapas_estagio', { aluno, user, encerrado, horasRealizadas, cargaHoraria, fac, faa, fapo, fare, banca: typeof banca !== 'undefined' ? banca : null, ehOrientador, ehSupervisor }) %>
+                <%- include('partials/etapas_estagio', { aluno, user, encerrado, horasRealizadas, cargaHoraria, fac, faa, fapo, fare, banca: typeof banca !== 'undefined' ? banca : null, relatorio: typeof relatorio !== 'undefined' ? relatorio : null, ehOrientador, ehSupervisor }) %>
             <% } %>
         </section>
 
@@ -350,6 +350,14 @@
                             <li>
                                 <span class="doc-nome"><span class="doc-titulo">FAA · Autoavaliação <%- include('partials/responsavel_ficha', { quem: 'Estudante' }) %></span><small><%= faa ? 'Preenchida pelo aluno' : 'Ainda não preenchida' %></small></span>
                                 <% if (faa) { %><a href="/professor/aluno/<%= aluno.usuario_id %>/faa/pdf" class="btn btn-secondary btn-sm"><%- icone('baixar') %> PDF</a><% } %>
+                            </li>
+                        <% } %>
+                        <% if (aluno.status === 'concluido' && user.cargo !== 'supervisor') { const sitRel = relatorio ? situacoesRelatorio[relatorio.situacao] : null; %>
+                            <li>
+                                <span class="doc-nome"><span class="doc-titulo">Relatório de estágio <%- include('partials/responsavel_ficha', { quem: 'Estudante' }) %></span><small><%= sitRel ? sitRel.rotulo : 'Ainda não iniciado' %></small></span>
+                                <span class="table-actions">
+                                    <% if (relatorio && relatorio.situacao !== 'rascunho') { %><a href="/professor/aluno/<%= aluno.usuario_id %>/relatorio" class="btn <%= ehOrientador && relatorio.situacao === 'enviado' && !encerrado ? 'btn-success' : 'btn-secondary' %> btn-sm"><%- icone('caneta') %> <%= ehOrientador && relatorio.situacao === 'enviado' && !encerrado ? 'Avaliar' : 'Consultar' %></a><% } %>
+                                </span>
                             </li>
                         <% } %>
                         <% if (ehSupervisor || ehOrientador || user.cargo === 'admin' || (user.papeis && user.papeis.servidor)) { %>

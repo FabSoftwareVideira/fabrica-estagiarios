@@ -19,6 +19,11 @@ const { CRITERIOS_BANCA, RESULTADOS, ehNumero, notaDaFaa, calcularAta } = requir
 const { podeVerAluno } = require('../utils/acessoAluno');
 const { dataLocalIso, dataIsoValida, dataParaInput, nomeParaArquivo, periodoDasAtividades } = require('../utils/datas');
 const { conferirFormulario } = require('../utils/versaoEstagio');
+const relatoriosModel = require('../models/relatorios');
+const { pdfDoRelatorio } = require('../services/relatorioPdf');
+const { avisarRelatorio } = require('../services/avisoRelatorio');
+const { notificarBanca } = require('../services/conviteBanca');
+const { SITUACOES_RELATORIO, SECOES_EMPRESA, SECOES_FINAIS, LIMITES } = require('../config/relatorio');
 
 function enviarPdf(res, prefixo, nome, bytes) {
     res.setHeader('Content-Type', 'application/pdf');
@@ -286,6 +291,87 @@ router.post('/aluno/:id/fare/reabrir', carregarAluno, async (req, res) => {
     await faresModel.reabrir(aluno.usuario_id);
     setFlash(req, 'success', 'Estágio reaberto. O estagiário volta a poder editar a FAA e a ata pode ser alterada.');
     res.redirect(ehOrientador ? `/professor/aluno/${aluno.usuario_id}/fare` : '/professor/aluno/' + aluno.usuario_id);
+});
+
+// ── Relatório descritivo de estágio ──────────────────────────────────────
+// Quem vê o estudante consulta; só o orientador aprova ou devolve.
+router.get('/aluno/:id/relatorio', carregarAluno, requireVerAluno, async (req, res) => {
+    const { aluno } = req;
+    const relatorio = await relatoriosModel.buscar(aluno.usuario_id, aluno.versao_estagio);
+    const ehOrientador = Number(aluno.orientador_id) === Number(req.session.user.id);
+    res.render('professor_relatorio', {
+        aluno, relatorio, ehOrientador,
+        podeAvaliar: Boolean(ehOrientador && relatorio && relatorio.situacao === 'enviado' && !aluno.encerrado_em && !aluno.arquivado),
+        SITUACOES_RELATORIO, SECOES_EMPRESA, SECOES_FINAIS, LIMITES,
+    });
+});
+
+router.post('/aluno/:id/relatorio/avaliar', carregarAluno, async (req, res) => {
+    const { aluno } = req;
+    const voltar = `/professor/aluno/${aluno.usuario_id}/relatorio`;
+    if (Number(aluno.orientador_id) !== Number(req.session.user.id)) {
+        setFlash(req, 'error', 'Apenas o professor orientador do estagiário avalia o relatório.');
+        return res.redirect('/professor/aluno/' + aluno.usuario_id);
+    }
+    if (aluno.encerrado_em || aluno.arquivado) {
+        setFlash(req, 'error', 'O estágio está encerrado: o relatório não pode mais ser avaliado.');
+        return res.redirect(voltar);
+    }
+    const decisao = req.body.decisao;
+    const parecer = String(req.body.parecer ?? '').replace(/\r\n/g, '\n').trim();
+    if (decisao !== 'aprovar' && decisao !== 'devolver') {
+        setFlash(req, 'error', 'Escolha aprovar ou devolver o relatório.');
+        return res.redirect(voltar);
+    }
+    if (parecer.length > LIMITES.parecer) {
+        setFlash(req, 'error', `O parecer pode ter até ${LIMITES.parecer} caracteres.`);
+        return res.redirect(voltar);
+    }
+    if (decisao === 'devolver' && !parecer) {
+        setFlash(req, 'error', 'Para devolver o relatório, escreva o que o estudante precisa ajustar.');
+        return res.redirect(voltar);
+    }
+    const avaliado = await relatoriosModel.avaliar(aluno.usuario_id, aluno.versao_estagio, {
+        aprovado: decisao === 'aprovar', parecer, orientadorId: req.session.user.id, orientadorNome: req.session.user.nome,
+    });
+    if (!avaliado) {
+        setFlash(req, 'error', 'Este relatório não está aguardando avaliação.');
+        return res.redirect(voltar);
+    }
+    const aviso = await avisarRelatorio(avaliado.situacao, aluno.usuario_id, { parecer });
+    let textoAviso = aviso.desativado ? '' : (aviso.ok ? ' O estudante foi avisado por e-mail.' : ' Não foi possível avisar o estudante por e-mail.');
+    let textoBanca = ' Ele será anexado ao convite da banca.';
+    if (decisao === 'aprovar') {
+        const banca = await bancasModel.buscarPorAluno(aluno.usuario_id);
+        if (banca && ['agendada', 'remarcada'].includes(banca.situacao)) {
+            const envio = await notificarBanca(banca, 'relatorio');
+            textoBanca = envio.desativado ? ' A banca já está marcada: o relatório fica disponível aos participantes pelo sistema.'
+                : (envio.ok ? ' A banca já está marcada: o relatório foi enviado aos participantes.' : ' Não foi possível enviar o relatório aos participantes da banca por e-mail.');
+        }
+    }
+    setFlash(req, 'success', (decisao === 'aprovar'
+        ? 'Relatório aprovado.' + textoBanca
+        : 'Relatório devolvido para ajustes.') + textoAviso);
+    return res.redirect(voltar);
+});
+
+router.get('/aluno/:id/relatorio/pdf', carregarAluno, requireVerAluno, async (req, res) => {
+    const relatorio = await relatoriosModel.buscar(req.aluno.usuario_id, req.aluno.versao_estagio);
+    try {
+        const bytes = await pdfDoRelatorio(req.aluno, relatorio);
+        if (!bytes) {
+            setFlash(req, 'error', 'O estudante ainda não fez o relatório.');
+            return res.redirect('/professor/aluno/' + req.aluno.usuario_id);
+        }
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `inline; filename="Relatorio-Estagio-${nomeParaArquivo(req.aluno.nome)}.pdf"`);
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+        return res.send(Buffer.from(bytes));
+    } catch (err) {
+        console.error('[professor/relatorio/pdf] erro:', err.message);
+        setFlash(req, 'error', 'Não foi possível abrir o PDF do relatório.');
+        return res.redirect('/professor/aluno/' + req.aluno.usuario_id);
+    }
 });
 
 // ── Fichas do aluno para impressão (quem pode ver o estudante) ────────

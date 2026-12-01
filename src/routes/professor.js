@@ -11,6 +11,8 @@ const { executar: enviarRelatorioSemanal } = require('../scripts/enviarRelatorio
 const faasModel = require('../models/faas');
 const faposModel = require('../models/fapos');
 const fichasRascunhosModel = require('../models/fichasRascunhos');
+const relatoriosModel = require('../models/relatorios');
+const { SITUACOES_RELATORIO } = require('../config/relatorio');
 const facsModel = require('../models/facs');
 const faresModel = require('../models/fares');
 const { gerarFapoPdf } = require('../services/fapoPdf');
@@ -340,6 +342,7 @@ router.get('/aluno/:id', async (req, res) => {
         fichasRascunhosModel.buscar(req.params.id, 'FAPO'),
         fichasRascunhosModel.buscar(req.params.id, 'FAC'),
     ]);
+    const relatorio = req.session.user.cargo === 'supervisor' ? null : await relatoriosModel.buscar(aluno.usuario_id, aluno.versao_estagio);
 
     const ehOrientador = Number(aluno.orientador_id) === Number(req.session.user.id);
     const encerrado = Boolean(aluno.encerrado_em);
@@ -369,6 +372,8 @@ router.get('/aluno/:id', async (req, res) => {
         faa,
         fare,
         facRascunho,
+        relatorio,
+        situacoesRelatorio: SITUACOES_RELATORIO,
         banca,
         bancaRealizada: req.session.user.cargo === 'supervisor'
             ? (await bancasModel.buscarPorAluno(aluno.usuario_id))?.situacao === 'realizada'

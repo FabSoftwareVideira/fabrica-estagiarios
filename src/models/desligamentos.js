@@ -137,6 +137,11 @@ async function reverter(id, userId, gestor = false) {
                 THEN 'concluido' ELSE 'em_andamento' END
             WHERE usuario_id = $1`, [alunoId, registro.empresa, registro.supervisor_id,
             registro.horario_trabalho_anterior == null ? null : JSON.stringify(registro.horario_trabalho_anterior)]);
+        // o relatório de estágio do estágio retomado volta a valer (desligar e
+        // reverter avançaram a versão duas vezes)
+        await client.query(`UPDATE relatorios r SET versao_estagio = a.versao_estagio
+            FROM alunos a WHERE a.usuario_id = r.aluno_id AND r.aluno_id = $1
+              AND r.versao_estagio = a.versao_estagio - 2`, [alunoId]);
         await client.query('COMMIT');
         return { alunoId, horarioRecuperado: registro.horario_trabalho_anterior != null };
     } catch (e) {

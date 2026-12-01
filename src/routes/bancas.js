@@ -61,11 +61,12 @@ async function carregar(req, res, next) {
     next();
 }
 async function renderizar(req, res, valores, erros = []) {
-    const [banca, professores] = await Promise.all([bancas.buscarPorAluno(req.params.id), usuarios.listarProfessores()]);
+    const [banca, professores, relatorio] = await Promise.all([bancas.buscarPorAluno(req.params.id), usuarios.listarProfessores(),
+        require('../models/relatorios').buscar(req.aluno.usuario_id, req.aluno.versao_estagio)]);
     // só o orientador marca a banca; os demais consultam
     const gerencia = Number(req.aluno.orientador_id) === Number(req.session.user.id);
     const podeEditar = gerencia && req.aluno.status === 'concluido' && !req.aluno.encerrado_em && !req.aluno.arquivado && banca?.situacao !== 'realizada';
-    res.render('professor_banca', { aluno: req.aluno, banca, professores, podeEditar, gerencia,
+    res.render('professor_banca', { aluno: req.aluno, banca, professores, podeEditar, gerencia, relatorio,
         situacoes: SITUACOES_BANCA, erros, hoje: agoraBrasilia().data,
         valores: valores || banca || { data: '', hora_inicio: '', hora_fim: '', sala: '', link_reuniao: '',
             observacoes: '', avaliador_1_id: '', avaliador_2_id: '', convidar_supervisor: false, versao: 0 } });

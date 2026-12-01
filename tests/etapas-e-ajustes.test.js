@@ -79,7 +79,8 @@ test('etapas do estágio: orientador e supervisor veem o que foi feito, o que fa
 
     const doOrientador = await tela(ana, orientadora);
     assert.match(doOrientador, /Etapas do estágio/);
-    assert.match(doOrientador, /3 de 7 concluídas/); // cadastro, horas e FAC
+    assert.match(doOrientador, /3 de 8 concluídas/); // cadastro, horas e FAC
+    assert.match(doOrientador, /<strong>Relatório<\/strong>[\s\S]*?Aguardando o estudante/);
     assert.match(doOrientador, new RegExp(`href="/professor/aluno/${ana}/fac/pdf"`));
     assert.match(doOrientador, new RegExp(`href="/professor/aluno/${ana}/ficha-acompanhamento"`));
     // a próxima etapa (FAA) é a atual; a FAPO tem o atalho para o orientador preencher

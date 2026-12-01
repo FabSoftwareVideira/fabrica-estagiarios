@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório de estágio · <%= aluno.nome %></title>
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+    <%
+        const situacao = relatorio ? SITUACOES_RELATORIO[relatorio.situacao] : null;
+        const quando = (d) => new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const dataCurta = (iso) => (iso ? iso.split('-').reverse().join('/') : '-');
+        const ROTULOS_EVENTO = { enviado: 'Enviado pelo estudante', aprovado: 'Aprovado', devolvido: 'Devolvido para ajustes' };
+        const escrito = relatorio && relatorio.formato === 'escrito' && relatorio.situacao !== 'rascunho' ? relatorio.dados || {} : null;
+    %>
+    <main id="conteudo" class="container relatorio-pagina">
+        <%- include('partials/breadcrumb', { itens: [
+            { texto: 'Estagiários', href: '/professor/dashboard' },
+            { texto: aluno.nome, href: '/professor/aluno/' + aluno.usuario_id + '?aba=fichas' },
+            { texto: 'Relatório de estágio' }
+        ] }) %>
+        <%- include('partials/flash') %>
+
+        <div class="page-head">
+            <div>
+                <h1>Relatório descritivo de estágio</h1>
+                <p><strong><%= aluno.nome %></strong> · <%= aluno.empresa || 'Empresa não informada' %></p>
+            </div>
+            <% if (situacao) { %><span class="status <%= situacao.classe %>"><%= situacao.rotulo %></span><% } %>
+        </div>
+
+        <% if (!relatorio || relatorio.situacao === 'rascunho') { %>
+            <p class="empty-state">O estudante ainda não enviou o relatório.</p>
+        <% } else { %>
+            <section class="card">
+                <h2>Relatório</h2>
+                <p class="text-muted">
+                    <%= relatorio.formato === 'pdf' ? `Enviado em PDF (${relatorio.arquivo_nome})` : 'Escrito no sistema' %>
+                    <% if (relatorio.enviado_em) { %> · enviado em <%= quando(relatorio.enviado_em) %><% } %>
+                </p>
+                <a class="btn btn-secondary" href="/professor/aluno/<%= aluno.usuario_id %>/relatorio/pdf" target="_blank" rel="noopener"><%- icone('baixar') %> Abrir o relatório em PDF</a>
+                <% if (relatorio.situacao === 'aprovado') { %>
+                    <p class="text-muted">Aprovado em <%= quando(relatorio.avaliado_em) %>. Ele segue anexado ao convite da banca.</p>
+                <% } %>
+            </section>
+
+            <% if (podeAvaliar) { %>
+                <section class="card relatorio-avaliacao">
+                    <h2>Avaliação do orientador</h2>
+                    <p class="text-muted">Leia o relatório e aprove-o ou devolva com as orientações de ajuste. O estudante é avisado por e-mail.</p>
+                    <form method="POST" action="/professor/aluno/<%= aluno.usuario_id %>/relatorio/avaliar">
+                        <div class="form-field">
+                            <label for="parecer">Parecer <span class="text-muted">(obrigatório para devolver)</span></label>
+                            <textarea id="parecer" name="parecer" maxlength="<%= LIMITES.parecer %>" placeholder="Ex.: Detalhe melhor a descrição da atividade 2 e revise as considerações finais."></textarea>
+                        </div>
+                        <div class="button-group">
+                            <button type="submit" name="decisao" value="aprovar" class="btn-success"><%- icone('check') %> Aprovar o relatório</button>
+                            <button type="submit" name="decisao" value="devolver" class="btn-secondary"><%- icone('alerta') %> Devolver para ajustes</button>
+                        </div>
+                    </form>
+                </section>
+            <% } else if (relatorio.situacao === 'enviado' && !ehOrientador) { %>
+                <p class="text-muted">Aguardando a avaliação do orientador.</p>
+            <% } %>
+
+            <% if (escrito) { %>
+                <section class="card">
+                    <h2>Conteúdo</h2>
+                    <dl class="relatorio-conteudo">
+                        <dt>Área/Setor</dt><dd><%= escrito.area || '-' %></dd>
+                        <% SECOES_EMPRESA.forEach(([chave, titulo]) => { %><dt><%= titulo %></dt><dd><%= (escrito.empresa || {})[chave] || '-' %></dd><% }) %>
+                    </dl>
+                    <% (escrito.atividades || []).forEach((a, i) => { %>
+                        <h3>4.<%= i + 1 %> <%= a.nome %></h3>
+                        <p class="text-muted"><%= a.setor %> · <%= dataCurta(a.inicio) %> a <%= dataCurta(a.fim) %> · <%= String(a.horas).replace('.', ',') %>h</p>
+                        <p><strong>Objetivo:</strong> <%= a.objetivo %></p>
+                        <p class="relatorio-parecer"><%= a.descricao %></p>
+                    <% }) %>
+                    <dl class="relatorio-conteudo">
+                        <% SECOES_FINAIS.forEach(([chave, titulo]) => { %><dt><%= titulo %></dt><dd class="relatorio-parecer"><%= (escrito.finais || {})[chave] || '-' %></dd><% }) %>
+                    </dl>
+                </section>
+            <% } %>
+        <% } %>
+
+        <% if (relatorio && relatorio.historico && relatorio.historico.length) { %>
+            <section class="card">
+                <h2>Histórico</h2>
+                <ul class="relatorio-historico">
+                    <% relatorio.historico.slice().reverse().forEach((h) => { %>
+                        <li><strong><%= ROTULOS_EVENTO[h.evento] || h.evento %></strong> · <%= quando(h.em) %><% if (h.por) { %> · <%= h.por %><% } %>
+                            <% if (h.parecer) { %><p class="relatorio-parecer"><%= h.parecer %></p><% } %></li>
+                    <% }) %>
+                </ul>
+            </section>
+        <% } %>
+    </main>
+    <%- include('partials/footer') %>
+</body>
+</html>

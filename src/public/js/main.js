@@ -284,6 +284,61 @@ document.addEventListener('DOMContentLoaded', () => {
         if (evento.target instanceof HTMLDialogElement && evento.target.open) evento.target.close();
     });
 
+    // Relatório de estágio: envio do PDF (o arquivo vai como application/pdf)
+    document.querySelectorAll('[data-relatorio-upload]').forEach((form) => {
+        const situacao = form.querySelector('[data-relatorio-upload-situacao]');
+        form.addEventListener('submit', async (evento) => {
+            evento.preventDefault();
+            const arquivo = form.querySelector('input[type="file"]').files[0];
+            if (!arquivo) return;
+            const botao = form.querySelector('button[type="submit"]');
+            botao.disabled = true;
+            situacao.textContent = 'Enviando o arquivo…';
+            try {
+                const resposta = await fetch(form.getAttribute('action'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/pdf', 'X-Nome-Arquivo': encodeURIComponent(arquivo.name) },
+                    body: arquivo,
+                });
+                const corpo = await resposta.json().catch(() => ({}));
+                if (resposta.ok && corpo.ok) { window.location.reload(); return; }
+                situacao.textContent = corpo.mensagem || 'Não foi possível enviar o arquivo. Tente de novo.';
+            } catch (e) {
+                situacao.textContent = 'Não foi possível enviar o arquivo. Confira a conexão e tente de novo.';
+            }
+            botao.disabled = false;
+        });
+    });
+
+    // Relatório de estágio escrito: adicionar e remover atividades
+    document.querySelectorAll('[data-relatorio-atividades]').forEach((lista) => {
+        const numerar = () => lista.querySelectorAll('[data-relatorio-atividade]').forEach((item, i) => {
+            item.querySelector('[data-numero]').textContent = String(i + 1);
+        });
+        const secao = lista.closest('section');
+        const adicionar = secao && secao.querySelector('[data-relatorio-adicionar]');
+        if (adicionar) {
+            adicionar.addEventListener('click', () => {
+                const itens = lista.querySelectorAll('[data-relatorio-atividade]');
+                if (itens.length >= 30) return;
+                const novo = itens[itens.length - 1].cloneNode(true);
+                novo.querySelectorAll('input, textarea').forEach((campo) => { campo.value = ''; });
+                lista.appendChild(novo);
+                numerar();
+                novo.querySelector('input').focus();
+            });
+        }
+        lista.addEventListener('click', (evento) => {
+            const remover = evento.target.closest('[data-relatorio-remover]');
+            if (!remover) return;
+            const itens = lista.querySelectorAll('[data-relatorio-atividade]');
+            const item = remover.closest('[data-relatorio-atividade]');
+            if (itens.length === 1) item.querySelectorAll('input, textarea').forEach((campo) => { campo.value = ''; });
+            else item.remove();
+            numerar();
+        });
+    });
+
     document.querySelectorAll('[data-calendario]').forEach(iniciarCalendario);
     document.querySelectorAll('[data-ata]').forEach(iniciarAta);
     document.querySelectorAll('[data-wizard]').forEach(iniciarWizard);

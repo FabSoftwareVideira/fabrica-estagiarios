@@ -1582,6 +1582,23 @@ html.alto-contraste .ind-numero strong, html.alto-contraste .ind-medias dd, html
 .etapa-links svg { width: 14px; height: 14px; }
 html.alto-contraste .etapa-texto strong, html.alto-contraste .etapas-cabecalho h3 { color: #ffd700; }
 
+/* Relatório descritivo de estágio */
+.relatorio-pagina .dashboard-tab-list { margin-bottom: 16px; }
+.relatorio-pagina .dashboard-tab { text-decoration: none; display: inline-flex; align-items: center; }
+.relatorio-atividade { border: 1px solid var(--borda-suave); border-radius: var(--raio-cartao); padding: 14px 16px 10px; margin: 0 0 14px; }
+.relatorio-atividade legend { font-weight: 700; color: var(--azul-900); padding: 0 6px; }
+.relatorio-atividade label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.relatorio-atividade .form-campo-largo { grid-column: 1 / -1; }
+.relatorio-acoes { position: sticky; bottom: 0; background: var(--fundo); padding: 12px 0; z-index: 2; }
+.relatorio-upload { display: flex; flex-direction: column; gap: 8px; max-width: 520px; }
+.relatorio-upload-situacao { min-height: 1.2em; font-weight: 600; color: var(--azul-800); }
+.relatorio-parecer { margin: 6px 0; white-space: pre-line; font-weight: 400; }
+.relatorio-historico { list-style: none; margin: 0; padding: 0; }
+.relatorio-historico li { padding: 8px 0; border-bottom: 1px solid var(--borda-suave); font-size: 14px; }
+.relatorio-historico li:last-child { border-bottom: 0; }
+.relatorio-avaliacao textarea { min-height: 110px; }
+.relatorio-avaliacao .button-group { margin-top: 10px; }
+
 .agenda-minhas { display: inline-flex; align-items: center; gap: 8px; margin: 0; min-height: 44px; cursor: pointer; white-space: nowrap; }
 .agenda-fields { margin-top: 20px; }
 .agenda-card { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 24px; }
@@ -1601,3 +1618,5 @@ html.alto-contraste .etapa-texto strong, html.alto-contraste .etapas-cabecalho h
 
 .demo-toolbar { display: flex; gap: 12px 24px; flex-wrap: wrap; justify-content: center; padding: 8px 16px; background: var(--amarelo-100); color: var(--amarelo-700); font-size: 13px; }
 .demo-toolbar a { color: inherit; font-weight: 600; }
+.relatorio-conteudo dt { font-weight: 700; margin-top: 10px; color: var(--azul-900); }
+.relatorio-conteudo dd { margin: 2px 0 0; white-space: pre-line; }

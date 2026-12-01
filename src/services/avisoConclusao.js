@@ -43,7 +43,7 @@ function montarMensagens(dados, urlAplicacao) {
             papel: 'estudante', nome: aluno, email: dados.aluno_email,
             assunto: 'Você concluiu as horas do estágio — próximos passos',
             tarefas: [
-                [`Escrever o relatório final de estágio em conjunto com seu orientador${dados.orientador_nome ? ` (${dados.orientador_nome})` : ''}.`, null],
+                [`Escrever o relatório final de estágio em conjunto com seu orientador${dados.orientador_nome ? ` (${dados.orientador_nome})` : ''} e enviá-lo pelo sistema para a avaliação dele.`, `${base}/aluno/relatorio`],
                 ['Preencher a FAA (autoavaliação) na área de fichas.', `${base}/aluno/dashboard?aba=fichas`],
             ],
             link: `${base}/aluno/dashboard?aba=fichas`,

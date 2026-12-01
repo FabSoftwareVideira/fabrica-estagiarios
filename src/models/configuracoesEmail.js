@@ -32,6 +32,13 @@ const TIPOS_EMAIL = [
         para: 'Orientador, avaliadores, estudante e supervisor convidado (quem não desligou os avisos de banca no perfil)',
         conteudo: 'Data, horário, local e convite para a agenda (.ics).',
     },
+    {
+        chave: 'relatorio',
+        titulo: 'Relatório de estágio',
+        quando: 'Quando o estudante envia o relatório e quando o orientador o aprova ou devolve.',
+        para: 'Orientador (relatório para avaliar) e estudante (resultado da avaliação)',
+        conteudo: 'Link para avaliar ou ajustar o relatório e o parecer do orientador.',
+    },
 ];
 const CHAVES = TIPOS_EMAIL.map((t) => t.chave);
 

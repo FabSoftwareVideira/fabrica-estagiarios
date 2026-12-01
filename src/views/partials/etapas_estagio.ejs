@@ -11,6 +11,7 @@
     const bancaAtiva = banca && banca.situacao !== 'cancelada' ? banca : null;
     const bancaRealizada = (bancaAtiva && bancaAtiva.situacao === 'realizada') || encerrado;
     const nota = (n) => Number(n).toFixed(1).replace('.', ',');
+    const relatorio = typeof locals.relatorio !== 'undefined' ? locals.relatorio : null;
 
     const etapas = [
         {
@@ -37,6 +38,15 @@
                 titulo: 'FAA', quem: 'Estudante', feito: Boolean(faa),
                 detalhe: faa ? 'Autoavaliação preenchida' : (horasCumpridas ? 'Aguardando o estudante' : 'Depois das horas cumpridas'),
                 links: faa ? [{ href: `${base}/faa/pdf`, rotulo: 'FAA', pdf: true }] : [],
+            },
+            {
+                titulo: 'Relatório', quem: 'Estudante e orientador', voce: Boolean(ehOrientador && relatorio && relatorio.situacao === 'enviado'),
+                feito: Boolean(relatorio && relatorio.situacao === 'aprovado'),
+                detalhe: !relatorio ? (horasCumpridas ? (encerrado ? 'Não enviado pelo sistema' : 'Aguardando o estudante') : 'Depois das horas cumpridas')
+                    : ({ rascunho: 'Estudante preenchendo', enviado: 'Aguardando o orientador', aprovado: 'Aprovado pelo orientador', devolvido: 'Devolvido para ajustes' })[relatorio.situacao],
+                links: relatorio && relatorio.situacao !== 'rascunho'
+                    ? [{ href: `${base}/relatorio/pdf`, rotulo: 'Relatório', pdf: true },
+                        { href: `${base}/relatorio`, rotulo: ehOrientador && relatorio.situacao === 'enviado' && !encerrado ? 'Avaliar' : 'Consultar' }] : [],
             },
             {
                 titulo: 'FAPO', quem: 'Orientador', voce: ehOrientador, feito: Boolean(fapo),

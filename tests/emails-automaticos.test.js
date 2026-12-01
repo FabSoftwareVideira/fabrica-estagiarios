@@ -26,7 +26,7 @@ before(async () => {
 beforeEach(async () => {
     await amb.semear();
     // a semente apaga usuários em cascata, e a tabela guarda quem alterou: volta ao padrão da migração 035
-    await amb.sql(`INSERT INTO configuracoes_emails (chave) VALUES ('conclusao_horas'), ('prazo_banca'), ('lembrete_atividades'), ('convite_banca')
+    await amb.sql(`INSERT INTO configuracoes_emails (chave) VALUES ('conclusao_horas'), ('prazo_banca'), ('lembrete_atividades'), ('convite_banca'), ('relatorio')
         ON CONFLICT (chave) DO UPDATE SET ativo = true, atualizado_em = NULL, atualizado_por = NULL`);
     enviados = [];
 });

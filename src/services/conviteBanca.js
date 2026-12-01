@@ -95,9 +95,25 @@ const TEXTOS = {
     remarcada: { assunto: 'Banca de estágio remarcada', abertura: 'A banca de estágio abaixo foi remarcada. Confira os novos dados.' },
     cancelada: { assunto: 'Banca de estágio cancelada', abertura: 'A banca de estágio abaixo foi cancelada.' },
     removido: { assunto: 'Você não participa mais da banca de estágio', abertura: 'A composição da banca abaixo mudou e você não faz mais parte dela.' },
+    relatorio: { assunto: 'Relatório de estágio para a banca', abertura: 'O orientador aprovou o relatório de estágio do estudante. Ele segue em anexo para a leitura antes da banca abaixo.' },
 };
 
-function montarEmail(banca, tipo, urlAplicacao) {
+// PDF do relatório de estágio aprovado pelo orientador, para ir junto do convite.
+// null quando ainda não foi aprovado (o convite segue sem ele).
+async function relatorioAprovado(alunoId) {
+    const alunosModel = require('../models/alunos');
+    const relatoriosModel = require('../models/relatorios');
+    const { pdfDoRelatorio } = require('./relatorioPdf');
+    const { nomeParaArquivo } = require('../utils/datas');
+    const aluno = await alunosModel.buscarPorUsuarioId(alunoId);
+    if (!aluno) return null;
+    const relatorio = await relatoriosModel.buscar(aluno.usuario_id, aluno.versao_estagio);
+    if (!relatorio || relatorio.situacao !== 'aprovado') return null;
+    const conteudo = await pdfDoRelatorio(aluno, relatorio);
+    return conteudo ? { filename: `Relatorio-Estagio-${nomeParaArquivo(aluno.nome)}.pdf`, content: conteudo, contentType: 'application/pdf' } : null;
+}
+
+function montarEmail(banca, tipo, urlAplicacao, { comRelatorio = false } = {}) {
     const { assunto, abertura } = TEXTOS[tipo];
     const quando = `${formatarDataBr(banca.data)}, das ${banca.hora_inicio} às ${banca.hora_fim} (horário de Brasília)`;
     const linhas = [
@@ -111,9 +127,10 @@ function montarEmail(banca, tipo, urlAplicacao) {
         ...(banca.observacoes ? [['Observações', banca.observacoes]] : []),
     ];
     const cancelamento = tipo === 'cancelada' || tipo === 'removido';
-    const rodape = cancelamento
+    const rodape = (cancelamento
         ? 'O convite em anexo remove o evento da sua agenda.'
-        : 'O convite em anexo adiciona a banca à sua agenda (Google Agenda, Outlook e outros).';
+        : 'O convite em anexo adiciona a banca à sua agenda (Google Agenda, Outlook e outros).')
+        + (comRelatorio ? ' O relatório de estágio aprovado pelo orientador também segue em anexo (PDF).' : '');
     const link = `${urlAplicacao}/professor/bancas`;
     const html = `
         <div style="font-family:Arial,Helvetica,sans-serif;color:#1f2937;max-width:560px;">
@@ -133,7 +150,8 @@ function montarEmail(banca, tipo, urlAplicacao) {
     return { subject: `${assunto} · ${banca.aluno_nome}`, html, text };
 }
 
-// tipo: 'agendada' | 'remarcada' | 'cancelada' | 'removido'.
+// tipo: 'agendada' | 'remarcada' | 'cancelada' | 'removido' | 'relatorio' (o relatório foi aprovado depois do agendamento).
+// Fora do cancelamento, o relatório de estágio aprovado vai anexado.
 // destinatarios (opcional) restringe o envio, por exemplo a um avaliador substituído.
 // Nunca lança erro: a banca já está salva; devolve { ok, erro } para a rota avisar.
 async function notificarBanca(banca, tipo, destinatarios) {
@@ -145,14 +163,20 @@ async function notificarBanca(banca, tipo, destinatarios) {
         const organizador = enderecoRemetente || 'estagios@localhost';
         const cancelada = tipo === 'cancelada' || tipo === 'removido';
         const ics = gerarIcs(banca, { cancelada, organizador, dominio: new URL(urlAplicacao).hostname, participantes: para });
+        let anexo = null;
+        if (!cancelada) {
+            try { anexo = await relatorioAprovado(banca.aluno_id); } catch (erro) { console.error('[banca] relatório não anexado:', erro.message); }
+        }
+        if (tipo === 'relatorio' && !anexo) return { ok: true, enviados: 0 };
         // o agendamento não pode ficar preso a um servidor de e-mail lento
         let relogio;
         const limite = new Promise((_, rejeitar) => { relogio = setTimeout(() => rejeitar(new Error('Tempo esgotado ao enviar o e-mail.')), 15000); });
         const info = await Promise.race([limite, transporte.sendMail({
             from: remetente,
             to: para.map((p) => ({ name: p.nome, address: p.email })),
-            ...montarEmail(banca, tipo, urlAplicacao),
+            ...montarEmail(banca, tipo, urlAplicacao, { comRelatorio: Boolean(anexo) }),
             icalEvent: { method: cancelada ? 'CANCEL' : 'REQUEST', filename: 'banca.ics', content: ics },
+            ...(anexo ? { attachments: [anexo] } : {}),
         })]).finally(() => clearTimeout(relogio));
         if (info && info.rejected && info.rejected.length) throw new Error('Destinatário recusado pelo servidor de e-mail.');
         return { ok: true, enviados: para.length };

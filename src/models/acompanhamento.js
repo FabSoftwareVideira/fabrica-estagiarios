@@ -38,6 +38,7 @@ async function listarEstudantes({ arquivados = false } = {}) {
                ((NOW() AT TIME ZONE 'America/Sao_Paulo')::date
                    - (a.horas_cumpridas_em AT TIME ZONE 'America/Sao_Paulo')::date) AS dias_desde_termino,
                EXISTS (SELECT 1 FROM bancas br WHERE br.aluno_id = a.usuario_id AND br.situacao = 'realizada') AS banca_realizada,
+               (SELECT rel.situacao FROM relatorios rel WHERE rel.aluno_id = a.usuario_id AND rel.versao_estagio = a.versao_estagio) AS relatorio_situacao,
                (a.aviso_conclusao_manual_em AT TIME ZONE 'America/Sao_Paulo')::date
                    = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date AS aviso_enviado_hoje,
                ${CAMPOS_DESLIGAMENTO}
@@ -71,6 +72,10 @@ function detalhar(linha) {
     }
     if (pendentes > 0 && etapa.chave !== 'encerrado') pendencias.push(`${formatarHoras(pendentes)} aguardando validação`);
     if (etapa.chave === 'aguardando_banca' && !linha.banca_data) pendencias.push('Banca não agendada');
+    if (etapa.chave === 'aguardando_banca' && linha.relatorio_situacao !== 'aprovado') {
+        pendencias.push({ enviado: 'Relatório aguardando a avaliação do orientador', devolvido: 'Relatório devolvido para ajustes' }[linha.relatorio_situacao]
+            || 'Relatório de estágio não enviado');
+    }
     // prazo de 60 dias para apresentar à banca depois de cumprir as horas
     const diasDesdeTermino = linha.dias_desde_termino == null ? null : Number(linha.dias_desde_termino);
     let prazoBanca = null;

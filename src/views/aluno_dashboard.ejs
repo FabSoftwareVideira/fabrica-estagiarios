@@ -21,6 +21,9 @@
             const emAndamento = aluno.status === 'em_andamento';
             const podeAlterarAtividades = emAndamento && !aluno.arquivado && !aluno.encerrado_em;
             const concluidoHoras = aluno.status === 'concluido';
+            const relatorio = typeof locals.relatorio !== 'undefined' ? locals.relatorio : null;
+            const situacoesRelatorio = locals.situacoesRelatorio || {};
+            const relatorioPendente = concluidoHoras && !aluno.arquivado && (!relatorio || ['rascunho', 'devolvido'].includes(relatorio.situacao));
             const percentPendente = cargaHoraria > 0
                 ? Math.max(0, Math.min(100 - percentual, Math.round((horasPendentes / cargaHoraria) * 100)))
                 : 0;
@@ -107,6 +110,9 @@
                     <% } else if (!encerrado && !faaSalva) { %>
                         <h2 id="titulo-passo">Preencha a sua FAA</h2>
                         <p>Você cumpriu as <%= cargaHoraria %>h. Falta a ficha de autoavaliação, que entra na nota final da banca.</p>
+                    <% } else if (!encerrado && relatorioPendente) { %>
+                        <h2 id="titulo-passo">Envie o relatório de estágio</h2>
+                        <p><%= relatorio && relatorio.situacao === 'devolvido' ? 'O orientador devolveu o relatório para ajustes. Corrija e envie de novo.' : 'Preencha o relatório descritivo e envie ao orientador. Aprovado, ele segue anexado ao agendamento da banca.' %></p>
                     <% } else if (!encerrado) { %>
                         <h2 id="titulo-passo">Aguarde a banca</h2>
                         <p>Sua FAA está salva. O orientador vai lançar as notas da banca e concluir o estágio. Você pode corrigir a FAA até lá.</p>
@@ -117,6 +123,8 @@
                 </div>
                 <% if (podeAlterarAtividades) { %>
                     <a href="/aluno/nova-atividade" class="btn"><%- icone('mais') %> Nova atividade</a>
+                <% } else if (concluidoHoras && !encerrado && faaSalva && relatorioPendente) { %>
+                    <a href="/aluno/relatorio" class="btn"><%- icone('caneta') %> <%= relatorio && relatorio.situacao === 'devolvido' ? 'Ajustar o relatório' : 'Fazer o relatório' %></a>
                 <% } else if (concluidoHoras && !encerrado) { %>
                     <a href="/aluno/faa" class="btn"><%- icone('caneta') %> <%= faaSalva ? 'Revisar a FAA' : 'Preencher a FAA' %></a>
                 <% } else if (encerrado) { %>
@@ -279,6 +287,27 @@
                                 <% } else { %>
                                     <span class="ficha-status text-muted">Não foi preenchida</span>
                                 <% } %>
+                            <% } else { %>
+                                <span class="ficha-status text-muted"><%- icone('cadeado', 16) %> Disponível ao cumprir as horas</span>
+                            <% } %>
+                        </article>
+
+                        <% const sitRelatorio = relatorio ? situacoesRelatorio[relatorio.situacao] : null; %>
+                        <article class="ficha-item <%= relatorio && relatorio.situacao === 'aprovado' ? 'pronta' : '' %>">
+                            <div class="ficha-item-head">
+                                <span class="ficha-icon"><%- icone('arquivo') %></span>
+                                <div>
+                                    <h3>Relatório de estágio <%- include('partials/responsavel_ficha', { quem: 'Estudante', voce: true }) %></h3>
+                                    <p>Relatório descritivo, avaliado pelo orientador antes da banca.</p>
+                                </div>
+                            </div>
+                            <% if (concluidoHoras) { %>
+                                <% if (sitRelatorio) { %><span class="status <%= sitRelatorio.classe %>"><%= sitRelatorio.rotulo %></span><% } %>
+                                <div class="button-group">
+                                    <% if (!encerrado || relatorio) { %><a href="/aluno/relatorio" class="btn btn-success"><%- icone('caneta') %> <%= !relatorio ? 'Fazer o relatório' : (relatorioPendente && !encerrado ? 'Continuar' : 'Ver') %></a><% } %>
+                                    <% if (relatorio && (relatorio.formato === 'escrito' || relatorio.arquivo_nome)) { %><a href="/aluno/relatorio/pdf" class="btn btn-secondary"><%- icone('baixar') %> PDF</a><% } %>
+                                </div>
+                                <% if (encerrado && !relatorio) { %><span class="ficha-status text-muted">Não foi enviado pelo sistema</span><% } %>
                             <% } else { %>
                                 <span class="ficha-status text-muted"><%- icone('cadeado', 16) %> Disponível ao cumprir as horas</span>
                             <% } %>

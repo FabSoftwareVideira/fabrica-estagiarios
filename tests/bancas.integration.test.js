@@ -17,6 +17,8 @@ before(async () => {
     db = new PGlite();
     await db.exec(fs.readFileSync(path.join(__dirname, '../db/init.sql'), 'utf8'));
     await db.exec(fs.readFileSync(path.join(__dirname, '../db/migrations/018_agendamento_bancas.sql'), 'utf8'));
+    // a tela da banca mostra o relatório de estágio, e o convite o anexa quando aprovado
+    for (const m of ['035_configuracoes_emails.sql', '037_relatorio_estagio.sql']) await db.exec(fs.readFileSync(path.join(__dirname, '../db/migrations', m), 'utf8'));
     pool.query = query;
     let fila = Promise.resolve();
     pool.connect = async () => {

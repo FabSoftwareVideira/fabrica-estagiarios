@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório de estágio · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+    <%
+        const situacao = relatorio ? SITUACOES_RELATORIO[relatorio.situacao] : null;
+        const quando = (d) => new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const tamanho = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+        const temPdf = relatorio && (relatorio.formato === 'escrito' || relatorio.arquivo_nome);
+        const atividades = dados.atividades && dados.atividades.length ? dados.atividades : [{}];
+        const ROTULOS_EVENTO = { enviado: 'Enviado ao orientador', aprovado: 'Aprovado pelo orientador', devolvido: 'Devolvido para ajustes' };
+    %>
+    <main id="conteudo" class="container relatorio-pagina">
+        <%- include('partials/flash') %>
+        <%- include('partials/breadcrumb', { itens: [{ texto: 'Início', href: '/aluno/dashboard' }, { texto: 'Fichas', href: '/aluno/dashboard?aba=fichas' }, { texto: 'Relatório de estágio' }] }) %>
+
+        <div class="page-head">
+            <div>
+                <h1>Relatório descritivo de estágio</h1>
+                <p>Depois de preenchido, o relatório vai para o seu orientador avaliar. Aprovado, ele é anexado ao agendamento da banca.</p>
+            </div>
+            <% if (situacao) { %><span class="status <%= situacao.classe %>"><%= situacao.rotulo %></span><% } %>
+        </div>
+
+        <% if (relatorio && relatorio.situacao === 'devolvido') { %>
+            <div class="aviso aviso-desligado" role="status"><%- icone('alerta') %><div>
+                <strong>O orientador devolveu o relatório para ajustes.</strong>
+                <p class="relatorio-parecer"><%= relatorio.parecer %></p>
+                Faça as correções e envie de novo.</div></div>
+        <% } else if (relatorio && relatorio.situacao === 'enviado') { %>
+            <div class="aviso aviso-info" role="status"><%- icone('relogio') %><div>
+                <strong>Aguardando a avaliação do orientador.</strong> Enviado em <%= quando(relatorio.enviado_em) %>. Você será avisado por e-mail quando ele avaliar.</div></div>
+        <% } else if (relatorio && relatorio.situacao === 'aprovado') { %>
+            <div class="aviso aviso-ok" role="status"><%- icone('check') %><div>
+                <strong>Relatório aprovado pelo orientador</strong> em <%= quando(relatorio.avaliado_em) %>. Ele será anexado ao agendamento da banca.
+                <% if (relatorio.parecer) { %><p class="relatorio-parecer"><%= relatorio.parecer %></p><% } %></div></div>
+        <% } %>
+
+        <% if (temPdf) { %>
+            <p><a class="btn btn-secondary btn-sm" href="/aluno/relatorio/pdf" target="_blank" rel="noopener"><%- icone('baixar') %> Ver o relatório em PDF</a>
+                <% if (relatorio.formato === 'pdf') { %><span class="text-muted"><%= relatorio.arquivo_nome %> · <%= tamanho(relatorio.arquivo_tamanho) %></span><% } %></p>
+        <% } %>
+
+        <% if (editavel) { %>
+            <% if (podeEscrever) { %>
+                <nav class="dashboard-tab-list" aria-label="Como enviar o relatório">
+                    <a class="dashboard-tab <%= modo === 'escrever' ? 'is-active' : '' %>" href="/aluno/relatorio?modo=escrever" <%- modo === 'escrever' ? 'aria-current="page"' : '' %>>Escrever no sistema</a>
+                    <a class="dashboard-tab <%= modo === 'pdf' ? 'is-active' : '' %>" href="/aluno/relatorio?modo=pdf" <%- modo === 'pdf' ? 'aria-current="page"' : '' %>>Enviar o PDF</a>
+                </nav>
+            <% } %>
+
+            <% if (modo === 'pdf') { %>
+                <section class="card">
+                    <h2>Enviar o relatório em PDF</h2>
+                    <p class="text-muted">Preencha o modelo do seu curso, salve em PDF (até <%= LIMITES.arquivoBytes / 1048576 %> MB) e envie aqui. Você pode trocar o arquivo até mandar ao orientador.</p>
+                    <form class="relatorio-upload" action="/aluno/relatorio/arquivo" data-relatorio-upload>
+                        <label for="relatorio-arquivo">Arquivo do relatório (PDF)</label>
+                        <input type="file" id="relatorio-arquivo" accept="application/pdf,.pdf" required>
+                        <div class="button-group">
+                            <button type="submit" class="btn-secondary"><%- icone('mais') %> <%= relatorio && relatorio.formato === 'pdf' && relatorio.arquivo_nome ? 'Trocar o arquivo' : 'Enviar o arquivo' %></button>
+                        </div>
+                        <p class="relatorio-upload-situacao" data-relatorio-upload-situacao role="status" aria-live="polite"></p>
+                        <noscript><p class="aviso aviso-alerta">Ative o JavaScript do navegador para enviar o arquivo.</p></noscript>
+                    </form>
+                    <% if (relatorio && relatorio.formato === 'pdf' && relatorio.arquivo_nome) { %>
+                        <form method="POST" action="/aluno/relatorio/enviar" class="form-actions">
+                            <button type="submit" class="btn-success" data-confirmar="Enviar o relatório ao orientador? Depois de enviado, ele só pode ser alterado se o orientador devolver."><%- icone('check') %> Enviar ao orientador</button>
+                        </form>
+                    <% } %>
+                </section>
+            <% } else { %>
+                <form method="POST" action="/aluno/relatorio" class="relatorio-form">
+                    <section class="card">
+                        <h2>1 e 2. Identificação e dados do estágio</h2>
+                        <p class="text-muted">Nome, orientador, supervisor, empresa, período e carga horária vêm do sistema e entram no PDF automaticamente.</p>
+                        <div class="form-field">
+                            <label for="area">Área/Setor do estágio</label>
+                            <input type="text" id="area" name="area" maxlength="<%= LIMITES.curto %>" value="<%= dados.area || '' %>" placeholder="Ex.: Tecnologia da Informação">
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <h2>3. Apresentação da empresa</h2>
+                        <div class="form-grid">
+                            <% SECOES_EMPRESA.forEach(([chave, titulo]) => { %>
+                                <div class="form-field">
+                                    <label for="empresa_<%= chave %>"><%= titulo %></label>
+                                    <textarea id="empresa_<%= chave %>" name="empresa_<%= chave %>" rows="2" maxlength="<%= LIMITES.curto %>"><%= (dados.empresa || {})[chave] || '' %></textarea>
+                                </div>
+                            <% }) %>
+                        </div>
+                    </section>
+
+                    <section class="card">
+                        <h2>4. Relatório descritivo das atividades</h2>
+                        <p class="text-muted">Uma atividade para cada trabalho realizado. Use “Adicionar atividade” para incluir quantas precisar (até <%= LIMITES.atividades %>).</p>
+                        <div class="relatorio-atividades" data-relatorio-atividades>
+                            <% atividades.forEach((a, i) => { %>
+                                <fieldset class="relatorio-atividade" data-relatorio-atividade>
+                                    <legend>Atividade <span data-numero><%= i + 1 %></span></legend>
+                                    <div class="form-grid">
+                                        <div class="form-field form-campo-largo"><label>Nome da atividade<input type="text" name="atividade_nome" maxlength="<%= LIMITES.curto %>" value="<%= a.nome || '' %>"></label></div>
+                                        <div class="form-field"><label>Setor<input type="text" name="atividade_setor" maxlength="<%= LIMITES.curto %>" value="<%= a.setor || '' %>"></label></div>
+                                        <div class="form-field"><label>Total de horas<input type="text" name="atividade_horas" inputmode="decimal" maxlength="7" value="<%= a.horas ? String(a.horas).replace('.', ',') : '' %>"></label></div>
+                                        <div class="form-field"><label>Início<input type="date" name="atividade_inicio" value="<%= a.inicio || '' %>"></label></div>
+                                        <div class="form-field"><label>Fim<input type="date" name="atividade_fim" value="<%= a.fim || '' %>"></label></div>
+                                        <div class="form-field form-campo-largo"><label>Objetivo<input type="text" name="atividade_objetivo" maxlength="<%= LIMITES.curto %>" value="<%= a.objetivo || '' %>"></label></div>
+                                        <div class="form-field form-campo-largo"><label>Descrição da atividade realizada e resultados<textarea name="atividade_descricao" rows="5" maxlength="<%= LIMITES.longo %>"><%= a.descricao || '' %></textarea></label></div>
+                                    </div>
+                                    <button type="button" class="btn-ghost btn-sm" data-relatorio-remover><%- icone('lixeira') %> Remover esta atividade</button>
+                                </fieldset>
+                            <% }) %>
+                        </div>
+                        <button type="button" class="btn-secondary btn-sm" data-relatorio-adicionar><%- icone('mais') %> Adicionar atividade</button>
+                    </section>
+
+                    <section class="card">
+                        <h2>5. Considerações finais</h2>
+                        <% SECOES_FINAIS.forEach(([chave, titulo]) => { %>
+                            <div class="form-field">
+                                <label for="final_<%= chave %>"><%= titulo %></label>
+                                <textarea id="final_<%= chave %>" name="final_<%= chave %>" rows="4" maxlength="<%= LIMITES.longo %>"><%= (dados.finais || {})[chave] || '' %></textarea>
+                            </div>
+                        <% }) %>
+                    </section>
+
+                    <div class="form-actions relatorio-acoes">
+                        <button type="submit" name="acao" value="rascunho" class="btn-secondary">Salvar rascunho</button>
+                        <button type="submit" name="acao" value="enviar" class="btn-success" data-confirmar="Enviar o relatório ao orientador? Depois de enviado, ele só pode ser alterado se o orientador devolver."><%- icone('check') %> Enviar ao orientador</button>
+                    </div>
+                </form>
+            <% } %>
+        <% } else if (!relatorio) { %>
+            <p class="empty-state">O estágio foi encerrado sem relatório enviado pelo sistema.</p>
+        <% } %>
+
+        <% if (relatorio && relatorio.historico && relatorio.historico.length) { %>
+            <section class="card">
+                <h2>Histórico</h2>
+                <ul class="relatorio-historico">
+                    <% relatorio.historico.slice().reverse().forEach((h) => { %>
+                        <li><strong><%= ROTULOS_EVENTO[h.evento] || h.evento %></strong> · <%= quando(h.em) %><% if (h.por) { %> · <%= h.por %><% } %>
+                            <% if (h.parecer) { %><p class="relatorio-parecer"><%= h.parecer %></p><% } %></li>
+                    <% }) %>
+                </ul>
+            </section>
+        <% } %>
+    </main>
+    <%- include('partials/footer') %>
+</body>
+</html>
