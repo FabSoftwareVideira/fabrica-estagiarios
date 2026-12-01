@@ -40,8 +40,17 @@
                 <section class="card"><h2>Aspectos avaliados</h2><p class="text-muted">Notas de 0 a 10. A média aritmética é calculada automaticamente, com uma casa decimal.</p>
                     <% criterios.forEach(([titulo, descricao], i) => { %>
                         <div class="faa-nota"><label for="nota_<%= i %>"><%= i + 1 %>. <%= titulo %><small class="text-muted"><%= descricao %></small></label>
-                            <input type="number" id="nota_<%= i %>" name="nota_<%= i %>" min="0" max="10" step="0.01" inputmode="decimal" placeholder="0,00" required value="<%= valores.notas[i] %>"></div>
+                            <input type="number" id="nota_<%= i %>" name="nota_<%= i %>" min="0" max="10" step="0.01" inputmode="decimal" placeholder="0,00" required value="<%= valores.notas[i] %>" data-fac-nota></div>
                     <% }) %>
+                    <%
+                        // média como no PDF (mediaFac): soma dos décimos, uma casa decimal
+                        const notasPreenchidas = (valores.notas || []).map((n) => String(n ?? '').trim().replace(',', '.')).filter((n) => n !== '' && Number.isFinite(Number(n)));
+                        const mediaInicial = notasPreenchidas.length === criterios.length
+                            ? (Math.round(notasPreenchidas.reduce((s, n) => s + Math.round(Number(n) * 10), 0) / criterios.length) / 10).toFixed(1).replace('.', ',')
+                            : '—';
+                    %>
+                    <p class="faa-media" aria-live="polite">Média: <strong id="fac-media"><%= mediaInicial %></strong>
+                        <small class="text-muted" id="fac-media-ajuda" <%= mediaInicial === '—' ? '' : 'hidden' %>>Preencha as <%= criterios.length %> notas para ver a média.</small></p>
                 </section>
                 <section class="card">
                     <label for="atividades">Principais atividades executadas na empresa</label><textarea id="atividades" name="atividades" maxlength="300" rows="2" class="textarea-compacta" placeholder="Descreva as principais atividades executadas pelo estagiário." required><%= valores.atividades %></textarea>

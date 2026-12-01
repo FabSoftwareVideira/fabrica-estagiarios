@@ -42,7 +42,7 @@
                     <p><strong>Local:</strong> <%= b.sala %><% if (b.link_reuniao) { %> · <a href="<%= b.link_reuniao %>" target="_blank" rel="noopener noreferrer">Acessar reunião</a><% } %></p>
                     <dl class="agenda-people"><div><dt>Orientador</dt><dd><%= b.orientador_nome %></dd></div><div><dt>Avaliador 1</dt><dd><%= b.avaliador_1_nome %></dd></div><div><dt>Avaliador 2</dt><dd><%= b.avaliador_2_nome %></dd></div><% if (b.convidar_supervisor && b.supervisor_nome) { %><div><dt>Supervisor (convidado)</dt><dd><%= b.supervisor_nome %></dd></div><% } %></dl>
                     <% if (b.observacoes) { %><p class="text-muted"><%= b.observacoes %></p><% } %>
-                    <div class="card-actions"><% if (podeAbrir) { %><a class="btn btn-secondary btn-sm" href="/professor/aluno/<%= b.aluno_id %>/banca">Detalhes / gerenciar</a><% } %><% if (Number(user.id) === Number(b.orientador_id)) { %><a class="btn btn-ghost btn-sm" href="/professor/aluno/<%= b.aluno_id %>/fare">Ata da banca</a><% } %></div>
+                    <div class="card-actions"><% if (podeAbrir) { %><a class="btn btn-secondary btn-sm" href="/professor/aluno/<%= b.aluno_id %>/banca"><%= Number(user.id) === Number(b.orientador_id) ? 'Gerenciar' : 'Detalhes' %></a><% } %><% if (Number(user.id) === Number(b.orientador_id)) { %><a class="btn btn-ghost btn-sm" href="/professor/aluno/<%= b.aluno_id %>/fare">Ata da banca</a><% } %></div>
                 </div>
             </article>
         <% }) %>

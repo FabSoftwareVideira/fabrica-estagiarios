@@ -1555,6 +1555,33 @@ html.alto-contraste .ind-numero strong, html.alto-contraste .ind-medias dd, html
   .ind-medias { grid-template-columns: repeat(3, 1fr); }
 }
 
+/* Etapas do estágio (tela do estudante, área do professor): trilha horizontal */
+.etapas-estagio { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--borda-suave); }
+.etapas-cabecalho { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+.etapas-cabecalho h3 { font-size: 16px; color: var(--azul-900); margin: 0; }
+.etapas-cabecalho span { font-size: 13px; }
+.etapas-lista { list-style: none; margin: 0; padding: 0 0 6px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 0; overflow-x: auto; }
+.etapa { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 6px; }
+/* linha que liga as etapas */
+.etapa::before { content: ""; position: absolute; top: 15px; left: calc(-50% + 18px); right: calc(50% + 18px); height: 3px; background: var(--borda); }
+.etapa:first-child::before { display: none; }
+.etapa-feita::before, .etapa-atual::before { background: var(--verde-600); }
+.etapa-marca { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--superficie); border: 2px solid var(--borda); color: var(--texto-suave); font-weight: 700; font-size: 14px; }
+.etapa-marca svg { width: 16px; height: 16px; }
+.etapa-feita .etapa-marca { background: var(--verde-600); border-color: var(--verde-600); color: #fff; }
+.etapa-atual .etapa-marca { border-color: var(--azul-700); color: var(--azul-700); box-shadow: 0 0 0 4px var(--azul-100); }
+.etapa-texto { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 8px; font-size: 13px; }
+.etapa-texto strong { font-size: 14px; color: var(--azul-900); }
+.etapa-pendente .etapa-texto strong { color: var(--texto-suave); }
+.etapa-texto small { margin: 0; color: var(--texto-suave); }
+.etapa-texto .responsavel-ficha { margin-left: 0; }
+.etapa-links { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+.etapa-links a { display: inline-flex; align-items: center; gap: 4px; justify-content: center; font-size: 12px; font-weight: 600; text-decoration: none; }
+.etapa-links a:hover { text-decoration: underline; }
+.etapa-links svg { width: 14px; height: 14px; }
+html.alto-contraste .etapa-texto strong, html.alto-contraste .etapas-cabecalho h3 { color: #ffd700; }
+
 .agenda-minhas { display: inline-flex; align-items: center; gap: 8px; margin: 0; min-height: 44px; cursor: pointer; white-space: nowrap; }
 .agenda-fields { margin-top: 20px; }
 .agenda-card { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 24px; }

@@ -106,6 +106,10 @@
                     <dd><%= aluno.supervisor_nome || '—' %><% if (desligado) { %> <small class="text-muted">(antes: <%= aluno.desligamento_supervisor_nome || 'não informado' %>)</small><% } %></dd>
                 </div>
             </dl>
+
+            <% if (!desligado && !(aluno.status === 'lista_espera' && !aluno.arquivado)) { %>
+                <%- include('partials/etapas_estagio', { aluno, user, encerrado, horasRealizadas, cargaHoraria, fac, faa, fapo, fare, banca: typeof banca !== 'undefined' ? banca : null, ehOrientador, ehSupervisor }) %>
+            <% } %>
         </section>
 
         <% if (encerrado && user.cargo !== 'supervisor') { %>
@@ -334,8 +338,9 @@
                 <div class="card">
                     <h2>Fichas</h2>
                     <ul class="docs-lista">
-                        <% if (aluno.status === 'concluido' && user.cargo !== 'supervisor') { %>
-                            <li><span class="doc-nome"><span class="doc-titulo">Agendamento da banca <%- include('partials/responsavel_ficha', { quem: 'Orientador', voce: ehOrientador }) %></span><small>Data, sala e participantes</small></span><a href="/professor/aluno/<%= aluno.usuario_id %>/banca" class="btn btn-secondary btn-sm"><%- icone('calendario') %> Consultar / agendar</a></li>
+                        <%# só o orientador do estudante agenda a banca; supervisor e gestão apenas consultam %>
+                        <% if (aluno.status === 'concluido' && user.cargo !== 'supervisor' && (ehOrientador || banca)) { %>
+                            <li><span class="doc-nome"><span class="doc-titulo">Agendamento da banca <%- include('partials/responsavel_ficha', { quem: 'Orientador', voce: ehOrientador }) %></span><small><%= banca && banca.situacao !== 'cancelada' ? `${banca.situacao === 'realizada' ? 'Realizada em' : 'Marcada para'} ${dataBr(banca.data)} às ${banca.hora_inicio}` : 'Data, sala e participantes' %></small></span><a href="/professor/aluno/<%= aluno.usuario_id %>/banca" class="btn btn-secondary btn-sm"><%- icone('calendario') %> <%= ehOrientador ? (banca && banca.situacao !== 'cancelada' ? 'Ver / remarcar' : 'Agendar') : 'Consultar' %></a></li>
                         <% } %>
                         <li>
                             <span class="doc-nome"><span class="doc-titulo">Ficha de acompanhamento <%- include('partials/responsavel_ficha', { quem: 'Gerada pelo sistema' }) %></span><small>Atividades registradas pelo estudante e validadas pelo supervisor</small></span>

@@ -27,7 +27,7 @@ function montarMensagens(dados, urlAplicacao) {
                 ['Preencher a FAPO (avaliação do orientador).', `${base}/professor/aluno/${dados.aluno_id}/fapo`],
                 ['Agendar a banca de avaliação.', `${base}/professor/aluno/${dados.aluno_id}/banca`],
             ],
-            link: `${base}/professor/aluno/${dados.aluno_id}`,
+            link: `${base}/professor/aluno/${dados.aluno_id}?aba=fichas`,
         },
         {
             papel: 'supervisor', nome: dados.supervisor_nome, email: dados.supervisor_email,
@@ -35,7 +35,9 @@ function montarMensagens(dados, urlAplicacao) {
             tarefas: [
                 ['Preencher a FAC (avaliação do supervisor). A nota entra na ata da banca.', `${base}/professor/aluno/${dados.aluno_id}/fac`],
             ],
-            link: `${base}/professor/aluno/${dados.aluno_id}`,
+            // direto para o formulário da FAC, para começar a preencher as notas
+            link: `${base}/professor/aluno/${dados.aluno_id}/fac`,
+            textoLink: 'Preencher a FAC',
         },
         {
             papel: 'estudante', nome: aluno, email: dados.aluno_email,
@@ -60,7 +62,7 @@ function montarMensagens(dados, urlAplicacao) {
                 <ul style="margin-top:4px;padding-left:20px;">
                     ${p.tarefas.map(([texto, url]) => `<li style="margin-bottom:6px;">${escaparHtml(texto)}${url ? ` <a href="${escaparHtml(url)}" style="color:#1351b4;">Abrir</a>` : ''}</li>`).join('')}
                 </ul>
-                <p><a href="${escaparHtml(p.link)}" style="color:#1351b4;">Abrir no Controle de Estágio</a></p>
+                <p><a href="${escaparHtml(p.link)}" style="display:inline-block;padding:10px 18px;background:#1351b4;color:#ffffff;border-radius:999px;text-decoration:none;font-weight:bold;">${escaparHtml(p.textoLink || 'Abrir no Controle de Estágio')}</a></p>
                 ${rodapeEmailHtml()}
             </div>`;
         const text = [

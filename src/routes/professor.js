@@ -344,6 +344,8 @@ router.get('/aluno/:id', async (req, res) => {
     const ehOrientador = Number(aluno.orientador_id) === Number(req.session.user.id);
     const encerrado = Boolean(aluno.encerrado_em);
     const podeGerarFapo = aluno.status === 'concluido' && ehOrientador && !encerrado;
+    // o supervisor externo não vê a banca (nem as fichas do orientador e do estudante)
+    const banca = req.session.user.cargo === 'supervisor' ? null : await bancasModel.buscarPorAluno(aluno.usuario_id);
     const podeValidarAtividades = !aluno.arquivado
         && !encerrado
         && Number(aluno.supervisor_id) === Number(req.session.user.id);
@@ -367,8 +369,10 @@ router.get('/aluno/:id', async (req, res) => {
         faa,
         fare,
         facRascunho,
-        bancaRealizada: ehOrientador || Number(aluno.supervisor_id) === Number(req.session.user.id)
-            ? (await bancasModel.buscarPorAluno(aluno.usuario_id))?.situacao === 'realizada' : false,
+        banca,
+        bancaRealizada: req.session.user.cargo === 'supervisor'
+            ? (await bancasModel.buscarPorAluno(aluno.usuario_id))?.situacao === 'realizada'
+            : banca?.situacao === 'realizada',
         desligamentos: (ehOrientador || veTodosOsEstagios(req.session.user))
             ? await desligamentosModel.listar(aluno.usuario_id) : [],
         cursos: CURSOS,

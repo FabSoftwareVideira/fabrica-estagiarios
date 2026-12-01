@@ -220,6 +220,23 @@ document.addEventListener('DOMContentLoaded', () => {
         notasFaa.forEach((input) => input.addEventListener('input', atualizarMedia));
         atualizarMedia();
     }
+
+    // média da FAC enquanto o supervisor preenche (mesmo arredondamento do PDF)
+    const notasFac = document.querySelectorAll('[data-fac-nota]');
+    const mediaFac = document.getElementById('fac-media');
+    if (notasFac.length > 0 && mediaFac) {
+        const ajuda = document.getElementById('fac-media-ajuda');
+        const atualizarMediaFac = () => {
+            const notas = Array.from(notasFac).map((input) => input.value.trim().replace(',', '.'));
+            const completas = notas.every((n) => n !== '' && Number.isFinite(Number(n)) && Number(n) >= 0 && Number(n) <= 10);
+            mediaFac.textContent = completas
+                ? (Math.round(notas.reduce((soma, n) => soma + Math.round(Number(n) * 10), 0) / notas.length) / 10).toFixed(1).replace('.', ',')
+                : '—';
+            if (ajuda) ajuda.hidden = completas;
+        };
+        notasFac.forEach((input) => input.addEventListener('input', atualizarMediaFac));
+        atualizarMediaFac();
+    }
 });
 
 // ─── Recursos novos: contraste, tabelas no celular, calendário e ata ─────────
