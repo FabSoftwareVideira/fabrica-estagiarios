@@ -104,6 +104,7 @@ test('prazo da banca e lembrete de atividades desligados não enviam', async () 
 test('convites de banca desligados: a banca é salva e o orientador é avisado de que ninguém recebeu e-mail', async () => {
     await salvar(admin, ['conclusao_horas', 'prazo_banca', 'lembrete_atividades']);
     await amb.sql("UPDATE alunos SET status = 'concluido' WHERE usuario_id = $1", [ana]);
+    await amb.sql("INSERT INTO relatorios (aluno_id, versao_estagio, formato, situacao, dados) VALUES ($1, 0, 'escrito', 'aprovado', '{}')", [ana]);
     const amanha = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     const resposta = await amb.pedir(`/professor/aluno/${ana}/banca`, { como: orientadora, corpo: {
         data: amanha, hora_inicio: '14:00', hora_fim: '15:00', sala: 'Sala 12', link_reuniao: '', observacoes: '',

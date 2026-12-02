@@ -18,12 +18,26 @@
         <% if (banca) { %><span class="status status-progress"><%= situacoes[banca.situacao] %></span><% } %>
     </div>
     <% if (erros.length) { %><div class="flash flash-error" role="alert"><ul><% erros.forEach((e) => { %><li><%= e %></li><% }) %></ul></div><% } %>
+    <%
+        const situacaoRelatorio = {
+            enviado: gerencia ? 'O estudante enviou o relatório e ele aguarda a sua avaliação.' : 'O relatório aguarda a avaliação do orientador.',
+            devolvido: 'O relatório foi devolvido ao estudante para ajustes.',
+            rascunho: 'O estudante ainda está preenchendo o relatório.',
+        }[relatorio && relatorio.situacao] || 'O estudante ainda não enviou o relatório.';
+    %>
     <% if (relatorio && relatorio.situacao === 'aprovado') { %>
         <p class="aviso aviso-ok"><%- icone('check') %> <span>Relatório de estágio aprovado pelo orientador: segue anexado ao convite da banca. <a href="/professor/aluno/<%= aluno.usuario_id %>/relatorio/pdf" target="_blank" rel="noopener">Abrir o relatório</a></span></p>
-    <% } else if (podeEditar) { %>
-        <p class="aviso aviso-info"><%- icone('alerta') %> <span>O relatório de estágio ainda não foi aprovado<%= relatorio && relatorio.situacao === 'enviado' ? ' (aguarda a sua avaliação)' : '' %>. Quando você aprovar, ele é enviado aos participantes da banca.</span></p>
+    <% } else if (aguardaRelatorio && aluno.status === 'concluido' && !aluno.encerrado_em) { %>
+        <div class="aviso aviso-alerta" role="status"><%- icone('alerta') %><div>
+            <strong>A banca só pode ser agendada com o relatório de estágio aprovado pelo orientador.</strong>
+            <%= situacaoRelatorio %>
+            <% if (relatorio && relatorio.situacao !== 'rascunho') { %><p class="banca-relatorio-link"><a class="btn btn-sm <%= gerencia && relatorio.situacao === 'enviado' ? '' : 'btn-secondary' %>" href="/professor/aluno/<%= aluno.usuario_id %>/relatorio"><%- icone('caneta') %> <%= gerencia && relatorio.situacao === 'enviado' ? 'Avaliar o relatório' : 'Ver o relatório' %></a></p><% } %>
+        </div></div>
+    <% } else if (podeEditar && relatorio && relatorio.situacao !== 'aprovado') { %>
+        <p class="aviso aviso-info"><%- icone('alerta') %> <span>O relatório de estágio ainda não foi aprovado. Quando for, ele é enviado aos participantes da banca.</span></p>
     <% } %>
-    <% if (!podeEditar) { %><p class="aviso aviso-info">Consulta do agendamento. Só o orientador do estagiário agenda ou remarca a banca, com as horas cumpridas e o estágio aberto.</p><% } %>
+    <% if (!podeEditar && !aguardaRelatorio) { %><p class="aviso aviso-info">Consulta do agendamento. Só o orientador do estagiário agenda ou remarca a banca, com as horas cumpridas e o estágio aberto.</p><% } %>
+    <% if (!(aguardaRelatorio && !banca)) { %>
     <form action="/professor/aluno/<%= aluno.usuario_id %>/banca" method="POST" class="card wizard" <%- emFluxo ? 'data-wizard data-wizard-inicio="' + (erros.length ? 1 : 0) + '"' : '' %>>
         <input type="hidden" name="versao" value="<%= valores.versao %>">
         <ol class="wizard-etapas" data-wizard-etapas hidden></ol>
@@ -85,6 +99,7 @@
             <% } %>
         </fieldset>
     </form>
+    <% } %>
     <% if (banca) { %>
         <p class="text-muted agenda-fields">Última alteração: <%= dataBr(banca.atualizado_em) %>, por <%= banca.atualizado_por_nome || 'usuário removido' %>.</p>
         <% if (gerencia && ['agendada','remarcada'].includes(banca.situacao)) { %>

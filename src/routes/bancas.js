@@ -65,8 +65,12 @@ async function renderizar(req, res, valores, erros = []) {
         require('../models/relatorios').buscar(req.aluno.usuario_id, req.aluno.versao_estagio)]);
     // só o orientador marca a banca; os demais consultam
     const gerencia = Number(req.aluno.orientador_id) === Number(req.session.user.id);
-    const podeEditar = gerencia && req.aluno.status === 'concluido' && !req.aluno.encerrado_em && !req.aluno.arquivado && banca?.situacao !== 'realizada';
-    res.render('professor_banca', { aluno: req.aluno, banca, professores, podeEditar, gerencia, relatorio,
+    // sem banca ativa, agendar exige o relatório de estágio aprovado pelo orientador
+    const bancaAtiva = banca && ['agendada', 'remarcada'].includes(banca.situacao);
+    const aguardaRelatorio = !bancaAtiva && banca?.situacao !== 'realizada' && relatorio?.situacao !== 'aprovado';
+    const podeEditar = gerencia && req.aluno.status === 'concluido' && !req.aluno.encerrado_em && !req.aluno.arquivado
+        && banca?.situacao !== 'realizada' && !aguardaRelatorio;
+    res.render('professor_banca', { aluno: req.aluno, banca, professores, podeEditar, gerencia, relatorio, aguardaRelatorio,
         situacoes: SITUACOES_BANCA, erros, hoje: agoraBrasilia().data,
         valores: valores || banca || { data: '', hora_inicio: '', hora_fim: '', sala: '', link_reuniao: '',
             observacoes: '', avaliador_1_id: '', avaliador_2_id: '', convidar_supervisor: false, versao: 0 } });

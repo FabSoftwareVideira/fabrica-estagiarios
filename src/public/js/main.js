@@ -226,13 +226,17 @@ document.addEventListener('DOMContentLoaded', () => {
     const mediaFac = document.getElementById('fac-media');
     if (notasFac.length > 0 && mediaFac) {
         const ajuda = document.getElementById('fac-media-ajuda');
+        const tipo = document.getElementById('fac-media-tipo');
+        // enquanto falta nota, a média é parcial (só das notas válidas já preenchidas)
         const atualizarMediaFac = () => {
-            const notas = Array.from(notasFac).map((input) => input.value.trim().replace(',', '.'));
-            const completas = notas.every((n) => n !== '' && Number.isFinite(Number(n)) && Number(n) >= 0 && Number(n) <= 10);
-            mediaFac.textContent = completas
-                ? (Math.round(notas.reduce((soma, n) => soma + Math.round(Number(n) * 10), 0) / notas.length) / 10).toFixed(1).replace('.', ',')
+            const validas = Array.from(notasFac).map((input) => input.value.trim().replace(',', '.'))
+                .filter((n) => n !== '' && Number.isFinite(Number(n)) && Number(n) >= 0 && Number(n) <= 10);
+            const completas = validas.length === notasFac.length;
+            mediaFac.textContent = validas.length
+                ? (Math.round(validas.reduce((soma, n) => soma + Math.round(Number(n) * 10), 0) / validas.length) / 10).toFixed(1).replace('.', ',')
                 : '—';
-            if (ajuda) ajuda.hidden = completas;
+            if (tipo) tipo.textContent = completas ? 'final' : 'parcial';
+            if (ajuda) ajuda.textContent = `${validas.length} de ${notasFac.length} notas preenchidas`;
         };
         notasFac.forEach((input) => input.addEventListener('input', atualizarMediaFac));
         atualizarMediaFac();

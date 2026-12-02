@@ -13,14 +13,29 @@
     <div class="page-head"><div><h1>Agenda de bancas</h1><p>Estudantes, avaliadores e salas em um só lugar. Horários de Brasília.</p></div>
         <a class="btn btn-secondary" href="/professor/bancas/exportar.csv?<%= queryCsv %>"><%- icone('baixar') %> Exportar planilha</a>
     </div>
+    <%
+        const prontos = disponiveis.filter((a) => a.relatorio_situacao === 'aprovado');
+        const semRelatorio = disponiveis.filter((a) => a.relatorio_situacao !== 'aprovado');
+        const textoRelatorio = { enviado: 'relatório aguarda a sua avaliação', devolvido: 'relatório devolvido para ajustes', rascunho: 'relatório em preenchimento' };
+    %>
     <% if (disponiveis.length) { %>
         <section class="card"><h2>Agendar uma banca</h2>
-            <form action="/professor/bancas/nova" method="GET" class="agenda-new">
-                <div class="form-field"><label for="aluno_id">Estudante com horas cumpridas</label><select id="aluno_id" name="aluno_id" required>
-                    <option value="">Selecione o estudante</option>
-                    <% disponiveis.forEach((a) => { %><option value="<%= a.usuario_id %>"><%= a.nome %> · <%= a.orientador_nome %></option><% }) %>
-                </select></div><button type="submit"><%- icone('mais') %> Agendar banca</button>
-            </form>
+            <% if (prontos.length) { %>
+                <form action="/professor/bancas/nova" method="GET" class="agenda-new">
+                    <div class="form-field"><label for="aluno_id">Estudante com o relatório aprovado</label><select id="aluno_id" name="aluno_id" required>
+                        <option value="">Selecione o estudante</option>
+                        <% prontos.forEach((a) => { %><option value="<%= a.usuario_id %>"><%= a.nome %> · <%= a.orientador_nome %></option><% }) %>
+                    </select></div><button type="submit"><%- icone('mais') %> Agendar banca</button>
+                </form>
+            <% } %>
+            <% if (semRelatorio.length) { %>
+                <div class="agenda-aguardando">
+                    <p class="text-muted">A banca só pode ser agendada depois que o relatório de estágio for aprovado. Aguardando o relatório:</p>
+                    <ul>
+                        <% semRelatorio.forEach((a) => { %><li><a href="/professor/aluno/<%= a.usuario_id %>/relatorio"><%= a.nome %></a> · <%= textoRelatorio[a.relatorio_situacao] || 'relatório não enviado' %></li><% }) %>
+                    </ul>
+                </div>
+            <% } %>
         </section>
     <% } %>
     <form class="card agenda-filters" method="GET" action="/professor/bancas">

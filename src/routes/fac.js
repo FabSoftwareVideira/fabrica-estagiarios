@@ -4,7 +4,7 @@ const alunos = require('../models/alunos');
 const atividades = require('../models/atividades');
 const facs = require('../models/facs');
 const fichasRascunhos = require('../models/fichasRascunhos');
-const { CRITERIOS_FAC, lerFac } = require('../utils/fac');
+const { CRITERIOS_FAC, LOCAL_ASSINATURA_FAC, lerFac } = require('../utils/fac');
 const { dataParaInput, dataLocalIso, periodoDasAtividades, nomeParaArquivo } = require('../utils/datas');
 const { gerarFacPdf } = require('../services/facPdf');
 const { veTodosOsEstagios } = require('../config/papeis');
@@ -40,7 +40,7 @@ async function renderizar(req, res, valores, erros = []) {
     const registros = await atividades.listarPorAluno(req.aluno.usuario_id);
     const base = fac ? { ...fac, curso: req.aluno.curso || fac.curso, data_assinatura: dataParaInput(fac.data_assinatura) } : {
         empresa: (req.aluno.empresa || '').slice(0, 60), curso: req.aluno.curso || '', periodo: periodoDasAtividades(registros),
-        notas: Array(10).fill(''), atividades: '', comentarios: '', local_assinatura: '', data_assinatura: dataLocalIso(),
+        notas: Array(10).fill(''), atividades: '', comentarios: '',
     };
     const dadosRascunho = rascunhoSalvo?.dados;
     const valoresIniciais = dadosRascunho
@@ -51,6 +51,8 @@ async function renderizar(req, res, valores, erros = []) {
         podeEditar: podeEditar(req.aluno, req.session.user),
         ataEmitida: ataEmitida(req.aluno),
         valores: valores || valoresIniciais,
+        // local e data da assinatura: Videira e o dia em que for salva (ou a data já gravada)
+        assinatura: { local: LOCAL_ASSINATURA_FAC, data: fac && !podeEditar(req.aluno, req.session.user) ? dataParaInput(fac.data_assinatura) : dataLocalIso() },
     });
 }
 
@@ -67,8 +69,6 @@ router.post('/aluno/:id/fac', carregar, async (req, res) => {
             notas: Array.from({ length: 10 }, (_, i) => campo(req.body[`nota_${i}`], 10)),
             atividades: campo(req.body.atividades, 300),
             comentarios: campo(req.body.comentarios, 300),
-            local_assinatura: campo(req.body.local_assinatura, 80),
-            data_assinatura: campo(req.body.data_assinatura, 10),
         };
         try {
             await fichasRascunhos.salvar(req.aluno.usuario_id, 'FAC', dados, contexto);

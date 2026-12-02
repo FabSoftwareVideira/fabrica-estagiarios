@@ -1158,7 +1158,7 @@ test('FAC: permissões, encerramento, arquivamento e dados inválidos bloqueiam 
     await db.exec(`UPDATE alunos SET status='concluido' WHERE usuario_id=1;`);
     for (const user of [102, 103]) assert.equal((await requisitar('/professor/aluno/1/fac', { user, method: 'POST', body: form() })).status, 403);
     assert.equal((await requisitar('/professor/aluno/1/fac/pdf', { user: 103 })).status, 403);
-    for (const alteracao of [{ nota_0: '' }, { nota_1: '11' }, { nota_2: '-1' }, { nota_3: 'NaN' }, { nota_4: '1.555' }, { data_assinatura: '2026-02-30' }, { atividades: '' }, { atividades: 'A'.repeat(301) }, { comentarios: 'C'.repeat(301) }, { empresa: 'E'.repeat(61) }, { periodo: 'P'.repeat(36) }]) {
+    for (const alteracao of [{ nota_0: '' }, { nota_1: '11' }, { nota_2: '-1' }, { nota_3: 'NaN' }, { nota_4: '1.555' }, { atividades: '' }, { atividades: 'A'.repeat(301) }, { comentarios: 'C'.repeat(301) }, { empresa: 'E'.repeat(61) }, { periodo: 'P'.repeat(36) }]) {
         assert.equal((await requisitar('/professor/aluno/1/fac', { method: 'POST', body: { ...form(), ...alteracao } })).status, 422);
     }
     assert.equal(await facs.buscarPorAluno(1), null);

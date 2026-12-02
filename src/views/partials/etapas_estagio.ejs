@@ -60,7 +60,9 @@
             {
                 titulo: 'Banca', quem: 'Orientador', voce: ehOrientador, feito: bancaRealizada,
                 detalhe: bancaRealizada ? (bancaAtiva ? `Realizada em ${dataBr(bancaAtiva.data)}` : 'Realizada')
-                    : (bancaAtiva ? `Marcada para ${dataBr(bancaAtiva.data)} às ${bancaAtiva.hora_inicio}` : (horasCumpridas ? 'Não agendada' : 'Depois das horas cumpridas')),
+                    : (bancaAtiva ? `Marcada para ${dataBr(bancaAtiva.data)} às ${bancaAtiva.hora_inicio}`
+                        : (!horasCumpridas ? 'Depois das horas cumpridas'
+                            : (relatorio && relatorio.situacao === 'aprovado' ? 'Não agendada' : 'Depois do relatório aprovado'))),
                 links: horasCumpridas && (ehOrientador || bancaAtiva)
                     ? [{ href: `${base}/banca`, rotulo: ehOrientador && !encerrado ? (bancaAtiva ? 'Ver / remarcar' : 'Agendar') : 'Consultar' }] : [],
             },

@@ -199,13 +199,19 @@ describe('FAC', () => {
         assert.equal(mediaFac([7, 8, 9, 10, 6, 7, 8, 9, 10, 6]), 8);
     });
 
-    test('aponta curso ausente, campos longos, notas inválidas e data', () => {
-        const { erros } = lerFac(corpo({ empresa: 'x'.repeat(61), nota_0: '10.5', nota_1: '7.333', nota_2: '', comentarios: 'y'.repeat(301), data_assinatura: '2026-02-30' }), '');
-        assert.equal(erros.length, 7);
+    test('aponta curso ausente, campos longos e notas inválidas', () => {
+        const { erros } = lerFac(corpo({ empresa: 'x'.repeat(61), nota_0: '10.5', nota_1: '7.333', nota_2: '', comentarios: 'y'.repeat(301) }), '');
+        assert.equal(erros.length, 6);
         assert.match(erros[0], /informar o curso/);
         assert.ok(erros.some((e) => /Empresa: preencha com até 60/.test(e)));
         assert.ok(erros.some((e) => /Comentários: use até 300/.test(e)));
-        assert.ok(erros.some((e) => /data de assinatura/.test(e)));
+    });
+
+    test('local e data da assinatura não vêm do formulário: Videira e a data de hoje', () => {
+        const { valores, erros } = lerFac(corpo({ local_assinatura: 'Outra cidade', data_assinatura: '2020-01-01' }), CURSO);
+        assert.deepEqual(erros, []);
+        assert.equal(valores.local_assinatura, 'Videira');
+        assert.equal(valores.data_assinatura, require('../../src/utils/datas').dataLocalIso());
     });
 });
 

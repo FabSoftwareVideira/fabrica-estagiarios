@@ -304,7 +304,7 @@ Em **Administração → Acompanhamento dos estágios** (ou no menu **Acompanham
 
 ## Agenda de bancas
 
-Quem tem o papel de orientador vê **Agenda de bancas** no menu. Só o orientador do estagiário marca, remarca ou cancela a banca; os demais professores, servidores e administradores apenas consultam. No passo dos avaliadores, o orientador pode marcar **Convidar o supervisor**: o supervisor do estagiário recebe o convite (como participante opcional no `banca.ics`), mas não é avaliador. A escolha fica em `bancas.convidar_supervisor` (migração `028_banca_convite_supervisor.sql`).
+Quem tem o papel de orientador vê **Agenda de bancas** no menu. Só o orientador do estagiário marca, remarca ou cancela a banca; os demais professores, servidores e administradores apenas consultam. A banca só pode ser agendada depois que o **relatório de estágio** do estudante for aprovado pelo orientador. Até lá, a agenda lista o estudante em "Aguardando o relatório" e a tela de agendamento leva à avaliação do relatório. Uma banca já marcada pode ser remarcada. No passo dos avaliadores, o orientador pode marcar **Convidar o supervisor**: o supervisor do estagiário recebe o convite (como participante opcional no `banca.ics`), mas não é avaliador. A escolha fica em `bancas.convidar_supervisor` (migração `028_banca_convite_supervisor.sql`).
 
 ## Avisos e convites da banca
 
@@ -315,6 +315,8 @@ Cada pessoa escolhe em **Meu perfil → E-mails da plataforma** o que quer receb
 No painel do professor, o cartão **Suas próximas bancas** lista as bancas em que ele é orientador ou avaliador, e a agenda tem o filtro **Somente as minhas**.
 
 ## Avaliação do supervisor (FAC)
+
+O supervisor não informa local e data da assinatura: a FAC sai com **Videira** e a data em que a avaliação é salva. Enquanto o supervisor preenche, a tela mostra a média (parcial até as dez notas estarem preenchidas), fixa no rodapé da seção de notas.
 
 Após o estudante cumprir as horas, o supervisor vinculado acessa **Fichas → Avaliações dos meus supervisionados** ou **Aluno → Fichas → FAC**. O formulário segue o modelo `docs/Ficha-de-Avaliacao-do-Estagiario-pela-Concedente.pdf`: dados do estágio (empresa/entidade com até 60 caracteres e período com até 35), curso, dez critérios de 0 a 10 com até duas casas decimais, atividades e comentários (até 300 caracteres cada), local e data. A média é calculada com uma casa decimal e usada automaticamente na ata; a nota manual continua disponível para fichas em papel quando não há FAC salva.
 

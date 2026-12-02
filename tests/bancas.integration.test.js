@@ -48,7 +48,9 @@ beforeEach(async () => {
         SELECT n, CASE WHEN n=106 THEN 'admin' ELSE 'comum' END FROM generate_series(101,106) n;
         INSERT INTO usuarios (id,nome,email,tipo,nome_confirmado) VALUES
         (201,'Ana Teste','ana@example.test','aluno',true),(202,'Bruno Teste','bruno@example.test','aluno',true);
-        INSERT INTO alunos (usuario_id,supervisor_id,orientador_id,status) VALUES (201,102,101,'concluido'),(202,102,104,'concluido');`);
+        INSERT INTO alunos (usuario_id,supervisor_id,orientador_id,status) VALUES (201,102,101,'concluido'),(202,102,104,'concluido');
+        -- a banca só é agendada com o relatório de estágio aprovado
+        INSERT INTO relatorios (aluno_id, versao_estagio, formato, situacao, dados) VALUES (201, 0, 'escrito', 'aprovado', '{}'), (202, 0, 'escrito', 'aprovado', '{}');`);
 });
 after(async () => { await new Promise((r) => server.close(r)); await db.close(); await pool.end(); });
 async function http(rota, { user = 101, body } = {}) {

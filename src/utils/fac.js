@@ -1,4 +1,4 @@
-const { dataIsoValida } = require('./datas');
+const { dataLocalIso } = require('./datas');
 const { ehCurso } = require('../config/cursos');
 
 const CRITERIOS_FAC = [
@@ -14,6 +14,10 @@ const CRITERIOS_FAC = [
     ['Ética', 'Conduta em relação aos padrões e costumes.'],
 ];
 
+// Local e data da assinatura não são pedidos ao supervisor: a FAC é assinada
+// em Videira (sede do campus) na data em que é salva.
+const LOCAL_ASSINATURA_FAC = 'Videira';
+
 function mediaFac(notas) {
     const somaDecimos = notas.reduce((total, n) => total + Math.round(Number(n) * 10), 0);
     return Math.round(somaDecimos / 10) / 10;
@@ -25,7 +29,7 @@ function lerFac(body, cursoAluno) {
     if (!valores.curso) erros.push('O estudante precisa informar o curso no perfil antes de preencher a FAC.');
     for (const [campo, rotulo, limite, obrigatorio] of [
         ['empresa', 'Empresa', 60, true], ['periodo', 'Período', 35, true], ['atividades', 'Atividades', 300, true],
-        ['comentarios', 'Comentários', 300, false], ['local_assinatura', 'Local', 80, true],
+        ['comentarios', 'Comentários', 300, false],
     ]) {
         valores[campo] = typeof body[campo] === 'string' ? body[campo].trim() : '';
         if ((obrigatorio && !valores[campo]) || valores[campo].length > limite) {
@@ -41,9 +45,9 @@ function lerFac(body, cursoAluno) {
         }
         return numero;
     });
-    valores.data_assinatura = typeof body.data_assinatura === 'string' ? body.data_assinatura : '';
-    if (!dataIsoValida(valores.data_assinatura)) erros.push('Informe uma data de assinatura válida.');
+    valores.local_assinatura = LOCAL_ASSINATURA_FAC;
+    valores.data_assinatura = dataLocalIso();
     return { valores, erros };
 }
 
-module.exports = { CRITERIOS_FAC, mediaFac, lerFac };
+module.exports = { CRITERIOS_FAC, LOCAL_ASSINATURA_FAC, mediaFac, lerFac };

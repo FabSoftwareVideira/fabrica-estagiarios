@@ -38,8 +38,11 @@ async function listarProximasDoProfessor(professorId, hoje = agoraBrasilia().dat
         ORDER BY b.data, b.hora_inicio, u.nome`, [professorId, hoje]);
     return rows.map(normalizar);
 }
+// Orientandos com as horas cumpridas e sem banca ativa. relatorio_situacao diz
+// se já dá para agendar (só com o relatório de estágio aprovado).
 async function listarAlunosDisponiveis(user) {
-    const { rows } = await pool.query(`SELECT a.usuario_id, u.nome, o.nome AS orientador_nome
+    const { rows } = await pool.query(`SELECT a.usuario_id, u.nome, o.nome AS orientador_nome,
+            (SELECT r.situacao FROM relatorios r WHERE r.aluno_id = a.usuario_id AND r.versao_estagio = a.versao_estagio) AS relatorio_situacao
         FROM alunos a JOIN usuarios u ON u.id=a.usuario_id
         JOIN usuarios o ON o.id=a.orientador_id
         LEFT JOIN bancas b ON b.aluno_id=a.usuario_id
@@ -48,6 +51,8 @@ async function listarAlunosDisponiveis(user) {
           AND (b.aluno_id IS NULL OR b.situacao='cancelada') ORDER BY u.nome`, [user.id]);
     return rows;
 }
+
+const MENSAGEM_SEM_RELATORIO = 'A banca só pode ser agendada depois que o relatório de estágio do estudante for aprovado pelo orientador.';
 
 async function alterar(alunoId, user, versao, operacao) {
     const client = await pool.connect();
@@ -78,6 +83,13 @@ async function salvar(alunoId, user, valores) {
     return alterar(alunoId, user, valores.versao, async (client, aluno, atual) => {
         if (aluno.status !== 'concluido' || aluno.arquivado || aluno.encerrado_em || atual?.situacao === 'realizada') {
             throw erro('O agendamento exige as horas cumpridas e um estágio aberto, não arquivado. Bancas realizadas não podem ser remarcadas.');
+        }
+        // agendar (ou reagendar uma banca cancelada) exige o relatório de estágio aprovado
+        // pelo orientador; uma banca já marcada pode ser remarcada
+        if (!atual || atual.situacao === 'cancelada') {
+            const { rows: relatorio } = await client.query(
+                "SELECT 1 FROM relatorios WHERE aluno_id = $1 AND versao_estagio = $2 AND situacao = 'aprovado'", [alunoId, aluno.versao_estagio]);
+            if (!relatorio.length) throw erro(MENSAGEM_SEM_RELATORIO);
         }
         const participantes = [Number(aluno.orientador_id), Number(valores.avaliador_1_id), Number(valores.avaliador_2_id)];
         if (new Set(participantes).size !== 3) throw erro('O orientador e os dois avaliadores devem ser pessoas diferentes.');
