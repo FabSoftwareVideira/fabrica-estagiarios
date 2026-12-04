@@ -71,8 +71,13 @@ router.post('/completar-cadastro', async (req, res) => {
         req.session.user.avatarEmoji = avatarEmoji;
 
         await alunosModel.criar({ usuarioId: req.session.user.id, matricula, curso });
-        setFlash(req, 'success', 'Cadastro concluído! Agora cadastre o seu estágio e envie para o setor de estágios aprovar.');
-        res.redirect('/aluno/dashboard');
+        // veio pelo "Iniciar meu estágio" da tela inicial: segue direto para o cadastro do estágio
+        const irParaEstagio = req.session.depoisDoLogin === '/aluno/estagio';
+        delete req.session.depoisDoLogin;
+        setFlash(req, 'success', irParaEstagio
+            ? 'Cadastro concluído! Agora preencha os dados do seu estágio e envie para o setor de estágios aprovar.'
+            : 'Cadastro concluído! Agora cadastre o seu estágio e envie para o setor de estágios aprovar.');
+        res.redirect(irParaEstagio ? '/aluno/estagio' : '/aluno/dashboard');
     } catch (err) {
         if (err.code === '23505') {
             setFlash(req, 'error', 'Essa matrícula já está cadastrada.');

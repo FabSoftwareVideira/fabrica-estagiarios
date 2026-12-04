@@ -112,6 +112,17 @@ router.post('/perfil', requireAuth, async (req, res) => {
     res.redirect('/perfil');
 });
 
+// "Iniciar meu estágio", na tela inicial: o estudante entra com o Google e vai
+// direto para o cadastro do estágio (passando antes pelo cadastro inicial, se for
+// o primeiro acesso). O e-mail fica confirmado pelo Google.
+const DESTINO_ESTAGIO = '/aluno/estagio';
+router.get('/estagio/iniciar', (req, res) => {
+    const usuario = req.session.user;
+    if (usuario) return res.redirect(usuario.tipo === 'aluno' ? DESTINO_ESTAGIO : '/login');
+    req.session.depoisDoLogin = DESTINO_ESTAGIO;
+    req.session.save(() => res.redirect('/auth/google'));
+});
+
 router.get('/auth/google', (req, res) => {
     if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_CALLBACK_URL) {
         setFlash(req, 'error', 'Login com Google ainda não foi configurado.');
@@ -227,6 +238,8 @@ router.get('/auth/google/callback', async (req, res) => {
             supervisorAprovado = professor ? professor.aprovado : true;
         }
 
+        // a sessão é trocada no login: guarda antes para onde o estudante queria ir
+        const depoisDoLogin = req.session.depoisDoLogin === DESTINO_ESTAGIO ? DESTINO_ESTAGIO : null;
         await iniciarSessao(req, {
             id: usuario.id,
             nome: usuario.nome,
@@ -244,7 +257,11 @@ router.get('/auth/google/callback', async (req, res) => {
             return res.redirect('/professor/inicio');
         }
         const emailConta = usuario.email.toLowerCase();
-        if (!emailConta.endsWith(DOMINIO_PROFESSOR) && !await alunos.buscarPorUsuarioId(usuario.id)) {
+        const cadastrado = await alunos.buscarPorUsuarioId(usuario.id);
+        if (depoisDoLogin && cadastrado) return res.redirect(depoisDoLogin);
+        // primeiro acesso: o cadastro inicial vem antes, e depois segue para o estágio
+        if (depoisDoLogin) req.session.depoisDoLogin = depoisDoLogin;
+        if (!emailConta.endsWith(DOMINIO_PROFESSOR) && !cadastrado) {
             return res.redirect('/acesso/perfil');
         }
         res.redirect('/aluno/dashboard');

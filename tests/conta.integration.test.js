@@ -230,3 +230,42 @@ test('login de desenvolvimento cria as contas de teste com os papéis certos', a
     process.env.APP_ENV = 'production';
     assert.equal((await amb.pedir('/auth/dev/aluno', { sessao: 'd6' })).status, 404);
 });
+
+// ── "Iniciar meu estágio" na tela inicial ─────────────────────────────────
+test('o card de acesso tem o botão para iniciar o estágio', async () => {
+    const inicio = await (await amb.pedir('/')).text();
+    assert.match(inicio, /href="\/estagio\/iniciar"[^>]*>[\s\S]*?Iniciar meu estágio/);
+    assert.match(inicio, /O setor de estágios confere e aprova o cadastro/);
+});
+
+test('iniciar o estágio passa pelo Google e volta direto ao cadastro do estágio', async () => {
+    const r = await amb.pedir('/estagio/iniciar', { sessao: 'g' });
+    assert.equal(r.local, '/auth/google');
+    assert.equal(amb.sessoes.get('g').depoisDoLogin, '/aluno/estagio');
+
+    // estudante já cadastrado: do Google direto para o cadastro do estágio
+    google.perfil = { sub: 'g-carla', email: 'carla@estudante.test', email_verified: true };
+    assert.equal((await entrarComGoogle()).local, '/aluno/estagio');
+    assert.equal(amb.sessoes.get('g').depoisDoLogin, undefined);
+    // quem já está logado vai direto; professor não tem esse cadastro
+    assert.equal((await amb.pedir('/estagio/iniciar', { sessao: 'g' })).local, '/aluno/estagio');
+    assert.equal((await amb.pedir('/estagio/iniciar', { como: orientadora })).local, '/login');
+});
+
+test('no primeiro acesso, o cadastro inicial vem antes e depois segue para o estágio', async () => {
+    await amb.pedir('/estagio/iniciar', { sessao: 'g' });
+    google.perfil = { sub: 'g-nova', email: 'nova@estudante.test', email_verified: true, name: 'Nova Pessoa' };
+    assert.equal((await entrarComGoogle()).local, '/acesso/perfil');
+    assert.equal((await amb.pedir('/acesso/perfil', { sessao: 'g', corpo: { tipo: 'aluno' } })).local, '/aluno/dashboard');
+    assert.equal((await amb.pedir('/aluno/dashboard', { sessao: 'g' })).local, '/aluno/completar-cadastro');
+
+    const r = await amb.pedir('/aluno/completar-cadastro', { sessao: 'g', corpo: { nome: 'Nova Pessoa', curso: CURSO, matricula: '2025000123' } });
+    assert.equal(r.local, '/aluno/estagio');
+    assert.match(amb.flash('g').message, /preencha os dados do seu estágio/);
+    assert.equal((await amb.pedir('/aluno/estagio', { sessao: 'g' })).status, 200);
+
+    // sem ter vindo pelo botão, o cadastro inicial leva à tela inicial, como sempre
+    await amb.pedir('/acesso/perfil', { como: fabio, corpo: { tipo: 'aluno' } });
+    const semBotao = await amb.pedir('/aluno/completar-cadastro', { como: fabio, corpo: { nome: 'Fábio Fontes', curso: CURSO, matricula: '2025000124' } });
+    assert.equal(semBotao.local, '/aluno/dashboard');
+});

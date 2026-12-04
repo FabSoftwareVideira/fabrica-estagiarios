@@ -46,3 +46,4 @@ html.alto-contraste .aviso-desligado { background: #111; color: #fff; border-col
 html.alto-contraste .opcao-pilula input:checked + span { background: #111; color: #fff; border-color: #ffd700; box-shadow: none; }
 html.alto-contraste .opcao-pilula input:checked + span::before,
 html.alto-contraste .opcao-pilula-detalhe input:checked + span strong::before { color: #ffd700; }
+html.alto-contraste .public-auth-estagio, html.alto-contraste .public-auth-estagio:hover { background: #111; color: #ffd700; border-color: #ffd700; filter: none; }
