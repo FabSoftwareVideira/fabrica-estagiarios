@@ -1455,7 +1455,7 @@ router.post('/usuarios', requireVisaoGeral, async (req, res) => {
     try {
         await usuariosModel.criarContaAdministrada({ nome, email, conta, matricula, curso, empresa, funcao, papeis });
         setFlash(req, 'success', conta === 'supervisor'
-            ? 'Usuário cadastrado. Aprove a solicitação para liberar o acesso do supervisor.'
+            ? 'Supervisor externo cadastrado. Ele já pode entrar com a conta Google deste e-mail.'
             : 'Usuário cadastrado com sucesso.');
         return res.redirect('/professor/usuarios');
     } catch (err) {

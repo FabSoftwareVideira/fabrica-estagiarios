@@ -7,7 +7,7 @@
     const CONTAS = [
         { chave: 'aluno', emoji: '🎓', cor: 'verde', nome: 'Estudante', detalhe: 'Registra atividades e preenche as fichas do estágio.' },
         { chave: 'interno', emoji: '🏫', cor: 'azul', nome: 'Professor ou servidor', detalhe: 'Conta interna do campus (@ifc.edu.br), com um ou mais papéis.' },
-        { chave: 'supervisor', emoji: '🏢', cor: 'ambar', nome: 'Supervisor externo', detalhe: 'Pessoa da empresa concedente; o acesso aguarda aprovação.' },
+        { chave: 'supervisor', emoji: '🏢', cor: 'ambar', nome: 'Supervisor externo', detalhe: 'Pessoa da empresa concedente, cadastrada só pelo setor de estágios.' },
     ];
     const contaAtual = CONTAS.find((c) => c.chave === conta);
     const titulo = editando ? 'Editar usuário' : 'Adicionar usuário';
@@ -137,7 +137,7 @@
                                 <input id="usuario-funcao" name="funcao" type="text" maxlength="150" required value="<%= professor ? (professor.funcao_externa || '') : '' %>">
                             </div>
                         </div>
-                        <% if (!editando) { %><p class="text-muted" style="margin-top: 10px;">Depois de cadastrar, aprove a solicitação na lista de usuários para liberar o acesso.</p><% } %>
+                        <% if (!editando) { %><p class="text-muted" style="margin-top: 10px;">O acesso fica liberado ao salvar: o supervisor entra com a conta Google deste e-mail.</p><% } %>
                     </section>
                 </div>
             </div>
@@ -173,7 +173,7 @@
                     <ul>
                         <li>O e-mail precisa ser único e é a conta usada para entrar.</li>
                         <li>O tipo de conta define quais seções do formulário aparecem.</li>
-                        <li>Contas de supervisor externo aguardam aprovação.</li>
+                        <li>Supervisores externos só são cadastrados aqui, pelo setor de estágios.</li>
                     </ul>
                 </div>
             </aside>

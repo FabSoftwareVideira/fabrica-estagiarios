@@ -548,48 +548,15 @@ test('só administrador e setor de estágios aprovam supervisor externo; supervi
     assert.equal(atribuicaoComoOrientador.status, 302);
     assert.equal((await consultar('SELECT orientador_id FROM alunos WHERE usuario_id=1')).rows[0].orientador_id, 102);
 });
-test('conta externa escolhe estudante ou solicita perfil de supervisor com empresa e função', async () => {
-    const escolha = await requisitar('/acesso/perfil', { user: 11 });
-    assert.equal(escolha.status, 200);
-    const tela = await escolha.text();
-    assert.match(tela, /Continuar como estudante/);
-    assert.match(tela, /Sou supervisor externo/);
-
-    const continuar = await requisitar('/acesso/perfil', {
-        user: 11, method: 'POST', body: { tipo: 'aluno' },
-    });
-    assert.equal(continuar.status, 302);
-    assert.equal(continuar.headers.get('location'), '/aluno/dashboard');
-
-    const incompleto = await requisitar('/acesso/perfil', {
-        user: 11, method: 'POST', body: { tipo: 'supervisor', empresa: '', funcao: '' },
-    });
-    assert.equal(incompleto.status, 302);
-    assert.equal((await consultar('SELECT tipo FROM usuarios WHERE id=11')).rows[0].tipo, 'aluno');
-
-    const pedido = await requisitar('/acesso/perfil', {
+test('conta externa não escolhe perfil nem solicita acesso de supervisor', async () => {
+    const antiga = await requisitar('/acesso/perfil', {
         user: 11, method: 'POST',
         body: { tipo: 'supervisor', empresa: 'Empresa Externa', funcao: 'Engenheira de Produção' },
     });
-    assert.equal(pedido.status, 302);
-    assert.equal(pedido.headers.get('location'), '/supervisor/pendente');
-    const perfil = await consultar(`SELECT u.tipo,p.cargo,p.aprovado,p.empresa_externa,p.funcao_externa
-        FROM usuarios u JOIN professores p ON p.usuario_id=u.id WHERE u.id=11`);
-    assert.deepEqual(perfil.rows[0], {
-        tipo: 'professor', cargo: 'supervisor', aprovado: false,
-        empresa_externa: 'Empresa Externa', funcao_externa: 'Engenheira de Produção',
-    });
-    const pendente = await requisitar('/supervisor/pendente', { user: 11, tipo: 'professor', cargo: 'supervisor' });
-    assert.match(await pendente.text(), /Empresa Externa/);
-    const painelProfessor = await requisitar('/professor/usuarios', { user: 104 });
-    const painelHtml = await painelProfessor.text();
-    assert.match(painelHtml, /Engenheira de Produção/);
-
-    const contaEstudante = await requisitar('/acesso/perfil', {
-        user: 1, method: 'POST', body: { tipo: 'supervisor', empresa: 'Outra', funcao: 'Supervisora' },
-    });
-    assert.equal(contaEstudante.status, 302);
-    assert.equal((await consultar('SELECT tipo FROM usuarios WHERE id=1')).rows[0].tipo, 'aluno');
+    assert.equal(antiga.status, 302);
+    assert.equal(antiga.headers.get('location'), '/login');
+    assert.equal((await consultar('SELECT tipo FROM usuarios WHERE id=11')).rows[0].tipo, 'aluno');
+    assert.equal((await consultar('SELECT 1 FROM professores WHERE usuario_id=11')).rows.length, 0);
 });
 test('aprovação e edição salvam a escala semanal e rejeitam jornadas acima de 6 horas', async () => {
     await db.exec("UPDATE alunos SET status='lista_espera' WHERE usuario_id=1");
@@ -937,11 +904,10 @@ test('painel único cadastra tipos de conta, aprova supervisor e ativa/desativa 
         if (tipo === 'professor') assert.equal(conta.rows[0].cargo, 'comum');
         if (tipo === 'supervisor') {
             assert.equal(conta.rows[0].cargo, 'supervisor');
-            assert.equal(conta.rows[0].aprovado, false);
+            // cadastrado pela gestão, o supervisor externo já nasce liberado
+            assert.equal(conta.rows[0].aprovado, true);
             assert.equal(conta.rows[0].empresa_externa, 'Empresa Nova');
             assert.equal(conta.rows[0].funcao_externa, 'Gestor de Estágio');
-            const aprovado = await requisitar(`/professor/usuarios/${conta.rows[0].id}/aprovar`, { user: 104, method: 'POST' });
-            assert.equal(aprovado.status, 302);
         }
     }
 

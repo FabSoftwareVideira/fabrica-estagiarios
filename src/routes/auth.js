@@ -256,15 +256,13 @@ router.get('/auth/google/callback', async (req, res) => {
             }
             return res.redirect('/professor/inicio');
         }
-        const emailConta = usuario.email.toLowerCase();
+        // conta fora do campus é sempre de estudante: supervisor externo só é
+        // cadastrado pelo setor de estágios, e aí já entra como professor/supervisor
         const cadastrado = await alunos.buscarPorUsuarioId(usuario.id);
         if (depoisDoLogin && cadastrado) return res.redirect(depoisDoLogin);
         // primeiro acesso: o cadastro inicial vem antes, e depois segue para o estágio
         if (depoisDoLogin) req.session.depoisDoLogin = depoisDoLogin;
-        if (!emailConta.endsWith(DOMINIO_PROFESSOR) && !cadastrado) {
-            return res.redirect('/acesso/perfil');
-        }
-        res.redirect('/aluno/dashboard');
+        res.redirect(cadastrado ? '/aluno/dashboard' : '/aluno/completar-cadastro');
     } catch (err) {
         console.error('[auth/google/callback] erro:', err.message);
         setFlash(req, 'error', 'Erro ao autenticar com o Google. Tente novamente.');

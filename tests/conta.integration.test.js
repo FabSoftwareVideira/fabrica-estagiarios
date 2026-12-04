@@ -61,9 +61,9 @@ test('callback sem o state guardado é recusado', async () => {
     assert.equal(usuarioDaSessao(), undefined);
 });
 
-test('primeiro acesso externo cria a conta e pergunta o perfil', async () => {
+test('primeiro acesso externo cria a conta de estudante, sem perguntar o perfil', async () => {
     const r = await entrarComGoogle();
-    assert.equal(r.local, '/acesso/perfil');
+    assert.equal(r.local, '/aluno/completar-cadastro');
     const [u] = await amb.sql("SELECT tipo, google_id, nome FROM usuarios WHERE email = 'nova@estudante.test'");
     assert.deepEqual(u, { tipo: 'aluno', google_id: 'g-1', nome: 'Nova Pessoa' });
     assert.equal(usuarioDaSessao().tipo, 'aluno');
@@ -132,26 +132,35 @@ test('supervisor externo ainda não aprovado vai para a tela de espera', async (
     assert.equal((await entrarComGoogle()).local, '/supervisor/pendente');
 });
 
-// ── Escolha de perfil no primeiro acesso ────────────────────────────────
-test('primeiro acesso: continuar como estudante ou pedir acesso de supervisor', async () => {
-    assert.equal((await amb.pedir('/acesso/perfil', { como: fabio })).status, 200);
-    assert.equal((await amb.pedir('/acesso/perfil', { como: fabio, corpo: { tipo: 'aluno' } })).local, '/aluno/dashboard');
-
-    await amb.pedir('/acesso/perfil', { como: fabio, corpo: { tipo: 'outro' } });
-    assert.match(amb.flash(fabio).message, /Escolha se deseja continuar/);
-    await amb.pedir('/acesso/perfil', { como: fabio, corpo: { tipo: 'supervisor', empresa: 'Agro Vale', funcao: '' } });
-    assert.match(amb.flash(fabio).message, /Informe a empresa e sua função/);
-
-    const r = await amb.pedir('/acesso/perfil', { como: fabio, corpo: { tipo: 'supervisor', empresa: ' Agro Vale ', funcao: 'Gerente' } });
-    assert.equal(r.local, '/supervisor/pendente');
-    const [p] = await amb.sql('SELECT u.tipo, p.cargo, p.aprovado, p.empresa_externa FROM usuarios u JOIN professores p ON p.usuario_id = u.id WHERE u.id = $1', [fabio]);
-    assert.deepEqual(p, { tipo: 'professor', cargo: 'supervisor', aprovado: false, empresa_externa: 'Agro Vale' });
+// ── Primeiro acesso: sempre como estudante ──────────────────────────────
+test('não há escolha de perfil: conta de fora do campus segue como estudante', async () => {
+    // a antiga tela de escolha só devolve para a tela inicial de cada um
+    assert.equal((await amb.pedir('/acesso/perfil', { como: fabio })).local, '/login');
+    const pedido = await amb.pedir('/acesso/perfil', { como: fabio, corpo: { tipo: 'supervisor', empresa: 'Agro Vale', funcao: 'Gerente' } });
+    assert.equal(pedido.local, '/login');
+    const [u] = await amb.sql('SELECT tipo FROM usuarios WHERE id = $1', [fabio]);
+    assert.equal(u.tipo, 'aluno');
+    assert.equal((await amb.sql('SELECT 1 FROM professores WHERE usuario_id = $1', [fabio])).length, 0);
+    assert.equal((await amb.pedir('/login', { como: fabio })).local, '/aluno/dashboard');
+    assert.equal((await amb.pedir('/acesso/perfil')).local, '/login');
 });
 
-test('a escolha de perfil não serve para quem já tem cadastro', async () => {
-    assert.equal((await amb.pedir('/acesso/perfil', { como: ana })).local, '/aluno/dashboard');
-    assert.equal((await amb.pedir('/acesso/perfil', { como: orientadora })).local, '/professor/dashboard');
-    assert.equal((await amb.pedir('/acesso/perfil')).local, '/login');
+test('o setor de estágios cadastra o supervisor externo já liberado', async () => {
+    const form = await (await amb.pedir('/professor/usuarios/novo', { como: PESSOAS.servidora })).text();
+    assert.match(form, /cadastrada só pelo setor de estágios/);
+    const r = await amb.pedir('/professor/usuarios', { como: PESSOAS.servidora, corpo: { tipo: 'supervisor', nome: 'Rita Campos', email: 'rita@agrovale.test', empresa: 'Agro Vale', funcao: 'Gerente' } });
+    assert.equal(r.local, '/professor/usuarios');
+    assert.match(amb.flash(PESSOAS.servidora).message, /Supervisor externo cadastrado/);
+    const [p] = await amb.sql("SELECT u.tipo, p.cargo, p.aprovado, p.empresa_externa FROM usuarios u JOIN professores p ON p.usuario_id = u.id WHERE u.email = 'rita@agrovale.test'");
+    assert.deepEqual(p, { tipo: 'professor', cargo: 'supervisor', aprovado: true, empresa_externa: 'Agro Vale' });
+
+    // no primeiro login com o Google, entra direto como supervisor
+    google.perfil = { sub: 'g-rita', email: 'rita@agrovale.test', email_verified: true };
+    assert.equal((await entrarComGoogle()).local, '/professor/inicio');
+
+    // orientador sem papel de servidor não cadastra contas
+    await amb.pedir('/professor/usuarios', { como: orientadora, corpo: { tipo: 'supervisor', nome: 'Outro', email: 'outro@empresa.test', empresa: 'X', funcao: 'Y' } });
+    assert.equal((await amb.sql("SELECT 1 FROM usuarios WHERE email = 'outro@empresa.test'")).length, 0);
 });
 
 // ── Meu perfil ───────────────────────────────────────────────────────────
@@ -255,8 +264,8 @@ test('iniciar o estágio passa pelo Google e volta direto ao cadastro do estági
 test('no primeiro acesso, o cadastro inicial vem antes e depois segue para o estágio', async () => {
     await amb.pedir('/estagio/iniciar', { sessao: 'g' });
     google.perfil = { sub: 'g-nova', email: 'nova@estudante.test', email_verified: true, name: 'Nova Pessoa' };
-    assert.equal((await entrarComGoogle()).local, '/acesso/perfil');
-    assert.equal((await amb.pedir('/acesso/perfil', { sessao: 'g', corpo: { tipo: 'aluno' } })).local, '/aluno/dashboard');
+    // vem pelo "Iniciar meu estágio": é estudante, sem escolher perfil
+    assert.equal((await entrarComGoogle()).local, '/aluno/completar-cadastro');
     assert.equal((await amb.pedir('/aluno/dashboard', { sessao: 'g' })).local, '/aluno/completar-cadastro');
 
     const r = await amb.pedir('/aluno/completar-cadastro', { sessao: 'g', corpo: { nome: 'Nova Pessoa', curso: CURSO, matricula: '2025000123' } });
@@ -265,7 +274,6 @@ test('no primeiro acesso, o cadastro inicial vem antes e depois segue para o est
     assert.equal((await amb.pedir('/aluno/estagio', { sessao: 'g' })).status, 200);
 
     // sem ter vindo pelo botão, o cadastro inicial leva à tela inicial, como sempre
-    await amb.pedir('/acesso/perfil', { como: fabio, corpo: { tipo: 'aluno' } });
     const semBotao = await amb.pedir('/aluno/completar-cadastro', { como: fabio, corpo: { nome: 'Fábio Fontes', curso: CURSO, matricula: '2025000124' } });
     assert.equal(semBotao.local, '/aluno/dashboard');
 });

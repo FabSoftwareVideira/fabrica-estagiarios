@@ -20,25 +20,6 @@ async function criar({ usuarioId, cargo = 'comum', aprovado = true }) {
     return rows[0];
 }
 
-async function solicitarAcessoSupervisor(usuarioId, empresa, funcao) {
-    const { rows } = await pool.query(
-        `WITH candidato AS (
-            UPDATE usuarios
-            SET tipo = 'professor'
-            WHERE id = $1 AND tipo = 'aluno'
-              AND RIGHT(LOWER(email), LENGTH('@ifc.edu.br')) <> '@ifc.edu.br'
-              AND NOT EXISTS (SELECT 1 FROM alunos WHERE usuario_id = $1)
-            RETURNING id
-        )
-        INSERT INTO professores
-            (usuario_id, cargo, aprovado, empresa_externa, funcao_externa, receber_relatorio_semanal)
-        SELECT id, 'supervisor', false, $2, $3, false FROM candidato
-        RETURNING usuario_id`,
-        [usuarioId, empresa, funcao]
-    );
-    return rows.length > 0;
-}
-
 async function aprovarSupervisor(usuarioId) {
     const { rowCount } = await pool.query(
         `UPDATE professores SET aprovado = true
@@ -105,7 +86,6 @@ module.exports = {
     definirCpf,
     buscarPorUsuarioId,
     criar,
-    solicitarAcessoSupervisor,
     aprovarSupervisor,
     definirCargo,
     contarVinculos,
