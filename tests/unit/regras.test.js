@@ -273,3 +273,110 @@ describe('configuração de e-mail', () => {
         assert.equal(escaparHtml(null), '');
     });
 });
+
+describe('limite semanal do horário de trabalho', () => {
+    const jornada = (dias, inicio, fim) => Object.fromEntries(dias.flatMap((d) => [[`horario_inicio_${d}`, inicio], [`horario_fim_${d}`, fim]]));
+
+    test('aceita até 30 horas na semana', () => {
+        const cincoDiasDeSeis = jornada([1, 2, 3, 4, 5], '07:00', '13:00');
+        assert.equal(Object.keys(validarHorarioTrabalho(['1', '2', '3', '4', '5'], cincoDiasDeSeis).horarioTrabalho).length, 5);
+    });
+
+    test('recusa a jornada que passa de 30 horas, informando o total', () => {
+        const seisDias = jornada([1, 2, 3, 4, 5, 6], '07:00', '12:30');
+        assert.equal(validarHorarioTrabalho(['1', '2', '3', '4', '5', '6'], seisDias).erro,
+            'A jornada planejada soma 33 horas na semana; o limite é de 30 horas semanais.');
+        const quase = jornada([1, 2, 3, 4, 5, 6], '07:00', '12:01');
+        assert.match(validarHorarioTrabalho(['1', '2', '3', '4', '5', '6'], quase).erro, /30,1 horas/);
+    });
+});
+
+describe('CPF e CNPJ', () => {
+    const { cpfValido, cnpjValido, lerDocumento, formatarDocumento } = require('../../src/utils/documento');
+
+    test('dígitos verificadores', () => {
+        assert.equal(cpfValido('529.982.247-25'), true);
+        assert.equal(cpfValido('529.982.247-24'), false);
+        assert.equal(cpfValido('111.111.111-11'), false);
+        assert.equal(cpfValido('5299822472'), false);
+        assert.equal(cnpjValido('11.222.333/0001-81'), true);
+        assert.equal(cnpjValido('11.222.333/0001-80'), false);
+        assert.equal(cnpjValido('00000000000000'), false);
+    });
+
+    test('CPF para pessoa física, CNPJ para pessoa jurídica, pela quantidade de números', () => {
+        assert.deepEqual(lerDocumento(' 529.982.247-25 '), { valido: true, digitos: '52998224725', tipo: 'cpf' });
+        assert.deepEqual(lerDocumento('11222333000181'), { valido: true, digitos: '11222333000181', tipo: 'cnpj' });
+        assert.deepEqual(lerDocumento('123'), { valido: false, digitos: '123', tipo: null });
+        assert.equal(lerDocumento(undefined).tipo, null);
+    });
+
+    test('formatação para exibir', () => {
+        assert.equal(formatarDocumento('52998224725'), '529.982.247-25');
+        assert.equal(formatarDocumento('11222333000181'), '11.222.333/0001-81');
+        assert.equal(formatarDocumento('123'), '123');
+    });
+});
+
+describe('dados complementares do estágio', () => {
+    const dadosEstagio = require('../../src/utils/dadosEstagio');
+    const concedentes = require('../../src/models/concedentes');
+    const professores = require('../../src/models/professores');
+    const ATIVA = { id: 1, nome: 'Agro Vale', documento: '11222333000181', ativo: true };
+    const INATIVA = { id: 2, nome: 'Antiga', documento: '52998224725', ativo: false };
+    const original = { buscar: concedentes.buscar, perfil: professores.buscarPorUsuarioId };
+    const campos = (extra = {}) => ({ ano_curso: '2', auxilio_estudantil: 'on', concedente_id: '1', tipo_estagio: 'nao_obrigatorio',
+        atividades_previstas: 'Preparar mudas no viveiro e registrar a irrigação diária.', remunerado: 'on', supervisor_cpf: '529.982.247-25', ...extra });
+
+    test.before(() => {
+        concedentes.buscar = async (id) => [ATIVA, INATIVA].find((c) => c.id === Number(id)) || null;
+        professores.buscarPorUsuarioId = async (id) => (Number(id) === 9 ? { cpf: '52998224725' } : { cpf: null });
+    });
+    test.after(() => { concedentes.buscar = original.buscar; professores.buscarPorUsuarioId = original.perfil; });
+
+    test('estágio novo: tudo certo vira os valores gravados', async () => {
+        const { erros, valores } = await dadosEstagio.validarDadosEstagio(campos(), { supervisorId: 5 });
+        assert.deepEqual(erros, []);
+        assert.deepEqual(valores, { anoCurso: '2', auxilioEstudantil: true, concedenteId: 1, empresa: 'Agro Vale',
+            atividadesPrevistas: 'Preparar mudas no viveiro e registrar a irrigação diária.', estagioObrigatorio: false, remunerado: true, supervisorCpf: '52998224725' });
+    });
+
+    test('estágio novo: aponta cada campo que falta e a etapa dele', async () => {
+        const { erros } = await dadosEstagio.validarDadosEstagio(
+            { ano_curso: '', concedente_id: '', atividades_previstas: 'Apoio geral', tipo_estagio: '', supervisor_cpf: '' }, { supervisorId: 5 });
+        assert.deepEqual(erros.map((e) => e.etapa), ['estagiario', 'concedente', 'concedente', 'concedente', 'concedente']);
+        assert.match(erros.map((e) => e.mensagem).join(' '), /ano do curso.*concedente.*atividades previstas.*obrigatório ou não.*CPF do supervisor/);
+    });
+
+    test('obrigatório não é remunerado; concedente inativa e CPF inválido são recusados', async () => {
+        const mensagens = async (extra, opcoes = { supervisorId: 5 }) => (await dadosEstagio.validarDadosEstagio(campos(extra), opcoes)).erros.map((e) => e.mensagem).join(' ');
+        assert.match(await mensagens({ tipo_estagio: 'obrigatorio' }), /obrigatório não é remunerado/);
+        assert.match(await mensagens({ concedente_id: '2' }), /concedente ativa/);
+        assert.match(await mensagens({ supervisor_cpf: '111.111.111-11' }), /CPF do supervisor não é válido/);
+        // CPF já no cadastro do supervisor dispensa digitar de novo
+        assert.equal(await mensagens({ supervisor_cpf: '' }, { supervisorId: 9 }), '');
+        // sem supervisor, não há CPF a pedir
+        assert.equal(await mensagens({ supervisor_cpf: '' }, { supervisorId: null }), '');
+    });
+
+    test('edição: em branco mantém o atual, e a concedente inativa que já era do estágio continua valendo', async () => {
+        const atual = { ano_curso: '3', concedente_id: 2, empresa: 'Antiga', atividades_previstas: 'Já descritas anteriormente pelo setor.', estagio_obrigatorio: true };
+        const { erros, valores } = await dadosEstagio.validarDadosEstagio(
+            { ano_curso: '', concedente_id: '2', atividades_previstas: '', tipo_estagio: '' }, { exigir: false, atual });
+        assert.deepEqual(erros, []);
+        assert.equal(valores.anoCurso, '3');
+        assert.equal(valores.empresa, 'Antiga');
+        assert.equal(valores.estagioObrigatorio, true);
+        assert.equal(valores.remunerado, false);
+
+        const legado = await dadosEstagio.validarDadosEstagio({ concedente_id: '' }, { exigir: false, atual: { empresa: 'Sem cadastro' } });
+        assert.deepEqual([legado.erros, legado.valores.empresa, legado.valores.concedenteId], [[], 'Sem cadastro', null]);
+    });
+
+    test('campos do formulário a partir do estágio gravado', () => {
+        assert.deepEqual(dadosEstagio.camposDoAluno({ ano_curso: 'integralizado', auxilio_estudantil: true, concedente_id: 4, estagio_obrigatorio: false, remunerado: true }),
+            { ano_curso: 'integralizado', auxilio_estudantil: 'on', concedente_id: '4', atividades_previstas: '', tipo_estagio: 'nao_obrigatorio', remunerado: 'on', supervisor_cpf: '' });
+        assert.equal(dadosEstagio.rotuloAno('integralizado'), 'Finalizado (integralizado)');
+        assert.equal(dadosEstagio.lerCampos({ ano_curso: '4', tipo_estagio: 'outro', concedente_id: 'x' }).ano_curso, '');
+    });
+});

@@ -23,7 +23,9 @@
             </div>
         </div>
 
-        <form action="/professor/cadastro-aluno/<%= aluno.usuario_id %>" method="POST" class="card wizard" data-wizard>
+        <% if (erros.length) { %><div class="flash flash-error" role="alert"><ul><% erros.forEach((e) => { %><li><%= e %></li><% }) %></ul></div><% } %>
+
+        <form action="/professor/cadastro-aluno/<%= aluno.usuario_id %>" method="POST" class="card wizard" data-wizard data-wizard-inicio="<%= etapaInicial %>">
             <input type="hidden" name="versao_estagio" value="<%= aluno.versao_estagio %>">
             <ol class="wizard-etapas" data-wizard-etapas hidden></ol>
             <p class="wizard-erro flash flash-error" data-wizard-erro role="alert" hidden></p>
@@ -44,6 +46,7 @@
                     <div><dt>Curso</dt><dd><%= aluno.curso || 'Não informado' %></dd></div>
                     <div><dt>Matrícula</dt><dd><%= aluno.matricula || 'Não informada' %></dd></div>
                 </dl>
+                <%- include('partials/estagio-estudante-campos', { campos: valores, anosCurso }) %>
             </section>
 
             <section class="form-secao" data-passo data-titulo="Orientador">
@@ -54,52 +57,22 @@
                     <select id="orientador" name="orientador_id" required data-resumo="Orientador">
                         <option value="">Selecione um professor</option>
                         <% professores.forEach((p) => { %>
-                            <option value="<%= p.id %>" <%= Number(p.id) === Number(user.id) ? 'selected' : '' %>><%= p.nome %></option>
+                            <option value="<%= p.id %>" <%= Number(p.id) === Number(valores.orientador_id || user.id) ? 'selected' : '' %>><%= p.nome %></option>
                         <% }) %>
                     </select>
                 </div>
             </section>
 
-            <section class="form-secao" data-passo data-titulo="Supervisor">
-                <h2>Quem será o supervisor?</h2>
-                <p class="text-muted">O supervisor valida as atividades na empresa. Se ainda não souber, deixe em branco e defina depois na tela do estudante.</p>
-                <div class="form-field wizard-campo">
-                    <label for="supervisor">Supervisor <span class="text-muted">(opcional)</span></label>
-                    <select id="supervisor" name="supervisor_id" data-resumo="Supervisor" data-resumo-vazio="Definir depois">
-                        <option value="">Definir depois</option>
-                        <% if (supervisores.length) { %>
-                            <optgroup label="Supervisores externos">
-                                <% supervisores.forEach((p) => { %>
-                                    <option value="<%= p.id %>"><%= p.nome %></option>
-                                <% }) %>
-                            </optgroup>
-                        <% } %>
-                        <optgroup label="Professores e servidores">
-                            <% (typeof supervisoresInternos !== 'undefined' ? supervisoresInternos : professores).forEach((p) => { %>
-                                <option value="<%= p.id %>"><%= p.nome %></option>
-                            <% }) %>
-                        </optgroup>
-                    </select>
-                    <small>Não pode ser a mesma pessoa que o orientador.</small>
-                </div>
-            </section>
-
-            <section class="form-secao" data-passo data-titulo="Estágio">
-                <h2>Onde e por quanto tempo?</h2>
-                <div class="form-grid">
-                    <div class="form-field">
-                        <label for="empresa">Empresa/Entidade concedente</label>
-                        <input type="text" id="empresa" name="empresa" required value="<%= aluno.empresa || '' %>" placeholder="Nome da empresa ou entidade" data-resumo="Empresa">
-                    </div>
-                    <div class="form-field">
-                        <label for="carga">Carga horária total <span class="text-muted">(horas)</span></label>
-                        <input type="number" id="carga" name="carga_horaria" min="1" placeholder="Ex.: 60" value="<%= aluno.carga_horaria || 60 %>" required data-resumo="Carga horária" data-resumo-sufixo=" horas">
-                    </div>
-                </div>
+            <section class="form-secao" data-passo data-titulo="Concedente">
+                <h2>Onde será o estágio?</h2>
+                <%- include('partials/estagio-concedente-campos', {
+                    campos: valores, concedentes, supervisores, supervisoresInternos, supervisorId: valores.supervisor_id,
+                    cargaHoraria: valores.carga_horaria, tiposEstagio, limiteAtividades, minimoAtividades, formatarDocumento,
+                }) %>
             </section>
 
             <section class="form-secao" data-passo data-titulo="Horários" data-passo-horarios data-horarios-opcionais>
-                <%- include('partials/horario-trabalho-campos', { diasTrabalho, horarioTrabalho: aluno.horario_trabalho || {}, opcional: true }) %>
+                <%- include('partials/horario-trabalho-campos', { diasTrabalho, horarioTrabalho: valores.horarioTrabalho || aluno.horario_trabalho || {}, opcional: true }) %>
             </section>
 
             <section class="form-secao" data-passo data-titulo="Revisão" data-passo-revisao hidden>

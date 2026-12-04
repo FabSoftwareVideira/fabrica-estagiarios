@@ -123,8 +123,10 @@ test('desligamento preserva histórico e aproveita só horas validadas após sol
     const cadastro = { empresa: 'Agro Vale', carga_horaria: '5', supervisor_id: String(outroProfessor), orientador_id: String(orientadora), versao_estagio: '1' };
     await amb.pedir(`/professor/cadastro-aluno/${ana}`, { como: outroProfessor, corpo: cadastro });
     assert.match(amb.flash(outroProfessor).message, /Apenas o orientador ou a gestão/);
-    await amb.pedir(`/professor/cadastro-aluno/${ana}`, { como: orientadora, corpo: cadastro });
-    assert.match(amb.flash(orientadora).message, /local é igual ao anterior/);
+    // erro na aprovação: a tela volta com os dados digitados e a mensagem
+    const mesmoLocal = await amb.pedir(`/professor/cadastro-aluno/${ana}`, { como: orientadora, corpo: cadastro });
+    assert.equal(mesmoLocal.status, 422);
+    assert.match(await mesmoLocal.text(), /local é igual ao anterior/);
     await amb.pedir(`/professor/cadastro-aluno/${ana}`, { como: orientadora, corpo: { ...cadastro, empresa: 'Outra Empresa' } });
     assert.equal(amb.flash(orientadora).type, 'success');
     await amb.pedir('/aluno/nova-atividade', { como: ana, corpo: {

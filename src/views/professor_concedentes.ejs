@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Concedentes · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+
+    <main id="conteudo" class="container">
+        <%- include('partials/flash') %>
+        <%- include('partials/breadcrumb', { itens: [raizNav(user), { texto: 'Concedentes' }] }) %>
+
+        <div class="page-head">
+            <div>
+                <h1>Concedentes</h1>
+                <p>Empresas e pessoas que oferecem estágio. As cadastradas aqui aparecem para escolha ao incluir, aprovar ou editar um estágio.</p>
+            </div>
+        </div>
+
+        <section class="card concedente-form" aria-labelledby="titulo-form">
+            <h2 id="titulo-form"><%= editando ? 'Editar ' + editando.nome : 'Nova concedente' %></h2>
+            <% if (erros.length) { %><div class="flash flash-error" role="alert"><ul><% erros.forEach((e) => { %><li><%= e %></li><% }) %></ul></div><% } %>
+            <form method="POST" action="/professor/concedentes<%= editando ? '/' + editando.id : '' %>">
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="nome">Nome da empresa ou da pessoa</label>
+                        <input type="text" id="nome" name="nome" maxlength="200" required value="<%= valores.nome || '' %>" placeholder="Razão social, nome fantasia ou nome completo">
+                    </div>
+                    <div class="form-field">
+                        <label for="documento">CPF ou CNPJ</label>
+                        <input type="text" id="documento" name="documento" maxlength="18" required inputmode="numeric" data-mascara="cpf-cnpj" autocomplete="off"
+                            pattern="[0-9.\-\/ ]{11,18}" title="CPF com 11 números ou CNPJ com 14 números"
+                            value="<%= valores.documento || '' %>" placeholder="000.000.000-00 ou 00.000.000/0000-00">
+                        <small>CPF para pessoa física; CNPJ para empresa ou entidade.</small>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-success"><%- icone('check') %> <%= editando ? 'Salvar alterações' : 'Cadastrar concedente' %></button>
+                    <% if (editando) { %><a href="/professor/concedentes" class="btn btn-secondary">Cancelar edição</a><% } %>
+                </div>
+            </form>
+        </section>
+
+        <section class="card" aria-labelledby="titulo-lista">
+            <div class="card-header">
+                <h2 id="titulo-lista">Cadastradas</h2>
+                <form method="GET" action="/professor/concedentes" class="filters-top concedente-busca" role="search">
+                    <input type="search" name="q" value="<%= busca %>" placeholder="Buscar por nome, CPF ou CNPJ" aria-label="Buscar concedentes">
+                    <button type="submit"><%- icone('lupa', 18) %> Buscar</button>
+                    <% if (busca) { %><a href="/professor/concedentes" class="btn btn-secondary">Limpar</a><% } %>
+                </form>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Concedente</th><th>CPF/CNPJ</th><th>Estágios ativos</th><th>Situação</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody>
+                        <% if (!concedentes.length) { %>
+                            <tr><td colspan="5" class="empty-state"><%= busca ? 'Nenhuma concedente encontrada com essa busca.' : 'Nenhuma concedente cadastrada ainda.' %></td></tr>
+                        <% } %>
+                        <% concedentes.forEach((c) => { %>
+                            <tr class="<%= c.ativo ? '' : 'linha-inativa' %>">
+                                <td><strong><%= c.nome %></strong></td>
+                                <td><%= formatarDocumento(c.documento) %> <small class="text-muted"><%= c.documento.length === 11 ? 'CPF' : 'CNPJ' %></small></td>
+                                <td><%= c.estagios_ativos %></td>
+                                <td><%- include('partials/status', { classe: c.ativo ? 'status-completed' : 'status-archived', label: c.ativo ? 'Ativa' : 'Inativa' }) %></td>
+                                <td>
+                                    <div class="table-actions">
+                                        <a href="/professor/concedentes?editar=<%= c.id %>" class="btn btn-secondary btn-sm"><%- icone('caneta') %> Editar</a>
+                                        <form method="POST" action="/professor/concedentes/<%= c.id %>/ativo">
+                                            <input type="hidden" name="ativo" value="<%= c.ativo ? 'false' : 'true' %>">
+                                            <button type="submit" class="btn-secondary btn-sm"
+                                                <% if (c.ativo) { %>data-confirmar="Desativar <%= c.nome %>? Ela deixa de aparecer para novos estágios; os estágios atuais continuam com ela."<% } %>><%= c.ativo ? 'Desativar' : 'Reativar' %></button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <%- include('partials/footer') %>
+</body>
+</html>

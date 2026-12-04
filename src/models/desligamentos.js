@@ -56,10 +56,10 @@ async function desligar(alunoId, userId, versao, gestor = false, motivo = null) 
                    (SELECT to_jsonb(f) FROM fares f WHERE f.aluno_id = $1) AS fare,
                    COALESCE((SELECT jsonb_agg(to_jsonb(r)) FROM fichas_rascunhos r WHERE r.aluno_id = $1), '[]'::jsonb) AS rascunhos`, [alunoId]);
         const { rows: criados } = await client.query(`
-            INSERT INTO desligamentos (aluno_id, supervisor_id, supervisor_nome, empresa, desligado_por, fichas_anteriores, horario_trabalho_anterior, motivo)
-            VALUES ($1, $2, $3, $4, $7, $5::jsonb, $6::jsonb, $8) RETURNING id`,
+            INSERT INTO desligamentos (aluno_id, supervisor_id, supervisor_nome, empresa, desligado_por, fichas_anteriores, horario_trabalho_anterior, motivo, concedente_id)
+            VALUES ($1, $2, $3, $4, $7, $5::jsonb, $6::jsonb, $8, $9) RETURNING id`,
         [alunoId, aluno.supervisor_id, aluno.supervisor_nome || '', aluno.empresa || '', JSON.stringify(fichas[0]), JSON.stringify(aluno.horario_trabalho), userId,
-            motivo ? String(motivo).trim().slice(0, 200) || null : null]);
+            motivo ? String(motivo).trim().slice(0, 200) || null : null, aluno.concedente_id || null]);
         const id = criados[0].id;
         await client.query(`UPDATE atividades SET desligamento_id = $2, contabilizar = false
                             WHERE aluno_id = $1 AND desligamento_id IS NULL`, [alunoId, id]);
@@ -69,7 +69,7 @@ async function desligar(alunoId, userId, versao, gestor = false, motivo = null) 
         await client.query(`UPDATE bancas SET situacao = 'cancelada', atualizado_por = $2,
             atualizado_em = NOW(), versao = versao + 1
             WHERE aluno_id = $1 AND situacao IN ('agendada', 'remarcada')`, [alunoId, userId]);
-        await client.query(`UPDATE alunos SET status = 'lista_espera', empresa = NULL,
+        await client.query(`UPDATE alunos SET status = 'lista_espera', empresa = NULL, concedente_id = NULL,
             supervisor_id = NULL, horario_trabalho = '{}'::jsonb,
             versao_estagio = versao_estagio + 1 WHERE usuario_id = $1`, [alunoId]);
         await client.query('COMMIT');
@@ -128,7 +128,7 @@ async function reverter(id, userId, gestor = false) {
         await client.query(`UPDATE desligamentos SET revertido_em = NOW(), revertido_por = $2 WHERE id = $1`, [id, userId]);
         // o estágio retomado é o mesmo: se ele já tinha sido avisado da conclusão
         // (na versão anterior ao desligamento), o aviso não se repete
-        await client.query(`UPDATE alunos SET empresa = NULLIF($2, ''), supervisor_id = $3,
+        await client.query(`UPDATE alunos SET empresa = NULLIF($2, ''), supervisor_id = $3, concedente_id = $5,
             horario_trabalho = COALESCE($4::jsonb, horario_trabalho), versao_estagio = versao_estagio + 1,
             aviso_conclusao_versao = CASE WHEN aviso_conclusao_versao = versao_estagio - 1
                 THEN versao_estagio + 1 ELSE aviso_conclusao_versao END,
@@ -136,7 +136,7 @@ async function reverter(id, userId, gestor = false) {
                 WHERE aluno_id = $1 AND status_validacao = 'validada' AND contabilizar), 0) >= carga_horaria
                 THEN 'concluido' ELSE 'em_andamento' END
             WHERE usuario_id = $1`, [alunoId, registro.empresa, registro.supervisor_id,
-            registro.horario_trabalho_anterior == null ? null : JSON.stringify(registro.horario_trabalho_anterior)]);
+            registro.horario_trabalho_anterior == null ? null : JSON.stringify(registro.horario_trabalho_anterior), registro.concedente_id || null]);
         // o relatório de estágio do estágio retomado volta a valer (desligar e
         // reverter avançaram a versão duas vezes)
         await client.query(`UPDATE relatorios r SET versao_estagio = a.versao_estagio

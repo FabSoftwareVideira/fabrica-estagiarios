@@ -17,6 +17,7 @@ const fichasRascunhos = require('../src/models/fichasRascunhos');
 const bancas = require('../src/models/bancas');
 const { pool } = require('../src/config/database');
 const desligamentos = require('../src/models/desligamentos');
+const concedentes = require('../src/models/concedentes');
 
 const INFORMATICA = 'Curso Técnico em Informática Integrado ao Ensino Médio';
 const AGRO = 'Curso Técnico de Agropecuária Integrado ao Ensino Médio';
@@ -57,6 +58,10 @@ before(async () => {
     // sem banco: o aviso de conclusão das horas não encontra nada a avisar
     trocar(pool, 'query', async () => ({ rows: [], rowCount: 0 }));
     trocar(desligamentos, 'listar', async () => []);
+    // concedente escolhida na edição do estágio
+    const NOVA = { id: 7, nome: 'Nova Empresa', documento: '11222333000181', ativo: true };
+    trocar(concedentes, 'buscar', async (id) => (Number(id) === NOVA.id ? NOVA : null));
+    trocar(concedentes, 'listarParaSelecao', async () => [NOVA]);
 
     const app = express();
     app.set('view engine', 'ejs');
@@ -97,7 +102,7 @@ const enviar = (usuarioId, caminho, campos) => fetch(`${url}/professor/aluno/1${
 });
 const pagina = async (usuarioId) => (await fetch(`${url}/professor/aluno/1`, { headers: { 'x-usuario': String(usuarioId) } })).text();
 const DADOS = { nome: 'Nome Corrigido', email: 'novo@exemplo.com', matricula: '2026001', curso: INFORMATICA };
-const ESTAGIO = { empresa: 'Nova Empresa', orientador_id: String(ORIENTADOR), supervisor_id: '', carga_horaria: '300' };
+const ESTAGIO = { concedente_id: '7', orientador_id: String(ORIENTADOR), supervisor_id: '', carga_horaria: '300' };
 
 for (const [papel, id] of [['administrador', ADMIN], ['servidor do setor de estágios', SERVIDOR]]) {
     test(`${papel} altera nome, e-mail, matrícula e curso do estudante`, async () => {

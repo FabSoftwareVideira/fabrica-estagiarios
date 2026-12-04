@@ -1,0 +1,91 @@
+<%# Concedente, supervisor (que faz parte da concedente), atividades previstas,
+    tipo do estágio, remuneração e carga horária: uma única etapa do formulário.
+    Parâmetros: campos, concedentes, supervisores, supervisoresInternos,
+    supervisorId, cargaHoraria, tiposEstagio, limiteAtividades, minimoAtividades,
+    formatarDocumento, exigir (opcional), empresaLegada (opcional: empresa de um
+    estágio antigo, sem concedente cadastrada) %>
+<%
+    const novo = typeof exigir === 'undefined' || exigir;
+    const legado = typeof empresaLegada !== 'undefined' && empresaLegada && !campos.concedente_id ? empresaLegada : '';
+    const gestorDoSetor = user.cargo === 'admin' || (user.papeis && user.papeis.servidor);
+    const opcaoSupervisor = (p) => `<option value="${p.id}" data-cpf="${p.cpf ? formatarDocumento(p.cpf) : ''}" ${String(supervisorId || '') === String(p.id) ? 'selected' : ''}>${p.nome.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</option>`;
+%>
+<div class="estagio-concedente-campos" data-estagio-concedente>
+    <h3 class="form-subtitulo">Concedente</h3>
+    <div class="form-grid">
+        <div class="form-field">
+            <label for="concedente_id">Empresa ou pessoa concedente</label>
+            <select id="concedente_id" name="concedente_id" <%= novo ? 'required' : '' %> data-resumo="Concedente" data-concedente-select>
+                <option value=""><%= legado ? 'Manter: ' + legado + ' (sem cadastro)' : 'Selecione a concedente' %></option>
+                <% concedentes.forEach((c) => { %>
+                    <option value="<%= c.id %>" data-documento="<%= formatarDocumento(c.documento) %>" <%= String(campos.concedente_id) === String(c.id) ? 'selected' : '' %>><%= c.nome %><%= c.ativo ? '' : ' (inativa)' %></option>
+                <% }) %>
+            </select>
+            <small data-concedente-documento aria-live="polite"></small>
+            <small>
+                <% if (gestorDoSetor) { %>
+                    Não está na lista? <a href="/professor/concedentes" target="_blank" rel="noopener">Cadastre a concedente</a> e atualize esta página.
+                <% } else { %>
+                    As concedentes são cadastradas pelo setor de estágios. Se ela não estiver na lista, peça o cadastro ao setor.
+                <% } %>
+            </small>
+        </div>
+        <div class="form-field">
+            <label for="carga">Carga horária total <span class="text-muted">(horas)</span></label>
+            <input type="number" id="carga" name="carga_horaria" min="1" max="9999" required value="<%= cargaHoraria || 60 %>" data-resumo="Carga horária" data-resumo-sufixo=" horas">
+        </div>
+    </div>
+
+    <h3 class="form-subtitulo">Supervisor na concedente</h3>
+    <div class="form-grid">
+        <div class="form-field">
+            <label for="supervisor">Supervisor <span class="text-muted">(opcional)</span></label>
+            <select id="supervisor" name="supervisor_id" data-resumo="Supervisor" data-resumo-vazio="Definir depois" data-supervisor-select
+                data-diferente-de="#orientador" data-diferente-msg="Supervisor e orientador não podem ser a mesma pessoa.">
+                <option value="">Definir depois</option>
+                <% if (supervisores.length) { %>
+                    <optgroup label="Supervisores externos">
+                        <% supervisores.forEach((p) => { %><%- opcaoSupervisor(p) %><% }) %>
+                    </optgroup>
+                <% } %>
+                <optgroup label="Professores e servidores">
+                    <% supervisoresInternos.forEach((p) => { %><%- opcaoSupervisor(p) %><% }) %>
+                </optgroup>
+            </select>
+            <small>Pessoa da concedente que acompanha o estagiário e valida as atividades.</small>
+        </div>
+        <div class="form-field" data-supervisor-cpf>
+            <label for="supervisor_cpf">CPF do supervisor</label>
+            <input type="text" id="supervisor_cpf" name="supervisor_cpf" maxlength="14" inputmode="numeric" data-mascara="cpf" autocomplete="off"
+                pattern="[0-9.\- ]{11,14}" title="CPF com 11 números" placeholder="000.000.000-00"
+                value="<%= campos.supervisor_cpf || '' %>" data-resumo="CPF do supervisor">
+            <small>Fica no cadastro do supervisor e já vem preenchido nos próximos estágios.</small>
+        </div>
+    </div>
+
+    <h3 class="form-subtitulo">O estágio</h3>
+    <div class="form-field">
+        <label for="atividades_previstas">Atividades previstas</label>
+        <textarea id="atividades_previstas" name="atividades_previstas" rows="4" maxlength="<%= limiteAtividades %>" <%= novo ? `minlength="${minimoAtividades}" required` : '' %>
+            data-resumo="Atividades previstas" data-limite-contador
+            placeholder="Ex.: preparar mudas no viveiro, registrar a irrigação diária, auxiliar no controle de pragas da horta."><%= campos.atividades_previstas || '' %></textarea>
+        <small>Descreva tarefas específicas, evitando termos genéricos. <span data-contador-saida></span></small>
+    </div>
+    <fieldset class="opcoes-fieldset">
+        <legend>Tipo de estágio</legend>
+        <div class="opcoes-pilulas">
+            <% tiposEstagio.forEach((t) => { %>
+                <label class="opcao-pilula opcao-pilula-detalhe">
+                    <input type="radio" name="tipo_estagio" value="<%= t.chave %>" <%= campos.tipo_estagio === t.chave ? 'checked' : '' %> <%= novo ? 'required' : '' %> data-resumo="Tipo de estágio">
+                    <span><strong><%= t.rotulo %></strong><small><%= t.detalhe %></small></span>
+                </label>
+            <% }) %>
+        </div>
+    </fieldset>
+    <label class="check-line estagio-remunerado" data-remunerado>
+        <input type="checkbox" name="remunerado" <%= campos.remunerado === 'on' ? 'checked' : '' %>
+            data-resumo="Remuneração" data-resumo-sim="Remunerado" data-resumo-vazio="Não remunerado">
+        <span>Estágio remunerado</span>
+    </label>
+    <p class="text-muted estagio-remunerado-aviso" data-remunerado-aviso hidden>Estágio obrigatório não é remunerado.</p>
+</div>

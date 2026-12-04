@@ -20,6 +20,8 @@ async function buscarPorUsuarioId(usuarioId) {
     const { rows } = await pool.query(
         `SELECT a.*, u.nome, u.email,
                 sup.nome AS supervisor_nome, ori.nome AS orientador_nome,
+                (SELECT cpf FROM professores WHERE usuario_id = a.supervisor_id) AS supervisor_cpf,
+                (SELECT documento FROM concedentes WHERE id = a.concedente_id) AS concedente_documento,
                 (SELECT nome FROM usuarios WHERE id = a.ata_sipac_por) AS ata_sipac_por_nome,
                 ${CAMPOS_DESLIGAMENTO},
                 COALESCE((SELECT SUM(horas) FROM atividades WHERE aluno_id = a.usuario_id AND status_validacao = 'validada' AND contabilizar), 0) AS horas_realizadas,
@@ -195,7 +197,9 @@ async function listarPendentesFac(supervisorId) {
     return rows;
 }
 
-async function atualizarEstagio(usuarioId, { status, empresa, supervisorId, orientadorId, cargaHoraria, horarioTrabalho, statusAnterior, versaoAnterior }) {
+// "dados" são os complementos do estágio (utils/dadosEstagio): ano do curso,
+// auxílio estudantil, concedente, atividades previstas, tipo e remuneração.
+async function atualizarEstagio(usuarioId, { status, empresa, supervisorId, orientadorId, cargaHoraria, horarioTrabalho, statusAnterior, versaoAnterior, dados = {} }) {
     // "concluido" nunca é definido manualmente: só quando as horas validadas
     // atingem a carga horária. Qualquer outro status é tratado como em andamento.
     const statusSolicitado = status === 'lista_espera' ? 'lista_espera' : 'em_andamento';
@@ -215,7 +219,13 @@ async function atualizarEstagio(usuarioId, { status, empresa, supervisorId, orie
              supervisor_id = $3,
              orientador_id = $4,
              carga_horaria = $5,
-             horario_trabalho = $7::jsonb
+             horario_trabalho = $7::jsonb,
+             ano_curso = $10,
+             auxilio_estudantil = $11,
+             concedente_id = $12,
+             atividades_previstas = $13,
+             estagio_obrigatorio = $14,
+             remunerado = $15
          WHERE usuario_id = $1
            AND ($8::text IS NULL OR status = $8)
            AND ($9::integer IS NULL OR versao_estagio = $9)
@@ -225,7 +235,9 @@ async function atualizarEstagio(usuarioId, { status, empresa, supervisorId, orie
                  AND LOWER(TRIM(d.empresa)) = LOWER(TRIM($6::text))
            )
          RETURNING *`,
-        [usuarioId, statusSolicitado, supervisorId || null, orientadorId || null, cargaHoraria, empresaNormalizada, JSON.stringify(horarioTrabalho), statusAnterior || null, versaoAnterior ?? null]
+        [usuarioId, statusSolicitado, supervisorId || null, orientadorId || null, cargaHoraria, empresaNormalizada, JSON.stringify(horarioTrabalho), statusAnterior || null, versaoAnterior ?? null,
+            dados.anoCurso ?? null, dados.auxilioEstudantil ?? null, dados.concedenteId ?? null,
+            dados.atividadesPrevistas ?? null, dados.estagioObrigatorio ?? null, dados.remunerado ?? null]
     );
     if (!rows.length) {
         throw Object.assign(new Error('O estágio foi alterado ou o novo local é igual ao anterior. Confira os dados e tente novamente.'), { status: 422 });

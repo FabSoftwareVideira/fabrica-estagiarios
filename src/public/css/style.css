@@ -292,6 +292,36 @@ html.alto-contraste .card h2, html.alto-contraste .card h3 { color: #ffd700; }
 .aviso-ok { background: var(--verde-100); color: var(--verde-700); border-color: #a7d6a1; }
 .aviso-desligado { background: #fff4ec; color: #7c2d12; border-color: #f5c5a3; }
 .aviso-acoes { margin-top: 10px; }
+
+/* Dados do estágio: ano do curso, tipo, remuneração e concedente */
+.opcoes-fieldset { margin-top: 18px; }
+.opcoes-fieldset legend { font-weight: 600; font-size: 15px; color: var(--azul-900); margin-bottom: 8px; }
+.opcoes-pilulas { display: flex; flex-wrap: wrap; gap: 10px; }
+.opcao-pilula { margin: 0; position: relative; cursor: pointer; }
+.opcao-pilula input { position: absolute; opacity: 0; pointer-events: none; }
+.opcao-pilula > span {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 16px; white-space: nowrap;
+  border: 2px solid var(--borda); border-radius: var(--raio-chip); background: var(--superficie); font-weight: 600;
+}
+.opcao-pilula small { display: block; font-weight: 400; font-size: 13px; color: var(--texto-suave); white-space: normal; }
+.opcao-pilula:hover > span { border-color: var(--azul-700); }
+.opcao-pilula input:checked + span { border-color: var(--azul-700); background: var(--azul-50); box-shadow: 0 0 0 2px var(--azul-200); }
+/* o ✓ fica na mesma linha do texto (nas opções com descrição, junto do título) */
+.opcao-pilula input:checked + span::before,
+.opcao-pilula-detalhe input:checked + span strong::before { content: "✓"; color: var(--azul-700); }
+.opcao-pilula input:focus-visible + span { box-shadow: var(--foco); }
+.opcao-pilula-detalhe > span { flex-direction: column; align-items: flex-start; gap: 2px; border-radius: var(--raio-cartao); min-width: 220px; white-space: normal; }
+.opcao-pilula-detalhe strong { display: inline-flex; align-items: center; gap: 6px; }
+.opcao-pilula-detalhe input:checked + span::before { content: none; }
+.form-subtitulo { font-size: 16px; color: var(--azul-900); margin: 22px 0 10px; padding-top: 14px; border-top: 1px solid var(--borda-suave); }
+.estagio-concedente-campos > .form-subtitulo:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.estagio-remunerado input:disabled + span { color: var(--texto-suave); }
+.estagio-remunerado-aviso { margin-top: -6px; font-size: 13px; }
+.atividades-previstas { margin-top: 12px; font-size: 14px; }
+
+/* Concedentes */
+.concedente-busca { flex: 1 1 320px; max-width: 520px; }
+.linha-inativa td { color: var(--texto-suave); }
 /* ação pouco usada e com efeito grande: recolhida no fim da página */
 .acao-rara > summary { cursor: pointer; font-weight: 600; color: var(--texto-suave); }
 .acao-rara[open] > summary { margin-bottom: 10px; color: var(--azul-900); }

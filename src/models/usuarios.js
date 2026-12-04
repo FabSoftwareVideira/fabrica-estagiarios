@@ -274,7 +274,7 @@ async function vincularGoogleId(usuarioId, googleId, avatarUrl) {
 
 async function listarProfessores() {
     const { rows } = await pool.query(
-        `SELECT u.id, u.nome, u.email FROM usuarios u
+        `SELECT u.id, u.nome, u.email, p.cpf FROM usuarios u
          JOIN professores p ON p.usuario_id = u.id
          WHERE u.tipo = 'professor' AND u.ativo = true
            AND p.cargo <> 'supervisor' AND p.papel_orientador AND p.aprovado = true
@@ -286,7 +286,7 @@ async function listarProfessores() {
 // Pessoas internas com o papel de supervisor (o supervisor externo vem de listarSupervisores).
 async function listarSupervisoresInternos() {
     const { rows } = await pool.query(
-        `SELECT u.id, u.nome, u.email FROM usuarios u
+        `SELECT u.id, u.nome, u.email, p.cpf FROM usuarios u
          JOIN professores p ON p.usuario_id = u.id
          WHERE u.tipo = 'professor' AND u.ativo = true
            AND p.cargo <> 'supervisor' AND p.papel_supervisor AND p.aprovado = true
@@ -297,7 +297,7 @@ async function listarSupervisoresInternos() {
 
 async function listarSupervisores() {
     const { rows } = await pool.query(
-        `SELECT u.id, u.nome, u.email FROM usuarios u
+        `SELECT u.id, u.nome, u.email, p.cpf FROM usuarios u
          JOIN professores p ON p.usuario_id = u.id
          WHERE u.tipo = 'professor' AND u.ativo = true
            AND p.cargo = 'supervisor' AND p.aprovado = true

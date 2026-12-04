@@ -378,8 +378,85 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('[data-calendario]').forEach(iniciarCalendario);
     document.querySelectorAll('[data-ata]').forEach(iniciarAta);
+    document.querySelectorAll('[data-mascara]').forEach(iniciarMascaraDocumento);
+    document.querySelectorAll('[data-estagio-concedente]').forEach(iniciarCamposEstagio);
     document.querySelectorAll('[data-wizard]').forEach(iniciarWizard);
 });
+
+// CPF e CNPJ formatados enquanto se digita. data-mascara="cpf" aceita só CPF;
+// "cpf-cnpj" vira CNPJ a partir do 12º número. O servidor aceita com ou sem pontuação.
+function formatarDocumento(valor, tipo) {
+    const d = String(valor).replace(/\D/g, '').slice(0, tipo === 'cpf' ? 11 : 14);
+    // [início, fim, separador antes do trecho]
+    const trechos = d.length <= 11
+        ? [[0, 3, ''], [3, 6, '.'], [6, 9, '.'], [9, 11, '-']]
+        : [[0, 2, ''], [2, 5, '.'], [5, 8, '.'], [8, 12, '/'], [12, 14, '-']];
+    return trechos.map(([inicio, fim, separador]) => (d.length > inicio ? separador + d.slice(inicio, fim) : '')).join('');
+}
+
+function iniciarMascaraDocumento(campo) {
+    const tipo = campo.dataset.mascara;
+    const aplicar = () => {
+        const posicaoNoFim = campo.selectionStart === campo.value.length;
+        campo.value = formatarDocumento(campo.value, tipo);
+        if (posicaoNoFim) campo.setSelectionRange(campo.value.length, campo.value.length);
+    };
+    campo.addEventListener('input', aplicar);
+    if (campo.value) aplicar();
+}
+
+// Etapa da concedente no formulário do estágio: documento da concedente escolhida,
+// CPF do supervisor (já preenchido quando está no cadastro dele), remuneração
+// travada no estágio obrigatório e contador das atividades previstas.
+function iniciarCamposEstagio(bloco) {
+    const form = bloco.closest('form') || document;
+    const concedente = bloco.querySelector('[data-concedente-select]');
+    const documento = bloco.querySelector('[data-concedente-documento]');
+    const atualizarDocumento = () => {
+        const opcao = concedente.options[concedente.selectedIndex];
+        documento.textContent = opcao && opcao.dataset.documento ? (opcao.dataset.documento.length > 14 ? 'CNPJ ' : 'CPF ') + opcao.dataset.documento : '';
+    };
+    concedente.addEventListener('change', atualizarDocumento);
+    atualizarDocumento();
+
+    const supervisor = bloco.querySelector('[data-supervisor-select]');
+    const caixaCpf = bloco.querySelector('[data-supervisor-cpf]');
+    const cpf = caixaCpf.querySelector('input');
+    const exigirCpf = concedente.required;
+    let cpfAutomatico = '';
+    const atualizarSupervisor = (trocou) => {
+        const opcao = supervisor.options[supervisor.selectedIndex];
+        const escolhido = Boolean(supervisor.value);
+        caixaCpf.hidden = !escolhido;
+        cpf.disabled = !escolhido;
+        cpf.required = escolhido && exigirCpf;
+        // traz o CPF do cadastro do supervisor, sem apagar o que a pessoa digitou
+        if (trocou && escolhido && (!cpf.value || cpf.value === cpfAutomatico)) {
+            cpfAutomatico = (opcao && opcao.dataset.cpf) || '';
+            cpf.value = cpfAutomatico;
+        }
+    };
+    supervisor.addEventListener('change', () => atualizarSupervisor(true));
+    atualizarSupervisor(!cpf.value);
+
+    const remunerado = bloco.querySelector('[data-remunerado] input');
+    const aviso = bloco.querySelector('[data-remunerado-aviso]');
+    const atualizarTipo = () => {
+        const tipo = form.querySelector('input[name="tipo_estagio"]:checked');
+        const obrigatorio = Boolean(tipo && tipo.value === 'obrigatorio');
+        if (obrigatorio) remunerado.checked = false;
+        remunerado.disabled = obrigatorio;
+        aviso.hidden = !obrigatorio;
+    };
+    bloco.querySelectorAll('input[name="tipo_estagio"]').forEach((r) => r.addEventListener('change', atualizarTipo));
+    atualizarTipo();
+
+    const atividades = bloco.querySelector('[data-limite-contador]');
+    const saida = bloco.querySelector('[data-contador-saida]');
+    const contar = () => { saida.textContent = `${atividades.value.length}/${atividades.maxLength} caracteres.`; };
+    atividades.addEventListener('input', contar);
+    contar();
+}
 
 function formatarNumero(valor, casas = 2) {
     if (valor === null || valor === undefined || Number.isNaN(valor)) return '—';
@@ -703,6 +780,7 @@ function iniciarWizard(form) {
     function validarHorarios(passo) {
         const dias = Array.from(passo.querySelectorAll('input[name="dias_trabalho"]:checked'));
         if (dias.length === 0) return passo.hasAttribute('data-horarios-opcionais') ? '' : 'Selecione ao menos um dia de trabalho.';
+        let semana = 0;
         for (const dia of dias) {
             const inicio = form.querySelector(`[name="horario_inicio_${dia.value}"]`).value;
             const fim = form.querySelector(`[name="horario_fim_${dia.value}"]`).value;
@@ -710,7 +788,9 @@ function iniciarWizard(form) {
             const duracao = minutos(fim) - minutos(inicio);
             if (duracao <= 0) return 'O horário de saída deve ser posterior ao de entrada.';
             if (duracao > 6 * 60) return 'A jornada planejada não pode ultrapassar 6 horas por dia.';
+            semana += duracao;
         }
+        if (semana > 30 * 60) return `A jornada planejada soma ${String(Math.round((semana / 60) * 10) / 10).replace('.', ',')} horas na semana; o limite é de 30 horas semanais.`;
         return '';
     }
 
@@ -755,8 +835,20 @@ function iniciarWizard(form) {
     function montarResumo() {
         if (!resumo) return;
         resumo.replaceChildren();
+        const gruposVistos = new Set();
         form.querySelectorAll('[data-resumo]').forEach((campo) => {
-            if (campo.disabled) return; // campos de uma opção não escolhida
+            // campos de uma opção não escolhida (blocos escondidos)
+            if (campo.disabled && (campo.closest('[hidden]') || campo.type !== 'checkbox')) return;
+            // grupo de opções: uma linha só, com a marcada
+            if (campo.type === 'radio') {
+                if (gruposVistos.has(campo.name)) return;
+                gruposVistos.add(campo.name);
+                const marcada = form.querySelector(`input[name="${campo.name}"]:checked`);
+                const rotulo = marcada && marcada.closest('label');
+                const texto = rotulo ? (rotulo.querySelector('strong') || rotulo.querySelector('span')).textContent.trim() : '';
+                resumo.append(linhaResumo(campo.dataset.resumo, texto || '—'));
+                return;
+            }
             let valor = campo.tagName === 'SELECT'
                 ? (campo.value ? campo.options[campo.selectedIndex].textContent.trim() : '')
                 : (campo.type === 'checkbox' ? (campo.checked ? (campo.dataset.resumoSim || 'Sim') : '') : campo.value.trim());

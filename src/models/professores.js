@@ -96,7 +96,13 @@ async function definirRecebimentoRelatorio(usuarioId, receber) {
     );
 }
 
+// CPF do supervisor (só dígitos), informado ao definir o estágio.
+async function definirCpf(usuarioId, cpf) {
+    await pool.query('UPDATE professores SET cpf = $2 WHERE usuario_id = $1', [usuarioId, cpf]);
+}
+
 module.exports = {
+    definirCpf,
     buscarPorUsuarioId,
     criar,
     solicitarAcessoSupervisor,

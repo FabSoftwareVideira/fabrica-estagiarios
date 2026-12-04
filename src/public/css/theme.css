@@ -42,3 +42,7 @@ html.alto-contraste .btn[aria-disabled="true"] { opacity: 1; border-style: dashe
 html.alto-contraste :focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 html.alto-contraste .aviso-desligado { background: #111; color: #fff; border-color: #ffd700; }
+
+html.alto-contraste .opcao-pilula input:checked + span { background: #111; color: #fff; border-color: #ffd700; box-shadow: none; }
+html.alto-contraste .opcao-pilula input:checked + span::before,
+html.alto-contraste .opcao-pilula-detalhe input:checked + span strong::before { color: #ffd700; }

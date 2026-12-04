@@ -11,6 +11,7 @@ const path = require('node:path');
 const express = require('express');
 const { PGlite } = require('@electric-sql/pglite');
 const { pool } = require('../../src/config/database');
+const { adaptarCorpo } = require('./concedenteDeTeste');
 
 const RAIZ = path.join(__dirname, '..', '..');
 const CURSO = 'Curso Técnico em Informática Integrado ao Ensino Médio';
@@ -152,7 +153,9 @@ async function criarAmbiente({ antesDasRotas } = {}) {
     const url = `http://127.0.0.1:${server.address().port}`;
 
     // como: id da pessoa (sessão "u<id>"); sessao: chave explícita da sessão
-    async function pedir(rota, { como, sessao, corpo, metodo } = {}) {
+    async function pedir(rota, { como, sessao, corpo: corpoOriginal, metodo } = {}) {
+        // a empresa informada pelo nome vira a concedente cadastrada (ver concedenteDeTeste)
+        const corpo = await adaptarCorpo(async (texto, params) => (await db.query(texto, params)).rows, rota, corpoOriginal);
         const headers = {};
         if (como) headers['x-usuario'] = String(como);
         if (sessao) headers['x-sessao'] = sessao;

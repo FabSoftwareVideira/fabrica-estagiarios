@@ -51,6 +51,7 @@
                         <% const emAcompanhamento = currentPath === '/professor/acompanhamento'; %>
                         <% const emIndicadores = currentPath.startsWith('/professor/indicadores'); %>
                         <% const emInclusao = currentPath.startsWith('/professor/estagios'); %>
+                        <% const emConcedentes = currentPath.startsWith('/professor/concedentes'); %>
                         <%# o servidor mantém acesso direto; para os demais admins, Acompanhamento fica na Administração %>
                         <% if (!externo && papeis.servidor && user.cargo !== 'admin') { %>
                             <a href="/professor/acompanhamento" class="nav-link <%= ativo(emAcompanhamento) %>"><%- icone('olho') %> Acompanhamento</a>
@@ -58,9 +59,10 @@
                         <%# o setor de estágios é quem costuma receber o estudante: inclui o estágio %>
                         <% if (!externo && papeis.servidor) { %>
                             <a href="/professor/estagios" class="nav-link <%= ativo(emInclusao) %>"><%- icone('mais') %> Inclusão de estágios</a>
+                            <a href="/professor/concedentes" class="nav-link <%= ativo(emConcedentes) %>"><%- icone('arquivo') %> Concedentes</a>
                         <% } %>
                         <% if (externo || papeis.orientador || papeis.supervisor) { %>
-                            <a href="/professor/dashboard" class="nav-link <%= ativo(!emFichas && !emBancas && !emAdmin && !emAcompanhamento && !emInclusao && !emEmails && !emIndicadores && currentPath.startsWith('/professor') && currentPath !== '/professor/fichas') %>"><%- icone('usuarios') %> <%= externo ? 'Supervisionados' : 'Estagiários' %></a>
+                            <a href="/professor/dashboard" class="nav-link <%= ativo(!emFichas && !emBancas && !emAdmin && !emAcompanhamento && !emInclusao && !emConcedentes && !emEmails && !emIndicadores && currentPath.startsWith('/professor') && currentPath !== '/professor/fichas') %>"><%- icone('usuarios') %> <%= externo ? 'Supervisionados' : 'Estagiários' %></a>
                             <% if (!externo && currentPath !== '/supervisor/pendente') { %>
                                 <a href="/professor/fichas" class="nav-link <%= ativo(emFichas) %>"><%- icone('arquivo') %> Fichas</a>
                             <% } %>

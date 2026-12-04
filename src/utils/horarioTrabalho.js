@@ -7,6 +7,10 @@ const DIAS_TRABALHO = [
     { id: 6, nome: 'Sábado' },
 ];
 
+// Limites da Lei do Estágio para o ensino médio: 6 horas por dia e 30 por semana.
+const LIMITE_DIA_MINUTOS = 6 * 60;
+const LIMITE_SEMANA_MINUTOS = 30 * 60;
+
 function validarHorarioTrabalho(diasSelecionados, corpo) {
     const dias = Array.isArray(diasSelecionados)
         ? diasSelecionados
@@ -19,6 +23,7 @@ function validarHorarioTrabalho(diasSelecionados, corpo) {
     }
 
     const horarioTrabalho = {};
+    let minutosSemana = 0;
     for (const dia of selecionados) {
         const inicio = corpo[`horario_inicio_${dia}`];
         const fim = corpo[`horario_fim_${dia}`];
@@ -35,14 +40,20 @@ function validarHorarioTrabalho(diasSelecionados, corpo) {
         if (duracaoMinutos <= 0) {
             return { erro: 'O horário de saída deve ser posterior ao de entrada.' };
         }
-        if (duracaoMinutos > 6 * 60) {
+        if (duracaoMinutos > LIMITE_DIA_MINUTOS) {
             return { erro: 'A jornada planejada não pode ultrapassar 6 horas por dia.' };
         }
 
+        minutosSemana += duracaoMinutos;
         horarioTrabalho[dia] = { inicio, fim };
+    }
+
+    if (minutosSemana > LIMITE_SEMANA_MINUTOS) {
+        const horas = String(Math.round((minutosSemana / 60) * 10) / 10).replace('.', ',');
+        return { erro: `A jornada planejada soma ${horas} horas na semana; o limite é de 30 horas semanais.` };
     }
 
     return { horarioTrabalho };
 }
 
-module.exports = { DIAS_TRABALHO, validarHorarioTrabalho };
+module.exports = { DIAS_TRABALHO, validarHorarioTrabalho, LIMITE_DIA_MINUTOS, LIMITE_SEMANA_MINUTOS };

@@ -14,6 +14,7 @@ const { mediaFac } = require('../src/utils/fac');
 const { PDFDocument } = require('pdf-lib');
 const { gerarFacPdf } = require('../src/services/facPdf');
 const { estagioStatus, etapaAtual } = require('../src/config/status');
+const { adaptarCorpo } = require('./helpers/concedenteDeTeste');
 
 let db, server, url;
 const banco = {
@@ -257,7 +258,9 @@ test('HTML do lembrete escapa dados do estudante', () => {
     assert.doesNotMatch(html, /<script>/); assert.match(html, /A &amp; B/);
 });
 
-async function requisitar(rota, { user = 101, cargo, tipo, body, method = 'GET' } = {}) {
+async function requisitar(rota, { user = 101, cargo, tipo, body: corpo, method = 'GET' } = {}) {
+    // a empresa informada pelo nome vira a concedente cadastrada (ver helpers/concedenteDeTeste)
+    const body = method === 'POST' ? await adaptarCorpo(async (sql, p) => (await db.query(sql, p)).rows, rota, corpo) : corpo;
     const parametros = new URLSearchParams();
     Object.entries(body || {}).forEach(([chave, valor]) => {
         (Array.isArray(valor) ? valor : [valor]).forEach((item) => parametros.append(chave, item));
@@ -1513,21 +1516,23 @@ test('inclusão de estágios pelo setor: rascunho, retomada e conclusão para es
     const parcial = { modo: 'existente', aluno_id: '2', orientador_id: '102', supervisor_id: '', empresa: 'Empresa do Setor', carga_horaria: '80', passo: '3' };
     assert.equal((await servidor('/professor/estagios/rascunho', { method: 'POST', body: parcial })).headers.get('location'), '/professor/estagios');
     const rascunho = (await consultar('SELECT id, dados, atualizado_por FROM estagios_rascunhos')).rows[0];
-    assert.equal(rascunho.dados.empresa, 'Empresa do Setor'); assert.equal(rascunho.atualizado_por, 103);
+    const concedenteDoSetor = (await consultar("SELECT id FROM concedentes WHERE nome = 'Empresa do Setor'")).rows[0].id;
+    const concedenteEscolhida = new RegExp(`<option value="${concedenteDoSetor}"[^>]*selected>Empresa do Setor`);
+    assert.equal(rascunho.dados.concedente_id, String(concedenteDoSetor)); assert.equal(rascunho.atualizado_por, 103);
     const lista = await (await servidor('/professor/estagios')).text();
     assert.match(lista, /Estudante 2/); assert.match(lista, /Parou em: Horários/);
     assert.equal((await consultar('SELECT status FROM alunos WHERE usuario_id=2')).rows[0].status, 'lista_espera');
 
     // outra pessoa do setor (o administrador) continua o rascunho com os dados preenchidos
     const retomada = await (await requisitar(`/professor/estagios/novo?rascunho=${rascunho.id}`, { user: 104 })).text();
-    assert.match(retomada, /value="Empresa do Setor"/); assert.match(retomada, /data-wizard-inicio="3"/);
+    assert.match(retomada, concedenteEscolhida); assert.match(retomada, /data-wizard-inicio="3"/);
 
     // concluir com horário inválido volta para a tela com os dados e não altera nada
     const horarioRuim = { ...parcial, rascunho_id: String(rascunho.id), dias_trabalho: ['1'], horario_inicio_1: '08:00', horario_fim_1: '15:00' };
     const erro = await servidor('/professor/estagios', { method: 'POST', body: horarioRuim });
     assert.equal(erro.status, 422);
     const erroHtml = await erro.text();
-    assert.match(erroHtml, /6 horas/); assert.match(erroHtml, /value="Empresa do Setor"/);
+    assert.match(erroHtml, /6 horas/); assert.match(erroHtml, concedenteEscolhida);
     assert.equal((await consultar('SELECT status FROM alunos WHERE usuario_id=2')).rows[0].status, 'lista_espera');
 
     // concluir: estágio em andamento e rascunho apagado

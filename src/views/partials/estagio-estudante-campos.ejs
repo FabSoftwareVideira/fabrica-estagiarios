@@ -1,0 +1,22 @@
+<%# Ano do curso e auxílio estudantil. Parâmetros: campos (valores do formulário),
+    anosCurso, exigir (opcional: estágio novo, ano obrigatório) %>
+<% const anoObrigatorio = typeof exigir === 'undefined' || exigir; %>
+<div class="estagio-estudante-campos">
+    <fieldset class="opcoes-fieldset">
+        <legend>Ano do curso<% if (!anoObrigatorio) { %> <span class="text-muted">(opcional)</span><% } %></legend>
+        <div class="opcoes-pilulas">
+            <% anosCurso.forEach((ano) => { %>
+                <label class="opcao-pilula">
+                    <input type="radio" name="ano_curso" value="<%= ano.chave %>" <%= campos.ano_curso === ano.chave ? 'checked' : '' %>
+                        <%= anoObrigatorio ? 'required' : '' %> data-resumo="Ano do curso">
+                    <span><%= ano.rotulo %></span>
+                </label>
+            <% }) %>
+        </div>
+    </fieldset>
+    <label class="check-line estagio-auxilio">
+        <input type="checkbox" name="auxilio_estudantil" <%= campos.auxilio_estudantil === 'on' ? 'checked' : '' %>
+            data-resumo="Auxílio estudantil" data-resumo-sim="Recebe auxílio estudantil / bolsa permanência" data-resumo-vazio="Não recebe">
+        <span>Recebe auxílio estudantil / bolsa permanência</span>
+    </label>
+</div>

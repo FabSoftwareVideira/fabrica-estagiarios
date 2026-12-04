@@ -13,8 +13,14 @@ const { validarResponsaveis } = require('../utils/responsaveis');
 const { lerMatricula, MENSAGEM_MATRICULA } = require('../utils/matricula');
 const { veTodosOsEstagios } = require('../config/papeis');
 const { avisarConclusaoDasHoras, textoDoAviso } = require('../services/avisoConclusao');
+const concedentesModel = require('../models/concedentes');
+const professoresModel = require('../models/professores');
+const dadosEstagio = require('../utils/dadosEstagio');
+const { formatarDocumento } = require('../utils/documento');
 
-const ETAPAS = ['Estagiário', 'Responsáveis', 'Estágio', 'Horários', 'Revisão'];
+const ETAPAS = ['Estagiário', 'Orientador', 'Concedente', 'Horários', 'Revisão'];
+// etapa de cada grupo de erros de utils/dadosEstagio
+const ETAPA_DOS_DADOS = { estagiario: 0, concedente: 2 };
 
 router.use('/estagios', (req, res, next) => {
     if (veTodosOsEstagios(req.session.user)) return next();
@@ -46,7 +52,7 @@ function lerDados(body) {
         curso: ehCurso(body.curso) ? body.curso : '',
         orientador_id: idValido(body.orientador_id),
         supervisor_id: idValido(body.supervisor_id),
-        empresa: texto(body.empresa, 200),
+        ...dadosEstagio.lerCampos(body),
         carga_horaria: /^\d{1,4}$/.test(String(body.carga_horaria || '')) ? String(body.carga_horaria) : '',
         horarios,
         passo: Number.isInteger(passo) && passo >= 0 && passo < ETAPAS.length ? passo : 0,
@@ -66,11 +72,12 @@ function corpoDosHorarios(dados) {
 }
 
 async function renderizarFormulario(res, { dados = {}, rascunhoId = '', erros = [], status = 200 } = {}) {
-    const [emEspera, professores, supervisores, supervisoresInternos] = await Promise.all([
+    const [emEspera, professores, supervisores, supervisoresInternos, concedentes] = await Promise.all([
         rascunhosModel.listarEstudantesEmEspera(),
         usuariosModel.listarProfessores(),
         usuariosModel.listarSupervisores(),
         usuariosModel.listarSupervisoresInternos(),
+        concedentesModel.listarParaSelecao(),
     ]);
     const valores = { modo: emEspera.length ? 'existente' : 'novo', horarios: {}, passo: 0, ...dados };
     // horários no formato do formulário compartilhado
@@ -79,7 +86,9 @@ async function renderizarFormulario(res, { dados = {}, rascunhoId = '', erros = 
         if (h.marcado && h.inicio && h.fim) horarioTrabalho[dia] = { inicio: h.inicio, fim: h.fim };
     }
     res.status(status).render('professor_estagio_form', {
-        valores, rascunhoId, erros, emEspera, professores, supervisores, supervisoresInternos,
+        valores, rascunhoId, erros, emEspera, professores, supervisores, supervisoresInternos, concedentes,
+        anosCurso: dadosEstagio.ANOS_CURSO, tiposEstagio: dadosEstagio.TIPOS_ESTAGIO,
+        limiteAtividades: dadosEstagio.LIMITE_ATIVIDADES, minimoAtividades: dadosEstagio.MINIMO_ATIVIDADES, formatarDocumento,
         cursos: CURSOS, diasTrabalho: DIAS_TRABALHO, horarioTrabalho, etapas: ETAPAS,
         // depois de um erro, volta para a primeira etapa com problema (ou a salva no rascunho)
         etapaInicial: erros.length ? (dados.etapaComErro || 0) : (valores.passo || 0),
@@ -151,9 +160,10 @@ router.post('/estagios', async (req, res) => {
 
     if (!dados.orientador_id) errar(1, 'Selecione o professor orientador.');
     const erroResponsaveis = await validarResponsaveis(dados.supervisor_id || null, dados.orientador_id || null);
-    if (erroResponsaveis) errar(1, erroResponsaveis);
+    if (erroResponsaveis) errar(dados.supervisor_id ? 2 : 1, erroResponsaveis);
 
-    if (!dados.empresa) errar(2, 'Informe a empresa ou entidade concedente.');
+    const complemento = await dadosEstagio.validarDadosEstagio(dados, { supervisorId: dados.supervisor_id || null });
+    complemento.erros.forEach((e) => errar(ETAPA_DOS_DADOS[e.etapa], e.mensagem));
     if (!(Number(dados.carga_horaria) >= 1)) errar(2, 'Informe a carga horária total, em horas.');
 
     const { dias, corpo } = corpoDosHorarios(dados);
@@ -171,7 +181,8 @@ router.post('/estagios', async (req, res) => {
         }
         await alunosModel.atualizarEstagio(alunoId, {
             status: 'em_andamento',
-            empresa: dados.empresa,
+            empresa: complemento.valores.empresa,
+            dados: complemento.valores,
             supervisorId: dados.supervisor_id || null,
             orientadorId: dados.orientador_id,
             cargaHoraria: Number(dados.carga_horaria),
@@ -185,6 +196,7 @@ router.post('/estagios', async (req, res) => {
         return renderizarFormulario(res, { dados, rascunhoId, erros, status: 422 });
     }
 
+    if (complemento.valores.supervisorCpf) await professoresModel.definirCpf(dados.supervisor_id, complemento.valores.supervisorCpf);
     if (rascunhoId) await rascunhosModel.excluir(rascunhoId);
     const aviso = await avisarConclusaoDasHoras(alunoId);
     setFlash(req, 'success', (dados.modo === 'novo'
