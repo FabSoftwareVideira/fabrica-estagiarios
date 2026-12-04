@@ -7,6 +7,7 @@ const { setFlash } = require('../middleware/auth');
 const { veTodosOsEstagios } = require('../config/papeis');
 const concedentesModel = require('../models/concedentes');
 const { lerDocumento, formatarDocumento } = require('../utils/documento');
+const importacao = require('../utils/importacaoConcedentes');
 
 router.use('/concedentes', (req, res, next) => {
     if (veTodosOsEstagios(req.session.user)) return next();
@@ -16,10 +17,10 @@ router.use('/concedentes', (req, res, next) => {
 
 const idValido = (valor) => /^[1-9]\d{0,9}$/.test(String(valor || '')) && Number(valor) <= 2147483647;
 
-async function renderizar(res, { valores = {}, editando = null, erros = [], busca = '', status = 200 } = {}) {
+async function renderizar(res, { valores = {}, editando = null, erros = [], busca = '', status = 200, importacao: previa = null } = {}) {
     const concedentes = await concedentesModel.listar({ busca });
     res.status(status).render('professor_concedentes', {
-        concedentes, valores, editando, erros, busca, formatarDocumento,
+        concedentes, valores, editando, erros, busca, formatarDocumento, importacao: previa,
     });
 }
 
@@ -54,6 +55,46 @@ router.post('/concedentes', async (req, res) => {
         return renderizar(res, { valores, erros: [mensagemDuplicado], status: 422 });
     }
     setFlash(req, 'success', `Concedente "${dados.nome}" cadastrada. Ela já aparece na inclusão e na aprovação de estágios.`);
+    return res.redirect('/professor/concedentes');
+});
+
+// ── Importação por CSV (antes de /concedentes/:id, que capturaria "importar") ──────────────────────────────────────────────────
+// O conteúdo do arquivo chega como texto (a página lê o arquivo; também dá para
+// colar da planilha). Primeiro vem a prévia, linha a linha; só a confirmação grava.
+router.get('/concedentes/modelo.csv', (req, res) => {
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="modelo-concedentes.csv"');
+    res.send(importacao.MODELO_CSV);
+});
+
+async function analisarEnvio(req) {
+    const conteudo = typeof req.body.conteudo === 'string' ? req.body.conteudo : '';
+    const atualizarNomes = req.body.atualizar_nomes === 'on';
+    const analise = importacao.analisar(conteudo, await concedentesModel.mapaPorDocumento(), { atualizarNomes });
+    return { conteudo, atualizarNomes, ...analise };
+}
+
+router.post('/concedentes/importar', async (req, res) => {
+    const previa = await analisarEnvio(req);
+    return renderizar(res, { importacao: previa, status: previa.erro ? 422 : 200 });
+});
+
+router.post('/concedentes/importar/confirmar', async (req, res) => {
+    // confere de novo: o arquivo é o mesmo, mas o cadastro pode ter mudado desde a prévia
+    const previa = await analisarEnvio(req);
+    if (previa.erro) return renderizar(res, { importacao: previa, status: 422 });
+    const novas = previa.linhas.filter((l) => l.situacao === 'nova');
+    const atualizar = previa.linhas.filter((l) => l.situacao === 'atualizar');
+    if (!novas.length && !atualizar.length) {
+        setFlash(req, 'error', 'Nada a importar: todas as linhas já estão cadastradas ou têm erro.');
+        return res.redirect('/professor/concedentes');
+    }
+    const { criadas, atualizadas } = await concedentesModel.importar({ novas, atualizar }, req.session.user.id);
+    const partes = [`${criadas} concedente(s) cadastrada(s)`];
+    if (atualizadas) partes.push(`${atualizadas} com o nome atualizado`);
+    const ignoradas = previa.resumo.total - criadas - atualizadas;
+    if (ignoradas) partes.push(`${ignoradas} linha(s) ignorada(s) por erro ou por já existir`);
+    setFlash(req, 'success', `Importação concluída: ${partes.join(', ')}.`);
     return res.redirect('/professor/concedentes');
 });
 

@@ -322,6 +322,12 @@ html.alto-contraste .card h2, html.alto-contraste .card h3 { color: #ffd700; }
 /* Concedentes */
 .concedente-busca { flex: 1 1 320px; max-width: 520px; }
 .linha-inativa td { color: var(--texto-suave); }
+.importacao-csv > summary { cursor: pointer; font-weight: 600; color: var(--azul-900); }
+.importacao-csv[open] > summary { margin-bottom: 12px; }
+.importacao-csv p { margin-bottom: 10px; }
+.importacao-resumo { display: flex; flex-wrap: wrap; gap: 8px 20px; list-style: none; padding: 0; margin: 12px 0; }
+.importacao-com-erro strong { color: var(--vermelho-600); }
+.importacao-tabela { max-height: 420px; overflow: auto; }
 /* ação pouco usada e com efeito grande: recolhida no fim da página */
 .acao-rara > summary { cursor: pointer; font-weight: 600; color: var(--texto-suave); }
 .acao-rara[open] > summary { margin-bottom: 10px; color: var(--azul-900); }

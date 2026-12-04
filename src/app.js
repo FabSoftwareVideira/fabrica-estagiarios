@@ -38,6 +38,8 @@ app.disable('x-powered-by');
 app.use(cabecalhosSeguranca({ https: isProd }));
 
 app.use(express.json());
+// importação de concedentes: o conteúdo do CSV vem no formulário (até 2 MB)
+app.use('/professor/concedentes/importar', express.urlencoded({ extended: false, limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 // cada campo de formulário volta a ser texto simples (ou lista, nas caixas de seleção)
 app.use(normalizarCorpo);

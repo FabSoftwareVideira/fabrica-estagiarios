@@ -128,6 +128,8 @@ async function criarAmbiente({ antesDasRotas } = {}) {
     app.locals.dataIso = require('../../src/utils/datas').dataParaInput;
     app.locals.dataBr = require('../../src/utils/datas').formatarDataBr;
     app.use(express.json());
+    // importação de concedentes: o conteúdo do CSV vem no formulário (até 2 MB)
+    app.use('/professor/concedentes/importar', express.urlencoded({ extended: false, limit: '2mb' }));
     app.use(express.urlencoded({ extended: true }));
     app.use(require('../../src/middleware/seguranca').normalizarCorpo);
     app.use((req, res, next) => {

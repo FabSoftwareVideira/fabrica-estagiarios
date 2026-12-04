@@ -63,4 +63,40 @@ async function definirAtivo(id, ativo) {
     return rowCount > 0;
 }
 
-module.exports = { listar, listarParaSelecao, buscar, criar, atualizar, definirAtivo };
+// Para a importação: as já cadastradas, pelo documento.
+async function mapaPorDocumento() {
+    const { rows } = await pool.query('SELECT id, nome, documento FROM concedentes');
+    return new Map(rows.map((c) => [c.documento, { id: c.id, nome: c.nome }]));
+}
+
+// Grava a importação numa transação só: tudo ou nada. Documento que outra pessoa
+// cadastrou no meio do caminho é ignorado (não duplica).
+async function importar({ novas = [], atualizar: renomear = [] }, usuarioId) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        let criadas = 0;
+        for (const c of novas) {
+            const { rows } = await client.query(
+                `INSERT INTO concedentes (nome, documento, criado_por) VALUES ($1, $2, $3)
+                 ON CONFLICT (documento) DO NOTHING RETURNING id`,
+                [c.nome, c.digitos, usuarioId]
+            );
+            criadas += rows.length;
+        }
+        for (const c of renomear) {
+            await client.query('UPDATE concedentes SET nome = $2, atualizado_em = NOW() WHERE id = $1', [c.id, c.nome]);
+            // o nome novo também vale para os estágios em andamento, como na edição
+            await client.query('UPDATE alunos SET empresa = $2 WHERE concedente_id = $1 AND encerrado_em IS NULL', [c.id, c.nome]);
+        }
+        await client.query('COMMIT');
+        return { criadas, atualizadas: renomear.length };
+    } catch (e) {
+        await client.query('ROLLBACK');
+        throw e;
+    } finally {
+        client.release();
+    }
+}
+
+module.exports = { listar, listarParaSelecao, buscar, criar, atualizar, definirAtivo, mapaPorDocumento, importar };

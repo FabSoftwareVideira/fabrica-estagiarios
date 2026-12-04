@@ -36,8 +36,10 @@ test('concedentes: só o setor de estágios e a administração cadastram', asyn
     assert.equal((await amb.pedir('/professor/concedentes', { como: orientadora })).local, '/professor/inicio');
     await amb.pedir('/professor/concedentes', { como: orientadora, corpo: { nome: 'Intrusa', documento: CNPJ } });
     assert.equal((await amb.sql('SELECT COUNT(*)::int AS n FROM concedentes'))[0].n, 0);
-    // o setor encontra o cadastro pelo menu
-    assert.match(await (await amb.pedir('/professor/estagios', { como: servidora })).text(), /href="\/professor\/concedentes"/);
+    // o setor encontra o cadastro no topo do acompanhamento, junto de Indicadores e Incluir estágio (fora do menu)
+    const acompanhamento = await (await amb.pedir('/professor/acompanhamento', { como: servidora })).text();
+    assert.match(acompanhamento, /Indicadores<\/a>\s*<a href="\/professor\/concedentes"[^>]*>[\s\S]*?Concedentes<\/a>\s*<a href="\/professor\/estagios\/novo"/);
+    assert.doesNotMatch(acompanhamento.slice(0, acompanhamento.indexOf('<main')), /\/professor\/concedentes/);
 });
 
 test('concedentes: CPF ou CNPJ válido, guardado só com os números e sem repetir', async () => {
@@ -224,4 +226,59 @@ test('desligar tira a concedente do estágio; cancelar o desligamento devolve', 
     assert.deepEqual((await amb.sql('SELECT empresa, concedente_id FROM alunos WHERE usuario_id = $1', [ana]))[0], { empresa: null, concedente_id: null });
     await desligamentos.reverter(desligamentoId, supervisor, false);
     assert.deepEqual((await amb.sql('SELECT empresa, concedente_id FROM alunos WHERE usuario_id = $1', [ana]))[0], { empresa: 'Agro Vale Ltda', concedente_id: id });
+});
+
+// ── Importação por CSV ────────────────────────────────────────────────────
+test('importação: prévia linha a linha, depois grava só as novas', async () => {
+    const idExistente = await cadastrarConcedente('Agro Vale Ltda', CNPJ);
+    await amb.sql('UPDATE alunos SET concedente_id = $1, empresa = $2 WHERE usuario_id = $3', [idExistente, 'Agro Vale Ltda', ana]);
+    const csv = ['nome;cpf_cnpj', 'Agro Vale S.A.;11.222.333/0001-81', 'Maria Produtora Rural;529.982.247-25',
+        'Cooperativa Sul;11.444.777/0001-61', 'Com erro;11.444.777/0001-60'].join('\r\n');
+
+    // só o setor importa
+    await amb.pedir('/professor/concedentes/importar', { como: orientadora, corpo: { conteudo: csv } });
+    assert.equal(amb.flash(orientadora).type, 'error');
+
+    const previa = await amb.pedir('/professor/concedentes/importar', { como: servidora, corpo: { conteudo: csv } });
+    assert.equal(previa.status, 200);
+    const html = await previa.text();
+    assert.match(html, /Conferir a importação/);
+    assert.match(html, /<strong>2<\/strong> nova\(s\)/);
+    assert.match(html, /Já cadastrada como &#34;Agro Vale Ltda&#34;|Já cadastrada como "Agro Vale Ltda"/);
+    assert.match(html, /CNPJ inválido/);
+    assert.match(html, /Importar 2 concedente\(s\)/);
+    // a prévia não grava nada
+    assert.equal((await amb.sql('SELECT COUNT(*)::int AS n FROM concedentes'))[0].n, 1);
+
+    const r = await amb.pedir('/professor/concedentes/importar/confirmar', { como: servidora, corpo: { conteudo: csv } });
+    assert.equal(r.local, '/professor/concedentes');
+    assert.equal(amb.flash(servidora).message, 'Importação concluída: 2 concedente(s) cadastrada(s), 2 linha(s) ignorada(s) por erro ou por já existir.');
+    assert.deepEqual(await amb.sql('SELECT nome, documento, criado_por FROM concedentes ORDER BY nome'), [
+        { nome: 'Agro Vale Ltda', documento: '11222333000181', criado_por: servidora },
+        { nome: 'Cooperativa Sul', documento: '11444777000161', criado_por: servidora },
+        { nome: 'Maria Produtora Rural', documento: '52998224725', criado_por: servidora },
+    ]);
+
+    // importar de novo não duplica; com "atualizar nomes", corrige o nome e o estágio em andamento
+    await amb.pedir('/professor/concedentes/importar/confirmar', { como: servidora, corpo: { conteudo: csv, atualizar_nomes: 'on' } });
+    assert.match(amb.flash(servidora).message, /0 concedente\(s\) cadastrada\(s\), 1 com o nome atualizado/);
+    assert.equal((await amb.sql('SELECT COUNT(*)::int AS n FROM concedentes'))[0].n, 3);
+    assert.equal((await amb.sql('SELECT empresa FROM alunos WHERE usuario_id = $1', [ana]))[0].empresa, 'Agro Vale S.A.');
+
+    await amb.pedir('/professor/concedentes/importar/confirmar', { como: servidora, corpo: { conteudo: csv } });
+    assert.match(amb.flash(servidora).message, /Nada a importar/);
+});
+
+test('importação: arquivo sem as colunas volta com o aviso e o conteúdo; modelo para baixar', async () => {
+    const r = await amb.pedir('/professor/concedentes/importar', { como: servidora, corpo: { conteudo: 'empresa;telefone\nA;123' } });
+    assert.equal(r.status, 422);
+    const html = await r.text();
+    assert.match(html, /Não encontrei as colunas/);
+    assert.match(html, /<details class="card importacao-csv" open>/);
+    assert.match(html, /empresa;telefone/);
+
+    const modelo = await amb.pedir('/professor/concedentes/modelo.csv', { como: servidora });
+    assert.equal(modelo.headers.get('content-type'), 'text/csv; charset=utf-8');
+    assert.match(modelo.headers.get('content-disposition'), /modelo-concedentes\.csv/);
+    assert.match(await modelo.text(), /^\uFEFF?nome;cpf_cnpj/);
 });

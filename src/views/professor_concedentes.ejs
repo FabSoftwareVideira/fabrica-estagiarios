@@ -13,7 +13,7 @@
 
     <main id="conteudo" class="container">
         <%- include('partials/flash') %>
-        <%- include('partials/breadcrumb', { itens: [raizNav(user), { texto: 'Concedentes' }] }) %>
+        <%- include('partials/breadcrumb', { itens: [{ texto: 'Acompanhamento', href: '/professor/acompanhamento' }, { texto: 'Concedentes' }] }) %>
 
         <div class="page-head">
             <div>
@@ -21,6 +21,43 @@
                 <p>Empresas e pessoas que oferecem estágio. As cadastradas aqui aparecem para escolha ao incluir, aprovar ou editar um estágio.</p>
             </div>
         </div>
+
+        <% const previa = typeof importacao !== 'undefined' ? importacao : null; %>
+        <% if (previa && !previa.erro) { %>
+            <section class="card importacao-previa" aria-labelledby="titulo-previa">
+                <h2 id="titulo-previa">Conferir a importação</h2>
+                <p class="text-muted">Nada foi gravado ainda. Confira o que acontece com cada linha do arquivo e confirme.</p>
+                <ul class="importacao-resumo">
+                    <li><strong><%= previa.resumo.novas %></strong> nova(s)</li>
+                    <% if (previa.resumo.atualizar) { %><li><strong><%= previa.resumo.atualizar %></strong> com o nome atualizado</li><% } %>
+                    <li><strong><%= previa.resumo.existentes %></strong> já cadastrada(s), ignorada(s)</li>
+                    <li class="<%= previa.resumo.erros ? 'importacao-com-erro' : '' %>"><strong><%= previa.resumo.erros %></strong> com erro, ignorada(s)</li>
+                </ul>
+                <div class="table-wrap importacao-tabela">
+                    <table>
+                        <thead><tr><th>Linha</th><th>Nome</th><th>CPF/CNPJ</th><th>Resultado</th></tr></thead>
+                        <tbody>
+                            <% const rotulos = { nova: ['status-completed', 'Será cadastrada'], atualizar: ['status-banca', 'Nome será atualizado'], existente: ['status-archived', 'Já cadastrada'], erro: ['status-invalidated', 'Erro'] }; %>
+                            <% previa.linhas.forEach((l) => { %>
+                                <tr>
+                                    <td><%= l.numero %></td>
+                                    <td><%= l.nome || '—' %></td>
+                                    <td><%= l.documento || '—' %></td>
+                                    <td><%- include('partials/status', { classe: rotulos[l.situacao][0], label: rotulos[l.situacao][1] }) %><% if (l.mensagem) { %> <small class="text-muted"><%= l.mensagem %></small><% } %></td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+                <form method="POST" action="/professor/concedentes/importar/confirmar" class="form-actions">
+                    <textarea name="conteudo" hidden><%= previa.conteudo %></textarea>
+                    <% if (previa.atualizarNomes) { %><input type="hidden" name="atualizar_nomes" value="on"><% } %>
+                    <% const aGravar = previa.resumo.novas + previa.resumo.atualizar; %>
+                    <button type="submit" class="btn-success" <%= aGravar ? '' : 'disabled' %>><%- icone('check') %> <%= aGravar ? 'Importar ' + aGravar + ' concedente(s)' : 'Nada a importar' %></button>
+                    <a href="/professor/concedentes" class="btn btn-secondary">Cancelar</a>
+                </form>
+            </section>
+        <% } %>
 
         <section class="card concedente-form" aria-labelledby="titulo-form">
             <h2 id="titulo-form"><%= editando ? 'Editar ' + editando.nome : 'Nova concedente' %></h2>
@@ -45,6 +82,31 @@
                 </div>
             </form>
         </section>
+
+        <details class="card importacao-csv" <%= previa && previa.erro ? 'open' : '' %>>
+            <summary>Importar várias de um arquivo CSV</summary>
+            <% if (previa && previa.erro) { %><div class="flash flash-error" role="alert"><%= previa.erro %></div><% } %>
+            <p>Use uma planilha com duas colunas: <strong>nome</strong> e <strong>cpf_cnpj</strong>, uma concedente por linha. No Excel, salve como "CSV (separado por vírgulas)" ou "CSV UTF-8".
+                <a href="/professor/concedentes/modelo.csv">Baixar o modelo</a>.</p>
+            <p class="text-muted">CPF e CNPJ podem vir com ou sem pontuação. Linhas com documento inválido ou já cadastrado são ignoradas. Antes de gravar, você confere o resultado linha a linha.</p>
+            <form method="POST" action="/professor/concedentes/importar" data-importar-csv>
+                <div class="form-field">
+                    <label for="arquivo_csv">Arquivo CSV</label>
+                    <input type="file" id="arquivo_csv" accept=".csv,text/csv,text/plain" data-arquivo-csv>
+                </div>
+                <div class="form-field">
+                    <label for="conteudo_csv">Conteúdo <span class="text-muted">(preenchido ao escolher o arquivo; também dá para colar da planilha)</span></label>
+                    <textarea id="conteudo_csv" name="conteudo" rows="6" required placeholder="nome;cpf_cnpj&#10;Agro Vale Ltda;11.222.333/0001-81"><%= previa && previa.erro ? previa.conteudo : '' %></textarea>
+                </div>
+                <label class="check-line">
+                    <input type="checkbox" name="atualizar_nomes" <%= previa && previa.atualizarNomes ? 'checked' : '' %>>
+                    <span>Atualizar o nome das concedentes que já estão cadastradas com o mesmo CPF/CNPJ</span>
+                </label>
+                <div class="form-actions">
+                    <button type="submit"><%- icone('olho') %> Conferir o arquivo</button>
+                </div>
+            </form>
+        </details>
 
         <section class="card" aria-labelledby="titulo-lista">
             <div class="card-header">
@@ -88,6 +150,26 @@
         </section>
     </main>
 
+    <script>
+        // o arquivo escolhido vai para o campo de texto: planilhas salvas pelo Excel em
+        // português costumam vir em Windows-1252; se o UTF-8 não servir, lê de novo assim
+        document.querySelectorAll('[data-importar-csv]').forEach((form) => {
+            const arquivo = form.querySelector('[data-arquivo-csv]');
+            const conteudo = form.querySelector('textarea[name="conteudo"]');
+            const ler = (file, codificacao) => new Promise((resolve) => {
+                const leitor = new FileReader();
+                leitor.onload = () => resolve(String(leitor.result || ''));
+                leitor.readAsText(file, codificacao);
+            });
+            arquivo.addEventListener('change', async () => {
+                const file = arquivo.files[0];
+                if (!file) return;
+                let texto = await ler(file, 'utf-8');
+                if (texto.includes('�')) texto = await ler(file, 'windows-1252');
+                conteudo.value = texto;
+            });
+        });
+    </script>
     <%- include('partials/footer') %>
 </body>
 </html>
