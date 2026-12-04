@@ -4,6 +4,7 @@ const alunosModel = require('../models/alunos');
 const atividadesModel = require('../models/atividades');
 const desligamentosModel = require('../models/desligamentos');
 const concedentesModel = require('../models/concedentes');
+const rascunhosModel = require('../models/estagiosRascunhos');
 const dadosEstagio = require('../utils/dadosEstagio');
 const { formatarDocumento } = require('../utils/documento');
 const { criarLinksDoPainel } = require('../utils/linksDoPainel');
@@ -806,18 +807,21 @@ function podeCadastrarEstagio(user, aluno, desligamentos) {
 // Tela de aprovação (ou de novo estágio depois de um desligamento). Depois de um
 // erro, volta com o que foi digitado e com as mensagens, na primeira etapa com problema.
 async function renderizarAprovacao(res, aluno, desligamentos, { valores = null, erros = [], etapaInicial = 0, status = 200 } = {}) {
-    const [professores, supervisores, supervisoresInternos, concedentes] = await Promise.all([
+    const [professores, supervisores, supervisoresInternos, concedentes, pedido] = await Promise.all([
         usuariosModel.listarProfessores(),
         usuariosModel.listarSupervisores(),
         usuariosModel.listarSupervisoresInternos(),
         concedentesModel.listarParaSelecao(),
+        rascunhosModel.buscarDoAluno(aluno.usuario_id),
     ]);
+    // o estudante enviou a própria solicitação: o setor pode revisá-la já preenchida
+    const solicitacao = pedido && pedido.enviado_em ? { id: pedido.id, enviadoEm: pedido.enviado_em } : null;
     // o estudante pode já ter informado o ano/auxílio num estágio anterior
     const campos = valores || { ...dadosEstagio.camposDoAluno(aluno), concedente_id: '', atividades_previstas: '', tipo_estagio: '', remunerado: '',
         carga_horaria: aluno.carga_horaria || 60 };
     res.status(status).render('professor_cadastro_aluno', {
         aluno, professores, supervisores, supervisoresInternos, concedentes, desligamentos, diasTrabalho: DIAS_TRABALHO,
-        valores: campos, erros, etapaInicial,
+        valores: campos, erros, etapaInicial, solicitacao,
         anosCurso: dadosEstagio.ANOS_CURSO, tiposEstagio: dadosEstagio.TIPOS_ESTAGIO,
         limiteAtividades: dadosEstagio.LIMITE_ATIVIDADES, minimoAtividades: dadosEstagio.MINIMO_ATIVIDADES, formatarDocumento,
     });
@@ -903,6 +907,8 @@ router.post('/cadastro-aluno/:id', async (req, res) => {
         return devolver([e.message], ETAPAS_APROVACAO.concedente);
     }
     if (complemento.valores.supervisorCpf) await professoresModel.definirCpf(supervisor_id, complemento.valores.supervisorCpf);
+    // a solicitação do estudante, se houver, foi atendida
+    await rascunhosModel.excluirDoAluno(aluno.usuario_id);
 
     // horas aproveitadas de um estágio anterior podem já cumprir a carga
     const aviso = await avisarConclusaoDasHoras(aluno.usuario_id);

@@ -98,8 +98,8 @@
                             <p class="text-muted">Este estudante ainda não concluiu o cadastro; matrícula e curso serão informados por ele no primeiro acesso.</p>
                         <% } else { %>
                             <div class="form-field form-campo-curto">
-                                <label for="usuario-matricula">Matrícula <span class="text-muted">(opcional)</span></label>
-                                <input id="usuario-matricula" name="matricula" placeholder="Ex.: 2025008076" type="text" maxlength="20" inputmode="numeric" pattern="[0-9]*" title="Apenas números, por exemplo 2025008076" value="<%= aluno ? (aluno.matricula || '') : '' %>">
+                                <label for="usuario-matricula">Matrícula</label>
+                                <input id="usuario-matricula" name="matricula" required placeholder="Ex.: 2025008076" type="text" maxlength="20" inputmode="numeric" pattern="[0-9]*" title="Apenas números, por exemplo 2025008076" value="<%= aluno ? (aluno.matricula || '') : '' %>">
                             </div>
                             <%- include('partials/curso-picker', { cursos, selecionado: aluno ? (aluno.curso || '') : '', legenda: 'Curso', emLinha: true }) %>
                         <% } %>

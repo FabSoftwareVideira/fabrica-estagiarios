@@ -1,7 +1,10 @@
-// Rascunhos do fluxo "Incluir estágio" (setor de estágios).
+// Rascunhos do fluxo "Incluir estágio".
+// - Rascunhos do setor de estágios: aluno_id nulo.
+// - Solicitações dos estudantes: aluno_id preenchido. Só aparecem para o setor
+//   depois de enviadas (enviado_em).
 const { pool } = require('../config/database');
 
-// Lista com o nome do estagiário: o escolhido na lista de espera ou o digitado.
+// Rascunhos do setor, com o nome do estagiário: o escolhido na lista de espera ou o digitado.
 async function listar() {
     const { rows } = await pool.query(
         `SELECT r.id, r.dados, r.atualizado_em,
@@ -11,13 +14,34 @@ async function listar() {
          LEFT JOIN usuarios u ON r.dados->>'modo' = 'existente'
               AND u.id = CASE WHEN r.dados->>'aluno_id' ~ '^[0-9]+$' THEN (r.dados->>'aluno_id')::int END
          LEFT JOIN usuarios autor ON autor.id = r.atualizado_por
+         WHERE r.aluno_id IS NULL
          ORDER BY r.atualizado_em DESC`
+    );
+    return rows;
+}
+
+// Solicitações enviadas pelos estudantes que ainda aguardam o setor.
+async function listarSolicitacoes() {
+    const { rows } = await pool.query(
+        `SELECT r.id, r.dados, r.enviado_em, r.atualizado_em, r.aluno_id, u.nome AS estagiario, a.curso,
+                (SELECT nome FROM concedentes WHERE id = CASE WHEN r.dados->>'concedente_id' ~ '^[0-9]+$'
+                    THEN (r.dados->>'concedente_id')::int END) AS concedente
+         FROM estagios_rascunhos r
+         JOIN alunos a ON a.usuario_id = r.aluno_id
+         JOIN usuarios u ON u.id = a.usuario_id
+         WHERE r.enviado_em IS NOT NULL AND a.status = 'lista_espera' AND NOT a.arquivado AND u.ativo
+         ORDER BY r.enviado_em`
     );
     return rows;
 }
 
 async function buscar(id) {
     const { rows } = await pool.query('SELECT * FROM estagios_rascunhos WHERE id = $1', [id]);
+    return rows[0] || null;
+}
+
+async function buscarDoAluno(alunoId) {
+    const { rows } = await pool.query('SELECT * FROM estagios_rascunhos WHERE aluno_id = $1', [alunoId]);
     return rows[0] || null;
 }
 
@@ -38,9 +62,29 @@ async function salvar(id, usuarioId, dados) {
     return rows[0].id;
 }
 
+// Solicitação do estudante: uma por estudante. "enviar" a deixa visível para o setor;
+// salvar como rascunho só é possível enquanto ela não foi enviada.
+async function salvarDoAluno(alunoId, dados, enviar) {
+    const { rows } = await pool.query(
+        `INSERT INTO estagios_rascunhos (dados, criado_por, atualizado_por, aluno_id, enviado_em)
+         VALUES ($2::jsonb, $1, $1, $1, CASE WHEN $3 THEN NOW() END)
+         ON CONFLICT (aluno_id) WHERE aluno_id IS NOT NULL DO UPDATE SET
+             dados = EXCLUDED.dados, atualizado_por = $1, atualizado_em = NOW(),
+             enviado_em = CASE WHEN $3 THEN NOW() ELSE estagios_rascunhos.enviado_em END
+         RETURNING id, enviado_em`,
+        [alunoId, JSON.stringify(dados), Boolean(enviar)]
+    );
+    return rows[0];
+}
+
 async function excluir(id) {
     const { rowCount } = await pool.query('DELETE FROM estagios_rascunhos WHERE id = $1', [id]);
     return rowCount > 0;
+}
+
+// O estágio do estudante foi definido (por qualquer caminho): a solicitação deixa de valer.
+async function excluirDoAluno(alunoId) {
+    await pool.query('DELETE FROM estagios_rascunhos WHERE aluno_id = $1', [alunoId]);
 }
 
 // Estudantes que se cadastraram e ainda aguardam a definição do estágio.
@@ -54,4 +98,6 @@ async function listarEstudantesEmEspera() {
     return rows;
 }
 
-module.exports = { listar, buscar, salvar, excluir, listarEstudantesEmEspera };
+module.exports = {
+    listar, listarSolicitacoes, buscar, buscarDoAluno, salvar, salvarDoAluno, excluir, excluirDoAluno, listarEstudantesEmEspera,
+};

@@ -23,6 +23,16 @@
             </div>
         </div>
 
+        <% if (typeof solicitacao !== 'undefined' && solicitacao && (user.cargo === 'admin' || (user.papeis && user.papeis.servidor))) { %>
+            <div class="aviso aviso-info" role="status">
+                <%- icone('info') %>
+                <div>
+                    <strong><%= aluno.nome %> enviou a própria solicitação de estágio em <%= dataBr(solicitacao.enviadoEm) %></strong>
+                    Revise o que o estudante preencheu, já com concedente, orientador, supervisor e horários.
+                    <div class="aviso-acoes"><a class="btn btn-success btn-sm" href="/professor/estagios/novo?rascunho=<%= solicitacao.id %>">Revisar solicitação</a></div>
+                </div>
+            </div>
+        <% } %>
         <% if (erros.length) { %><div class="flash flash-error" role="alert"><ul><% erros.forEach((e) => { %><li><%= e %></li><% }) %></ul></div><% } %>
 
         <form action="/professor/cadastro-aluno/<%= aluno.usuario_id %>" method="POST" class="card wizard" data-wizard data-wizard-inicio="<%= etapaInicial %>">

@@ -43,7 +43,7 @@ test('conta desativada perde a sessão no próximo acesso', async () => {
 });
 
 // ── Completar cadastro ────────────────────────────────────────────────────
-test('completar cadastro: curso obrigatório, matrícula e avatar opcionais', async () => {
+test('completar cadastro: curso e matrícula obrigatórios, avatar opcional', async () => {
     assert.equal((await amb.pedir('/aluno/dashboard', { como: fabio })).local, '/aluno/completar-cadastro');
     assert.equal((await amb.pedir('/aluno/completar-cadastro', { como: fabio })).status, 200);
 
@@ -52,6 +52,8 @@ test('completar cadastro: curso obrigatório, matrícula e avatar opcionais', as
         { nome: '', curso: CURSO },
         { nome: 'Fábio Fontes', curso: CURSO, avatarEmoji: '💣' },
         { nome: 'Fábio Fontes', curso: CURSO, matricula: 'x'.repeat(31) },
+        { nome: 'Fábio Fontes', curso: CURSO, matricula: '   ' },
+        { nome: 'Fábio Fontes', curso: CURSO },
     ]) {
         const r = await amb.pedir('/aluno/completar-cadastro', { como: fabio, corpo });
         assert.equal(r.local, '/aluno/completar-cadastro', JSON.stringify(corpo));
@@ -60,16 +62,16 @@ test('completar cadastro: curso obrigatório, matrícula e avatar opcionais', as
 
     // matrícula só com números
     await amb.pedir('/aluno/completar-cadastro', { como: fabio, corpo: { nome: 'Fábio Fontes', curso: CURSO, matricula: '2025-008076' } });
-    assert.match(amb.flash(fabio).message, /apenas números/);
+    assert.match(amb.flash(fabio).message, /só com números/);
 
     // matrícula de outro estudante
     await amb.pedir('/aluno/completar-cadastro', { como: fabio, corpo: { nome: 'Fábio Fontes', curso: CURSO, matricula: '2024001' } });
     assert.match(amb.flash(fabio).message, /matrícula já está cadastrada/);
 
-    const ok = await amb.pedir('/aluno/completar-cadastro', { como: fabio, corpo: { nome: '  Fábio F. Fontes ', curso: CURSO, matricula: '  ' } });
+    const ok = await amb.pedir('/aluno/completar-cadastro', { como: fabio, corpo: { nome: '  Fábio F. Fontes ', curso: CURSO, matricula: '2025008999' } });
     assert.equal(ok.local, '/aluno/dashboard');
     const [aluno] = await amb.sql('SELECT a.status, a.matricula, a.curso, u.nome, u.avatar_emoji FROM alunos a JOIN usuarios u ON u.id = a.usuario_id WHERE usuario_id = $1', [fabio]);
-    assert.deepEqual(aluno, { status: 'lista_espera', matricula: null, curso: CURSO, nome: 'Fábio F. Fontes', avatar_emoji: null });
+    assert.deepEqual(aluno, { status: 'lista_espera', matricula: '2025008999', curso: CURSO, nome: 'Fábio F. Fontes', avatar_emoji: null });
 
     // espaços digitados no meio são ignorados
     await amb.sql('DELETE FROM alunos WHERE usuario_id = $1', [fabio]);

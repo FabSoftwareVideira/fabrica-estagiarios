@@ -194,20 +194,20 @@ test('aprovar supervisor externo: setor de estágios ou administrador', async ()
 test('equipe não grava matrícula com letras ou símbolos', async () => {
     const dados = { nome: 'Ana Andrade', email: 'ana@estudante.test', curso: CURSO };
     await amb.pedir(`/professor/aluno/${ana}/dados`, { como: servidora, corpo: { ...dados, matricula: 'MAT-01' } });
-    assert.match(amb.flash(servidora).message, /apenas números/);
+    assert.match(amb.flash(servidora).message, /só com números/);
     await amb.pedir(`/professor/aluno/${ana}/dados`, { como: servidora, corpo: { ...dados, matricula: '2025 008076' } });
     assert.equal((await amb.sql('SELECT matricula FROM alunos WHERE usuario_id = $1', [ana]))[0].matricula, '2025008076');
 
     await amb.pedir(`/professor/usuarios/${ana}`, { como: admin, corpo: { ...dados, matricula: 'x1' } });
-    assert.match(amb.flash(admin).message, /apenas números/);
+    assert.match(amb.flash(admin).message, /só com números/);
 
     await amb.pedir('/professor/usuarios', { como: admin, corpo: { tipo: 'aluno', nome: 'Gil Gomes', email: 'gil@estudante.test', curso: dados.curso, matricula: '20A5' } });
-    assert.match(amb.flash(admin).message, /apenas números/);
+    assert.match(amb.flash(admin).message, /só com números/);
     assert.equal((await amb.sql("SELECT COUNT(*)::int AS n FROM usuarios WHERE email = 'gil@estudante.test'"))[0].n, 0);
 
     const inclusao = await amb.pedir('/professor/estagios', { como: servidora, corpo: { modo: 'novo', nome: 'Gil Gomes', email: 'gil@estudante.test', curso: dados.curso, matricula: 'GIL01', orientador_id: String(orientadora) } });
     assert.equal(inclusao.status, 422);
-    assert.match(await inclusao.text(), /apenas números/);
+    assert.match(await inclusao.text(), /só com números/);
 });
 
 // ── Arquivar, desarquivar e excluir estagiário ───────────────────────────

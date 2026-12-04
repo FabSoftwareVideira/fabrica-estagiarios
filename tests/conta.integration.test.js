@@ -162,9 +162,10 @@ test('meu perfil do estudante: nome, avatar, matrícula, curso e e-mails', async
     const casos = [
         [{ nome: '', curso: CURSO }, /nome completo/],
         [{ nome: 'Ana', curso: CURSO, avatarEmoji: '💣' }, /avatar da lista/],
-        [{ nome: 'Ana', curso: 'Medicina' }, /cursos técnicos/],
+        [{ nome: 'Ana', curso: 'Medicina', matricula: '2024001' }, /cursos técnicos/],
+        [{ nome: 'Ana', curso: CURSO, matricula: '' }, /Informe a matrícula/],
         [{ nome: 'Ana', curso: CURSO, matricula: '2024002' }, /matrícula já está cadastrada/],
-        [{ nome: 'Ana', curso: CURSO, matricula: 'A2024' }, /apenas números/],
+        [{ nome: 'Ana', curso: CURSO, matricula: 'A2024' }, /só com números/],
     ];
     for (const [corpo, mensagem] of casos) {
         await amb.pedir('/perfil', { como: ana, corpo });

@@ -34,8 +34,8 @@
                         </div>
                         <% if (usuario.tipo === 'aluno') { %>
                             <div class="form-field">
-                                <label for="matricula">Matrícula <span class="text-muted">(opcional)</span></label>
-                                <input type="text" id="matricula" name="matricula" placeholder="Ex.: 2025008076" maxlength="20" inputmode="numeric" pattern="[0-9]*" title="Apenas números, por exemplo 2025008076"
+                                <label for="matricula">Matrícula</label>
+                                <input type="text" id="matricula" name="matricula" required placeholder="Ex.: 2025008076" maxlength="20" inputmode="numeric" pattern="[0-9]*" title="Apenas números, por exemplo 2025008076"
                                     value="<%= aluno ? (aluno.matricula || '') : '' %>">
                                 <small>Apenas números.</small>
                             </div>

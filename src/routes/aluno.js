@@ -29,6 +29,8 @@ const { pdfDoRelatorio } = require('../services/relatorioPdf');
 const { avisarRelatorio } = require('../services/avisoRelatorio');
 const { podeEscrever, SECOES_EMPRESA, SECOES_FINAIS, SITUACOES_RELATORIO, LIMITES, ETAPAS_RELATORIO, CHAVES_ETAPAS } = require('../config/relatorio');
 const { contextoDoEstagio, completarComSugestoes } = require('../services/relatorioSugestoes');
+const rascunhosEstagioModel = require('../models/estagiosRascunhos');
+const inclusaoEstagio = require('../utils/inclusaoEstagio');
 
 router.use(requireRole('aluno'));
 
@@ -46,7 +48,7 @@ router.get('/completar-cadastro', async (req, res) => {
 });
 
 router.post('/completar-cadastro', async (req, res) => {
-    // matrícula é opcional (vazia vira NULL para não colidir no UNIQUE), mas só com números
+    // matrícula obrigatória, só com números
     const { valida: matriculaValida, valor: matricula } = lerMatricula(req.body.matricula);
     if (!matriculaValida) {
         setFlash(req, 'error', MENSAGEM_MATRICULA);
@@ -57,7 +59,7 @@ router.post('/completar-cadastro', async (req, res) => {
     // avatar é opcional: sem escolha fica NULL e o cabeçalho mostra a inicial do nome
     const avatarEmoji = (typeof req.body.avatarEmoji === 'string' ? req.body.avatarEmoji.trim() : '') || null;
     if (!nome || nome.length > 150 || !ehCurso(curso) || (avatarEmoji && !avatares.some((avatar) => avatar.emoji === avatarEmoji))) {
-        setFlash(req, 'error', 'Informe seu nome completo e escolha um curso. Matrícula e avatar são opcionais.');
+        setFlash(req, 'error', 'Informe seu nome completo, a matrícula e escolha um curso. O avatar é opcional.');
         return res.redirect('/aluno/completar-cadastro');
     }
     try {
@@ -69,7 +71,7 @@ router.post('/completar-cadastro', async (req, res) => {
         req.session.user.avatarEmoji = avatarEmoji;
 
         await alunosModel.criar({ usuarioId: req.session.user.id, matricula, curso });
-        setFlash(req, 'success', 'Cadastro concluído! Você entrará na lista de espera até a aprovação de um professor.');
+        setFlash(req, 'success', 'Cadastro concluído! Agora cadastre o seu estágio e envie para o setor de estágios aprovar.');
         res.redirect('/aluno/dashboard');
     } catch (err) {
         if (err.code === '23505') {
@@ -114,6 +116,49 @@ async function requireEstagioConcluido(req, res, next) {
     next();
 }
 
+// ── Cadastro do estágio pelo próprio estudante ───────────────────────────
+// Mesma tela da inclusão feita pelo setor de estágios. O estudante continua na
+// lista de espera: a solicitação vai para o setor, que revisa e aprova. Ele não
+// cadastra concedente; escolhe uma das cadastradas pelo setor.
+function requireListaDeEspera(req, res, next) {
+    if (req.aluno.status === 'lista_espera' && !req.aluno.arquivado) return next();
+    setFlash(req, 'error', 'Seu estágio já foi definido. Para mudar algum dado, fale com seu orientador ou com o setor de estágios.');
+    return res.redirect('/aluno/dashboard');
+}
+
+async function telaDoEstudante(req, res, { dados, erros = [], status = 200 } = {}) {
+    const pedido = await rascunhosEstagioModel.buscarDoAluno(req.aluno.usuario_id);
+    const locais = await inclusaoEstagio.montarTela({
+        dados: dados || (pedido ? pedido.dados : {}),
+        erros,
+        estudante: { ...req.aluno, solicitacaoEnviadaEm: pedido ? pedido.enviado_em : null },
+    });
+    res.status(status).render('professor_estagio_form', locais);
+}
+
+router.get('/estagio', requireListaDeEspera, (req, res) => telaDoEstudante(req, res));
+
+router.post('/estagio', requireListaDeEspera, async (req, res) => {
+    // o estudante só cadastra o próprio estágio
+    const dados = { ...inclusaoEstagio.lerDados(req.body), modo: 'existente', aluno_id: String(req.aluno.usuario_id) };
+    const pedido = await rascunhosEstagioModel.buscarDoAluno(req.aluno.usuario_id);
+
+    if (req.body.acao === 'rascunho' && !(pedido && pedido.enviado_em)) {
+        await rascunhosEstagioModel.salvarDoAluno(req.aluno.usuario_id, dados, false);
+        setFlash(req, 'success', 'Rascunho salvo. Continue quando quiser e envie para o setor de estágios.');
+        return res.redirect('/aluno/dashboard');
+    }
+
+    const { erros } = await inclusaoEstagio.validar(dados, { doEstudante: true });
+    if (erros.length) return telaDoEstudante(req, res, { dados, erros, status: 422 });
+
+    await rascunhosEstagioModel.salvarDoAluno(req.aluno.usuario_id, dados, true);
+    setFlash(req, 'success', pedido && pedido.enviado_em
+        ? 'Alterações enviadas ao setor de estágios.'
+        : 'Solicitação enviada! O setor de estágios vai revisar e aprovar o seu estágio. Enquanto isso, você continua na lista de espera.');
+    return res.redirect('/aluno/dashboard');
+});
+
 router.get('/dashboard', async (req, res) => {
     const aluno = await alunosModel.buscarPorUsuarioId(req.session.user.id);
     const atividades = await atividadesModel.listarPorAluno(req.session.user.id);
@@ -128,6 +173,8 @@ router.get('/dashboard', async (req, res) => {
 
     res.render('aluno_dashboard', {
         aluno,
+        // na lista de espera, o estudante cadastra o próprio estágio para o setor aprovar
+        solicitacaoEstagio: aluno.status === 'lista_espera' ? await rascunhosEstagioModel.buscarDoAluno(aluno.usuario_id) : null,
         atividades,
         abaInicial: ['atividades', 'fichas'].includes(req.query.aba) ? req.query.aba : 'resumo',
         fapoSalva,

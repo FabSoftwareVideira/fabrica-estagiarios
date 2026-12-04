@@ -453,8 +453,8 @@
                                 <small>É o e-mail da conta Google usada para entrar. Deve ser único.</small>
                             </div>
                             <div class="form-field">
-                                <label for="dados-matricula">Matrícula <span class="text-muted">(opcional)</span></label>
-                                <input id="dados-matricula" name="matricula" placeholder="Ex.: 2025008076" type="text" maxlength="20" inputmode="numeric" pattern="[0-9]*" title="Apenas números, por exemplo 2025008076" value="<%= aluno.matricula || '' %>">
+                                <label for="dados-matricula">Matrícula</label>
+                                <input id="dados-matricula" name="matricula" required placeholder="Ex.: 2025008076" type="text" maxlength="20" inputmode="numeric" pattern="[0-9]*" title="Apenas números, por exemplo 2025008076" value="<%= aluno.matricula || '' %>">
                             </div>
                         </div>
                     </section>

@@ -1543,7 +1543,7 @@ test('inclusão de estágios pelo setor: rascunho, retomada e conclusão para es
     assert.equal((await consultar('SELECT COUNT(*)::int AS n FROM estagios_rascunhos')).rows[0].n, 0);
 
     // estudante novo: cria a conta e o estágio de uma vez; e-mail repetido é recusado
-    const novo = { modo: 'novo', nome: 'Nova Estagiária', email: 'Nova@Example.test', curso: cursos[1], orientador_id: '102',
+    const novo = { modo: 'novo', nome: 'Nova Estagiária', email: 'Nova@Example.test', matricula: '2025000777', curso: cursos[1], orientador_id: '102',
         empresa: 'Empresa Nova', carga_horaria: '60', dias_trabalho: ['2'], horario_inicio_2: '13:00', horario_fim_2: '17:00' };
     const criado = await servidor('/professor/estagios', { method: 'POST', body: novo });
     const nova = (await consultar("SELECT u.id, u.tipo, a.status, a.curso FROM usuarios u JOIN alunos a ON a.usuario_id=u.id WHERE u.email='nova@example.test'")).rows[0];

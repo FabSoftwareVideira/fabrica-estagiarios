@@ -218,10 +218,10 @@ describe('FAC', () => {
 describe('matrícula', () => {
     const { lerMatricula } = require('../../src/utils/matricula');
 
-    test('opcional: vazia vira null', () => {
-        assert.deepEqual(lerMatricula(''), { valida: true, valor: null });
-        assert.deepEqual(lerMatricula('   '), { valida: true, valor: null });
-        assert.deepEqual(lerMatricula(undefined), { valida: true, valor: null });
+    test('obrigatória: vazia não é válida', () => {
+        assert.deepEqual(lerMatricula(''), { valida: false, valor: null });
+        assert.deepEqual(lerMatricula('   '), { valida: false, valor: null });
+        assert.deepEqual(lerMatricula(undefined), { valida: false, valor: null });
     });
 
     test('só números, ignorando espaços', () => {

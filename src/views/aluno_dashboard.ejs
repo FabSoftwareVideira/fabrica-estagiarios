@@ -96,18 +96,22 @@
 
             <section class="card proximo-passo" aria-labelledby="titulo-passo">
                 <div>
-                    <% if (aluno.status === 'lista_espera') { %>
+                    <% const pedido = typeof solicitacaoEstagio !== 'undefined' ? solicitacaoEstagio : null; %>
+                    <% if (aluno.status === 'lista_espera' && pedido && pedido.enviado_em) { %>
+                        <h2 id="titulo-passo">Solicitação de estágio enviada</h2>
+                        <p>Você enviou o cadastro do seu estágio em <%= dataBr(pedido.enviado_em) %>. O setor de estágios vai conferir e aprovar; depois disso você já pode registrar atividades. Até lá, ainda dá para corrigir e enviar de novo.</p>
+                    <% } else if (aluno.status === 'lista_espera') { %>
                         <% if (aluno.desligamento_id) { %>
                             <h2 id="titulo-passo">Você foi desligado do estágio</h2>
                             <p>O desligamento do estágio em <strong><%= aluno.desligamento_empresa || 'empresa não informada' %></strong> foi registrado em <%= dataBr(aluno.desligado_em) %>.
                                 Se foi um engano, fale com seu supervisor ou orientador: enquanto você não começar outro estágio, o desligamento pode ser cancelado e tudo volta como estava.
-                                Se for para outro local, o orientador ou o setor de estágios cadastrará o novo estágio, e você pode pedir o aproveitamento das horas na aba Fichas.</p>
+                                Se for para outro local, cadastre o novo estágio e envie para o setor de estágios aprovar; você pode pedir o aproveitamento das horas na aba Fichas.</p>
                         <% } else if (typeof desligamentos !== 'undefined' && desligamentos.length) { %>
                             <h2 id="titulo-passo">Aguardando novo estágio</h2>
-                            <p>O orientador ou a gestão cadastrará seu novo estágio em outro local. Se desejar, solicite o aproveitamento das horas anteriores na aba Fichas.</p>
+                            <p>Cadastre o novo estágio, em outro local, e envie para o setor de estágios aprovar. Se desejar, solicite o aproveitamento das horas anteriores na aba Fichas.</p>
                         <% } else { %>
-                            <h2 id="titulo-passo">Aguardando aprovação</h2>
-                            <p>Um professor vai aprovar seu cadastro e definir seu supervisor e orientador. Você será liberado para registrar atividades em seguida.</p>
+                            <h2 id="titulo-passo">Cadastre o seu estágio</h2>
+                            <p>Informe a concedente, o orientador, o supervisor e os horários do seu estágio e envie para o setor de estágios aprovar. Depois da aprovação, você já pode registrar atividades.</p>
                         <% } %>
                     <% } else if (emAndamento) { %>
                         <h2 id="titulo-passo">Registre a atividade de hoje</h2>
@@ -127,7 +131,12 @@
                         <p>Todas as fichas e a ata da banca estão prontas para impressão.</p>
                     <% } %>
                 </div>
-                <% if (podeAlterarAtividades) { %>
+                <% if (aluno.status === 'lista_espera' && !aluno.arquivado) { %>
+                    <% const pedidoAtual = typeof solicitacaoEstagio !== 'undefined' ? solicitacaoEstagio : null; %>
+                    <a href="/aluno/estagio" class="btn <%= pedidoAtual && pedidoAtual.enviado_em ? 'btn-secondary' : '' %>"><%- icone(pedidoAtual ? 'caneta' : 'mais') %>
+                        <%= !pedidoAtual ? (aluno.desligamento_id || (typeof desligamentos !== 'undefined' && desligamentos.length) ? 'Cadastrar novo estágio' : 'Cadastrar meu estágio')
+                            : (pedidoAtual.enviado_em ? 'Ver ou alterar a solicitação' : 'Continuar o cadastro') %></a>
+                <% } else if (podeAlterarAtividades) { %>
                     <a href="/aluno/nova-atividade" class="btn"><%- icone('mais') %> Nova atividade</a>
                 <% } else if (concluidoHoras && !encerrado && faaSalva && relatorioPendente) { %>
                     <a href="/aluno/relatorio" class="btn"><%- icone('caneta') %> <%= relatorio && relatorio.situacao === 'devolvido' ? 'Ajustar o relatório' : 'Fazer o relatório' %></a>

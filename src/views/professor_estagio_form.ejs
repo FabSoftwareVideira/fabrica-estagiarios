@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Incluir estágio · Controle de Estágio</title>
+    <title><%= estudante ? 'Cadastrar meu estágio' : 'Incluir estágio' %> · Controle de Estágio</title>
     <script src="/js/theme.js"></script>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/css/theme.css">
@@ -12,27 +12,59 @@
     <%- include('partials/header') %>
 
     <main id="conteudo" class="container">
-        <%- include('partials/breadcrumb', { itens: [
-            { texto: 'Inclusão de estágios', href: '/professor/estagios' },
-            { texto: rascunhoId ? 'Continuar rascunho' : 'Incluir estágio' }
-        ] }) %>
+        <% const enviada = estudante && estudante.solicitacaoEnviadaEm; %>
+        <%- include('partials/breadcrumb', { itens: estudante
+            ? [raizNav(user), { texto: 'Cadastrar meu estágio' }]
+            : [{ texto: 'Inclusão de estágios', href: '/professor/estagios' }, { texto: solicitacao ? 'Solicitação de ' + solicitacao.nome : (rascunhoId ? 'Continuar rascunho' : 'Incluir estágio') }] }) %>
         <%- include('partials/flash') %>
 
         <div class="page-head">
             <div>
-                <h1><%= rascunhoId ? 'Continuar inclusão de estágio' : 'Incluir estágio' %></h1>
-                <p>Ao concluir, o estágio fica em andamento e o estudante já pode registrar atividades. Use "Salvar rascunho" para parar e continuar depois.</p>
+                <% if (estudante) { %>
+                    <h1>Cadastrar meu estágio</h1>
+                    <p>Preencha os dados do estágio e envie para o setor de estágios. Enquanto o setor não aprova, você continua na lista de espera e pode alterar e enviar de novo.</p>
+                <% } else { %>
+                    <h1><%= solicitacao ? 'Solicitação de ' + solicitacao.nome : (rascunhoId ? 'Continuar inclusão de estágio' : 'Incluir estágio') %></h1>
+                    <p>Ao concluir, o estágio fica em andamento e o estudante já pode registrar atividades. Use "Salvar rascunho" para parar e continuar depois.</p>
+                <% } %>
             </div>
         </div>
 
+        <% if (enviada) { %>
+            <div class="aviso aviso-info" role="status">
+                <%- icone('info') %>
+                <div><strong>Solicitação enviada em <%= dataBr(enviada) %></strong> O setor de estágios vai revisar e aprovar. Se precisar corrigir algo, altere e envie de novo.</div>
+            </div>
+        <% } else if (solicitacao) { %>
+            <div class="aviso aviso-info" role="status">
+                <%- icone('info') %>
+                <div><strong>Enviada pelo estudante em <%= dataBr(solicitacao.enviadoEm) %></strong> Revise o que foi preenchido, complete o que faltar e conclua a inclusão para aprovar o estágio.</div>
+            </div>
+        <% } %>
+
         <% if (erros.length) { %><div class="flash flash-error" role="alert"><ul><% erros.forEach((e) => { %><li><%= e %></li><% }) %></ul></div><% } %>
 
-        <form action="/professor/estagios" method="POST" class="card wizard" data-wizard data-wizard-inicio="<%= etapaInicial %>">
-            <input type="hidden" name="rascunho_id" value="<%= rascunhoId %>">
+        <form action="<%= estudante ? '/aluno/estagio' : '/professor/estagios' %>" method="POST" class="card wizard" data-wizard data-wizard-inicio="<%= etapaInicial %>">
+            <% if (!estudante) { %><input type="hidden" name="rascunho_id" value="<%= rascunhoId %>"><% } %>
             <input type="hidden" name="passo" value="<%= valores.passo || 0 %>">
             <ol class="wizard-etapas" data-wizard-etapas hidden></ol>
             <p class="wizard-erro flash flash-error" data-wizard-erro role="alert" hidden></p>
 
+            <% if (estudante) { %>
+            <section class="form-secao" data-passo data-titulo="Estagiário">
+                <h2>Seus dados</h2>
+                <input type="hidden" name="modo" value="existente">
+                <input type="hidden" name="aluno_id" value="<%= estudante.usuario_id %>">
+                <dl class="summary-details">
+                    <div><dt>Estudante</dt><dd><%= estudante.nome %></dd></div>
+                    <div><dt>Curso</dt><dd><%= estudante.curso || 'Não informado' %></dd></div>
+                    <div><dt>Matrícula</dt><dd><%= estudante.matricula || 'Não informada' %></dd></div>
+                </dl>
+                <% if (!estudante.matricula) { %>
+                    <p class="flash flash-error">Informe sua matrícula em <a href="/perfil">Meu perfil</a> antes de enviar a solicitação.</p>
+                <% } %>
+                <p class="text-muted">Algum dado errado? Corrija em <a href="/perfil">Meu perfil</a>.</p>
+            <% } else { %>
             <section class="form-secao" data-passo data-titulo="Estagiário" data-estagiario>
                 <h2>Quem é o estagiário?</h2>
                 <fieldset class="curso-fieldset">
@@ -88,14 +120,15 @@
                             <small>Conta Google que o estudante usará para entrar.</small>
                         </div>
                         <div class="form-field">
-                            <label for="matricula">Matrícula <span class="text-muted">(opcional)</span></label>
-                            <input type="text" id="matricula" name="matricula" placeholder="Ex.: 2025008076" maxlength="20" inputmode="numeric" pattern="[0-9]*" title="Apenas números, por exemplo 2025008076" value="<%= valores.matricula || '' %>">
+                            <label for="matricula">Matrícula</label>
+                            <input type="text" id="matricula" name="matricula" required placeholder="Ex.: 2025008076" maxlength="20" inputmode="numeric" pattern="[0-9]*" title="Apenas números, por exemplo 2025008076" value="<%= valores.matricula || '' %>">
                         </div>
                     </div>
                     <div class="agenda-fields">
                         <%- include('partials/curso-picker', { cursos, selecionado: valores.curso || '', legenda: 'Curso', emLinha: true }) %>
                     </div>
                 </div>
+            <% } %>
 
                 <%- include('partials/estagio-estudante-campos', { campos: valores, anosCurso }) %>
             </section>
@@ -127,17 +160,30 @@
             </section>
 
             <section class="form-secao" data-passo data-titulo="Revisão" hidden>
-                <h2>Revise e conclua</h2>
-                <p class="text-muted">Ao concluir, o estágio fica em andamento<span data-modo-texto="novo"> e a conta do estudante é criada</span>.</p>
+                <% if (estudante) { %>
+                    <h2>Revise e envie</h2>
+                    <p class="text-muted">O setor de estágios recebe a solicitação, confere os dados e aprova. Você é avisado na sua tela inicial.</p>
+                <% } else { %>
+                    <h2>Revise e conclua</h2>
+                    <p class="text-muted">Ao concluir, o estágio fica em andamento<span data-modo-texto="novo"> e a conta do estudante é criada</span>.</p>
+                <% } %>
                 <dl class="summary-details" data-wizard-resumo></dl>
             </section>
 
             <div class="form-actions wizard-acoes">
                 <button type="button" class="btn-secondary" data-wizard-voltar hidden><%- icone('esquerda') %> Voltar</button>
                 <button type="button" data-wizard-avancar hidden>Continuar <%- icone('direita') %></button>
-                <button type="submit" class="btn-success" data-wizard-enviar><%- icone('check') %> Concluir inclusão</button>
-                <button type="submit" class="btn-secondary" formaction="/professor/estagios/rascunho" formnovalidate data-wizard-livre>Salvar rascunho</button>
-                <a href="/professor/estagios" class="btn btn-ghost wizard-cancelar">Cancelar</a>
+                <% if (estudante) { %>
+                    <button type="submit" class="btn-success" name="acao" value="enviar" data-wizard-enviar><%- icone('check') %> <%= enviada ? 'Enviar alterações' : 'Enviar para o setor de estágios' %></button>
+                    <% if (!enviada) { %>
+                        <button type="submit" class="btn-secondary" name="acao" value="rascunho" formnovalidate data-wizard-livre>Salvar rascunho</button>
+                    <% } %>
+                    <a href="/aluno/dashboard" class="btn btn-ghost wizard-cancelar">Cancelar</a>
+                <% } else { %>
+                    <button type="submit" class="btn-success" data-wizard-enviar><%- icone('check') %> <%= solicitacao ? 'Aprovar e incluir estágio' : 'Concluir inclusão' %></button>
+                    <button type="submit" class="btn-secondary" formaction="/professor/estagios/rascunho" formnovalidate data-wizard-livre>Salvar rascunho</button>
+                    <a href="/professor/estagios" class="btn btn-ghost wizard-cancelar">Cancelar</a>
+                <% } %>
             </div>
         </form>
     </main>
