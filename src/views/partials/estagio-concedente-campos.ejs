@@ -3,11 +3,12 @@
     Parâmetros: campos, concedentes, supervisores, supervisoresInternos,
     supervisorId, cargaHoraria, tiposEstagio, limiteAtividades, minimoAtividades,
     formatarDocumento, exigir (opcional), empresaLegada (opcional: empresa de um
-    estágio antigo, sem concedente cadastrada) %>
+    estágio antigo, sem concedente cadastrada), exigirSupervisor (opcional) %>
 <%
     const novo = typeof exigir === 'undefined' || exigir;
     const legado = typeof empresaLegada !== 'undefined' && empresaLegada && !campos.concedente_id ? empresaLegada : '';
-    const gestorDoSetor = user.cargo === 'admin' || (user.papeis && user.papeis.servidor);
+    const gestorDoSetor = Boolean(user && (user.cargo === 'admin' || (user.papeis && user.papeis.servidor)));
+    const supervisorObrigatorio = typeof exigirSupervisor !== 'undefined' && exigirSupervisor;
     // o CPF dos supervisores só vai para a página do setor de estágios; os demais
     // só sabem se ele já está cadastrado
     const grupos = [['Supervisores externos', supervisores], ['Professores e servidores', supervisoresInternos]];
@@ -41,10 +42,10 @@
     <h3 class="form-subtitulo">Supervisor na concedente</h3>
     <div class="form-grid">
         <div class="form-field">
-            <label for="supervisor">Supervisor <span class="text-muted">(opcional)</span></label>
-            <select id="supervisor" name="supervisor_id" data-resumo="Supervisor" data-resumo-vazio="Definir depois" data-supervisor-select
+            <label for="supervisor">Supervisor<% if (!supervisorObrigatorio) { %> <span class="text-muted">(opcional)</span><% } %></label>
+            <select id="supervisor" name="supervisor_id" <%= supervisorObrigatorio ? 'required' : '' %> data-resumo="Supervisor" data-resumo-vazio="Definir depois" data-supervisor-select
                 data-diferente-de="#orientador" data-diferente-msg="Supervisor e orientador não podem ser a mesma pessoa.">
-                <option value="">Definir depois</option>
+                <option value=""><%= supervisorObrigatorio ? 'Selecione o supervisor' : 'Definir depois' %></option>
                 <% grupos.filter(([, pessoas]) => pessoas.length).forEach(([rotulo, pessoas]) => { %>
                     <optgroup label="<%= rotulo %>">
                         <% pessoas.forEach((p) => { %>
@@ -53,7 +54,7 @@
                     </optgroup>
                 <% }) %>
             </select>
-            <small>Pessoa da concedente que acompanha o estagiário e valida as atividades.</small>
+            <small>Pessoa da concedente que acompanha o estagiário e valida as atividades.<% if (supervisorObrigatorio) { %> Se não estiver na lista, peça o cadastro ao setor de estágios.<% } %></small>
         </div>
         <div class="form-field" data-supervisor-cpf>
             <label for="supervisor_cpf">CPF do supervisor</label>

@@ -26,6 +26,7 @@
         </div>
         <h1 class="sr-only">Acompanhamento dos estágios</h1>
 
+        <%- include('partials/estagios_a_aprovar') %>
         <% if (typeof solicitacoesPendentes !== 'undefined' && solicitacoesPendentes > 0) { %>
             <section class="card pending-requests-banner" aria-label="Solicitações de supervisores externos">
                 <div>
@@ -239,8 +240,9 @@
                         </ul>
                     <% } %>
                     <div class="modal-acoes">
-                        <a href="<%= a.etapa === 'lista_espera' && !a.arquivado ? '/professor/cadastro-aluno/' + a.usuario_id : '/professor/aluno/' + a.usuario_id %>" class="btn btn-sm">
-                            <%- icone(a.etapa === 'lista_espera' && !a.arquivado ? 'check' : 'olho') %> <%= a.etapa === 'lista_espera' && !a.arquivado ? 'Aprovar cadastro' : 'Abrir ficha do estudante' %>
+                        <% const aprovar = a.arquivado ? '' : (a.solicitacao_id ? '/professor/estagios/novo?rascunho=' + a.solicitacao_id : (a.etapa === 'lista_espera' ? '/professor/cadastro-aluno/' + a.usuario_id : '')); %>
+                        <a href="<%= aprovar || '/professor/aluno/' + a.usuario_id %>" class="btn btn-sm">
+                            <%- icone(aprovar ? 'check' : 'olho') %> <%= !aprovar ? 'Abrir ficha do estudante' : (a.solicitacao_id ? 'Revisar e aprovar' : 'Aprovar cadastro') %>
                         </a>
                         <%- include('partials/acomp_acoes', { a, voltarPara, comRotulo: true }) %>
                     </div>

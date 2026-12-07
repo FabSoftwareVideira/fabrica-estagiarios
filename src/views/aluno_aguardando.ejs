@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro em análise · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <%- include('partials/estilos') %>
+</head>
+<body>
+    <%- include('partials/header') %>
+
+    <main id="conteudo" class="container">
+        <%- include('partials/breadcrumb', { itens: [{ texto: 'Meu cadastro' }] }) %>
+        <%- include('partials/flash') %>
+        <% if (arquivado) { %>
+            <section class="card">
+                <h1>Cadastro arquivado</h1>
+                <p>Seu cadastro foi arquivado antes da aprovação. Procure o setor de estágios.</p>
+            </section>
+        <% } else { %>
+            <section class="card">
+                <div class="card-header">
+                    <h1>Seu cadastro está em análise</h1>
+                    <%- include('partials/status', { classe: 'status-waiting', label: 'Aguardando aprovação' }) %>
+                </div>
+                <p>O orientador ou o setor de estágios vai conferir os dados e aprovar. Depois disso, atualize esta página para registrar atividades e acessar suas fichas.</p>
+                <dl class="summary-details">
+                    <div><dt>Enviado em</dt><dd><%= dataBr(enviadoEm) %></dd></div>
+                    <div><dt>Orientador</dt><dd><%= orientador || 'Não informado' %></dd></div>
+                    <div><dt>Concedente</dt><dd><%= concedente || 'Não informada' %></dd></div>
+                </dl>
+                <div class="form-actions">
+                    <a href="/aluno/estagio" class="btn btn-secondary"><%- icone('caneta') %> Ver ou alterar o cadastro</a>
+                </div>
+            </section>
+        <% } %>
+    </main>
+
+    <%- include('partials/footer') %>
+</body>
+</html>

@@ -41,6 +41,7 @@ async function listarEstudantes({ arquivados = false } = {}) {
                    - (a.horas_cumpridas_em AT TIME ZONE 'America/Sao_Paulo')::date) AS dias_desde_termino,
                EXISTS (SELECT 1 FROM bancas br WHERE br.aluno_id = a.usuario_id AND br.situacao = 'realizada') AS banca_realizada,
                (SELECT rel.situacao FROM relatorios rel WHERE rel.aluno_id = a.usuario_id AND rel.versao_estagio = a.versao_estagio) AS relatorio_situacao,
+               (SELECT r.id FROM estagios_rascunhos r WHERE r.aluno_id = a.usuario_id AND r.enviado_em IS NOT NULL AND a.status = 'lista_espera') AS solicitacao_id,
                (a.aviso_conclusao_manual_em AT TIME ZONE 'America/Sao_Paulo')::date
                    = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date AS aviso_enviado_hoje,
                ${CAMPOS_DESLIGAMENTO}
@@ -64,7 +65,8 @@ function detalhar(linha) {
     const dias = Number(linha.dias_sem_registro) || 0;
     const pendencias = [];
 
-    if (etapa.chave === 'lista_espera') pendencias.push('Aguardando aprovação do cadastro');
+    if (linha.solicitacao_id) pendencias.push('Estágio enviado pelo estudante: aguarda aprovação');
+    else if (etapa.chave === 'lista_espera') pendencias.push('O estudante ainda não enviou o cadastro do estágio');
     if (etapa.chave === 'desligado') pendencias.push(`Desligado de ${linha.desligamento_empresa || 'empresa não informada'} em ${formatarDataBr(linha.desligado_em)}${linha.desligamento_motivo ? ` (${linha.desligamento_motivo})` : ''}: aguarda novo estágio`);
     if (!linha.curso) pendencias.push('Curso não informado');
     if (!['lista_espera', 'desligado'].includes(etapa.chave) && !linha.orientador_id) pendencias.push('Sem orientador');

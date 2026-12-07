@@ -3,9 +3,17 @@
 // src/routes/auth.js após login local (e-mail + senha).
 
 const alunosModel = require('../models/alunos');
+const desligamentosModel = require('../models/desligamentos');
+const rascunhosEstagioModel = require('../models/estagiosRascunhos');
 const usuariosModel = require('../models/usuarios');
 const { estagioStatus } = require('../config/status');
 const { papeisDoPerfil, temAlunosProprios, veTodosOsEstagios } = require('../config/papeis');
+
+// Estudante que nunca teve um estágio aprovado: só vê o próprio cadastro. Quem
+// voltou à lista de espera por um desligamento continua com o histórico e as fichas.
+async function aguardandoAprovacao(aluno) {
+    return aluno.status === 'lista_espera' && (await desligamentosModel.listar(aluno.usuario_id)).length === 0;
+}
 
 async function attachUser(req, res, next) {
     if (req.session.user) {
@@ -38,7 +46,9 @@ async function attachUser(req, res, next) {
     // raiz das telas de alunos e fichas, que ficam separadas da Administração.
     res.locals.raizNav = (usuario) => {
         if (!usuario) return { texto: 'Início', href: '/' };
-        if (usuario.tipo === 'aluno') return { texto: 'Início', href: '/aluno/dashboard' };
+        if (usuario.tipo === 'aluno') {
+            return res.locals.estudantePendente ? { texto: 'Meu cadastro', href: '/aluno/aguardando' } : { texto: 'Início', href: '/aluno/dashboard' };
+        }
         if (usuario.cargo === 'supervisor') return { texto: 'Supervisionados', href: '/professor/dashboard' };
         return { texto: 'Início', href: '/professor/inicio' };
     };
@@ -62,15 +72,22 @@ async function attachUser(req, res, next) {
     // usado pelo header pra só mostrar "Nova Atividade" quando o estágio
     // estiver em andamento (a checagem que vale de verdade é o middleware
     // requireEmAndamento nas rotas — isso aqui é só pra não exibir link morto)
+    res.locals.estudantePendente = false;
     if (req.session.user && req.session.user.tipo === 'aluno') {
         try {
             const aluno = await alunosModel.buscarPorUsuarioId(req.session.user.id);
             res.locals.alunoStatus = aluno ? aluno.status : null;
             res.locals.alunoEncerrado = Boolean(aluno && aluno.encerrado_em);
+            // só para o menu; quem bloqueia as rotas é requireEstagioAprovado
+            res.locals.estudantePendente = !aluno || await aguardandoAprovacao(aluno);
         } catch (err) {
             res.locals.alunoStatus = null;
         }
     }
+
+    // destaque dos estágios enviados pelos estudantes, para quem aprova todos
+    const aprovaTodos = req.session.user && req.session.user.tipo === 'professor' && veTodosOsEstagios(req.session.user);
+    res.locals.estagiosParaAprovar = aprovaTodos && req.method === 'GET' ? await rascunhosEstagioModel.contarSolicitacoes() : 0;
 
     next();
 }
@@ -123,15 +140,21 @@ async function requireEmAndamento(req, res, next) {
     next();
 }
 
-// bloqueia acesso às rotas de aluno até ele completar a matrícula
-// (o GitHub não fornece isso no OAuth, então pedimos numa telinha à parte
-// logo após o primeiro login)
+// Conta sem cadastro de estudante (de quando entrar já criava a conta): sai da
+// conta e vai para o primeiro cadastro, como quem entra pela primeira vez.
 async function requireAlunoCompleto(req, res, next) {
     const aluno = await alunosModel.buscarPorUsuarioId(req.session.user.id);
     if (!aluno) {
-        return res.redirect('/aluno/completar-cadastro');
+        await iniciarCadastro(req, await usuariosModel.buscarPorId(req.session.user.id));
+        return res.redirect('/cadastro');
     }
     req.aluno = aluno;
+    next();
+}
+
+// Nada de painel, atividades ou fichas antes da aprovação do primeiro estágio.
+async function requireEstagioAprovado(req, res, next) {
+    if (await aguardandoAprovacao(req.aluno)) return res.redirect('/aluno/aguardando');
     next();
 }
 
@@ -157,6 +180,21 @@ function iniciarSessao(req, user) {
     });
 }
 
+// Login de quem não tem cadastro: a sessão não tem usuário, só os dados do
+// Google, e dá acesso apenas a /cadastro.
+function iniciarCadastro(req, conta) {
+    return new Promise((resolve, reject) => {
+        req.session.regenerate((erro) => {
+            if (erro) return reject(erro);
+            req.session.novoEstudante = {
+                usuarioId: conta.id || null, nome: conta.nome, email: conta.email,
+                googleId: conta.google_id || null, avatarUrl: conta.avatar_url || null,
+            };
+            resolve();
+        });
+    });
+}
+
 function setFlash(req, type, message) {
     req.session.flash = { type, message };
 }
@@ -168,7 +206,10 @@ module.exports = {
     requireAdmin,
     requireEmAndamento,
     requireAlunoCompleto,
+    requireEstagioAprovado,
+    aguardandoAprovacao,
     requireNomeConfirmado,
     setFlash,
     iniciarSessao,
+    iniciarCadastro,
 };

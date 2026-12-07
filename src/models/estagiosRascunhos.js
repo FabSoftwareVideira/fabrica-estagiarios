@@ -20,19 +20,29 @@ async function listar() {
     return rows;
 }
 
-// Solicitações enviadas pelos estudantes que ainda aguardam o setor.
-async function listarSolicitacoes() {
+const SOLICITACOES = `FROM estagios_rascunhos r
+         JOIN alunos a ON a.usuario_id = r.aluno_id
+         JOIN usuarios u ON u.id = a.usuario_id
+         WHERE r.enviado_em IS NOT NULL AND a.status = 'lista_espera' AND NOT a.arquivado AND u.ativo`;
+
+// Solicitações enviadas pelos estudantes que ainda aguardam aprovação: todas
+// (setor de estágios) ou só as que indicam um orientador.
+async function listarSolicitacoes({ orientadorId = null } = {}) {
     const { rows } = await pool.query(
         `SELECT r.id, r.dados, r.enviado_em, r.atualizado_em, r.aluno_id, u.nome AS estagiario, a.curso,
                 (SELECT nome FROM concedentes WHERE id = CASE WHEN r.dados->>'concedente_id' ~ '^[0-9]+$'
-                    THEN (r.dados->>'concedente_id')::int END) AS concedente
-         FROM estagios_rascunhos r
-         JOIN alunos a ON a.usuario_id = r.aluno_id
-         JOIN usuarios u ON u.id = a.usuario_id
-         WHERE r.enviado_em IS NOT NULL AND a.status = 'lista_espera' AND NOT a.arquivado AND u.ativo
-         ORDER BY r.enviado_em`
+                    THEN (r.dados->>'concedente_id')::int END) AS concedente,
+                (SELECT nome FROM usuarios WHERE id::text = r.dados->>'orientador_id') AS orientador
+         ${SOLICITACOES} AND ($1::text IS NULL OR r.dados->>'orientador_id' = $1)
+         ORDER BY r.enviado_em`,
+        [orientadorId ? String(orientadorId) : null]
     );
     return rows;
+}
+
+async function contarSolicitacoes() {
+    const { rows } = await pool.query(`SELECT COUNT(*)::int AS total ${SOLICITACOES}`);
+    return rows[0] ? rows[0].total : 0;
 }
 
 // O que o setor enxerga: os próprios rascunhos e as solicitações já enviadas.
@@ -103,5 +113,5 @@ async function listarEstudantesEmEspera() {
 }
 
 module.exports = {
-    listar, listarSolicitacoes, buscarDoSetor, buscarDoAluno, salvar, salvarDoAluno, excluir, excluirDoAluno, listarEstudantesEmEspera,
+    listar, listarSolicitacoes, contarSolicitacoes, buscarDoSetor, buscarDoAluno, salvar, salvarDoAluno, excluir, excluirDoAluno, listarEstudantesEmEspera,
 };

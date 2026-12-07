@@ -1,8 +1,7 @@
 // Área do estudante (/aluno). Cada rota só usa o id da própria sessão.
 const router = require('express').Router();
-const { requireRole, requireEmAndamento, requireAlunoCompleto } = require('../middleware/auth');
+const { requireRole, requireEmAndamento, requireAlunoCompleto, requireEstagioAprovado } = require('../middleware/auth');
 const { requireEstagioConcluido, requireListaDeEspera, requireRelatorio, carregarAtividadeDoEstudante } = require('../middleware/estudante');
-const cadastro = require('../controllers/aluno/cadastro');
 const estagio = require('../controllers/aluno/estagio');
 const painel = require('../controllers/aluno/painel');
 const desligamentos = require('../controllers/aluno/desligamentos');
@@ -12,15 +11,15 @@ const relatorio = require('../controllers/aluno/relatorio');
 const atividades = require('../controllers/aluno/atividades');
 
 router.use(requireRole('aluno'));
-
-// antes do requireAlunoCompleto de propósito: é a rota que resolve essa pendência
-router.get('/completar-cadastro', cadastro.formulario);
-router.post('/completar-cadastro', cadastro.concluir);
 router.use(requireAlunoCompleto);
 
-router.get('/dashboard', painel.dashboard);
+// enquanto o primeiro estágio não é aprovado, só estas rotas respondem
+router.get('/aguardando', estagio.aguardando);
 router.get('/estagio', requireListaDeEspera, estagio.formulario);
 router.post('/estagio', requireListaDeEspera, estagio.enviar);
+router.use(requireEstagioAprovado);
+
+router.get('/dashboard', painel.dashboard);
 
 router.post('/desligamentos/:id/aproveitar', desligamentos.aproveitar);
 router.get('/desligamentos/:id/ficha-acompanhamento', desligamentos.fichaAcompanhamento);

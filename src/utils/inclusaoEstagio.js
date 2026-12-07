@@ -1,8 +1,10 @@
 // Formulário de inclusão de estágio, em etapas: estagiário → orientador →
-// concedente → horários → revisão. É usado por duas pessoas:
+// concedente → horários → revisão. É usado por:
 // - o setor de estágios (/professor/estagios), que conclui a inclusão;
-// - o próprio estudante (/aluno/estagio), que preenche e envia para o setor
-//   aprovar. O estudante não cadastra concedente: escolhe uma da lista.
+// - o próprio estudante, no primeiro cadastro (/cadastro, ainda sem conta) ou
+//   depois (/aluno/estagio): preenche e envia para aprovação. Ele não cadastra
+//   concedente nem supervisor: escolhe da lista;
+// - o orientador escolhido pelo estudante, que revisa e aprova a solicitação.
 const alunosModel = require('../models/alunos');
 const usuariosModel = require('../models/usuarios');
 const rascunhosModel = require('../models/estagiosRascunhos');
@@ -62,7 +64,8 @@ function corpoDosHorarios(dados) {
 }
 
 // Confere o formulário completo. Marca em dados.etapaComErro a primeira etapa com problema.
-// doEstudante: o próprio estudante preenche (sempre "estudante já cadastrado").
+// doEstudante: o próprio estudante preenche. No primeiro cadastro (modo "novo"), a
+// rota já conferiu que o e-mail do Google não tem cadastro.
 async function validar(dados, { doEstudante = false } = {}) {
     const erros = [];
     const errar = (etapa, mensagem) => {
@@ -83,13 +86,18 @@ async function validar(dados, { doEstudante = false } = {}) {
     } else {
         if (!dados.nome) errar(0, 'Informe o nome completo do estudante.');
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) errar(0, 'Informe um e-mail válido para o estudante.');
-        else if (await usuariosModel.buscarPorEmail(dados.email)) errar(0, 'Já existe uma conta com este e-mail. Se o estudante já se cadastrou, escolha-o em "Estudante já cadastrado".');
+        else if (!doEstudante && await usuariosModel.buscarPorEmail(dados.email)) errar(0, 'Já existe uma conta com este e-mail. Se o estudante já se cadastrou, escolha-o em "Estudante já cadastrado".');
         if (!dados.curso) errar(0, 'Selecione o curso do estudante.');
         if (!lerMatricula(dados.matricula).valida) errar(0, MENSAGEM_MATRICULA);
-        else if (await alunosModel.buscarPorMatricula(dados.matricula)) errar(0, 'Já existe um estudante com esta matrícula.');
+        else if (await alunosModel.buscarPorMatricula(dados.matricula)) {
+            errar(0, doEstudante
+                ? 'Esta matrícula já está cadastrada com outro e-mail. Entre com a conta Google daquele e-mail ou procure o setor de estágios.'
+                : 'Já existe um estudante com esta matrícula.');
+        }
     }
 
     if (!dados.orientador_id) errar(1, 'Selecione o professor orientador.');
+    if (doEstudante && !dados.supervisor_id) errar(2, 'Selecione o supervisor. Se ele não estiver na lista, peça o cadastro ao setor de estágios.');
     const erroResponsaveis = await validarResponsaveis(dados.supervisor_id || null, dados.orientador_id || null);
     if (erroResponsaveis) errar(dados.supervisor_id ? 2 : 1, erroResponsaveis);
 
@@ -106,26 +114,31 @@ async function validar(dados, { doEstudante = false } = {}) {
 }
 
 // Variáveis da tela. "estudante" é o aluno que preenche a própria solicitação;
-// "solicitacao" é a solicitação de um estudante aberta pelo setor.
+// "solicitacao" é a solicitação de um estudante aberta por quem aprova; se for o
+// orientador escolhido, solicitacao.doOrientador é o id dele.
 async function montarTela({ dados = {}, rascunhoId = '', erros = [], estudante = null, solicitacao = null } = {}) {
+    const doOrientador = solicitacao && solicitacao.doOrientador;
     const [emEspera, professores, supervisores, supervisoresInternos, concedentes] = await Promise.all([
-        estudante ? [] : rascunhosModel.listarEstudantesEmEspera(),
+        estudante || doOrientador ? [] : rascunhosModel.listarEstudantesEmEspera(),
         usuariosModel.listarProfessores(),
         usuariosModel.listarSupervisores(),
         usuariosModel.listarSupervisoresInternos(),
         concedentesModel.listarParaSelecao(),
     ]);
-    // o estudante vê só nomes: CPF de supervisor e documento de concedente ficam com o setor
-    const semDocumentos = (lista) => (estudante ? lista.map(({ id, nome, ativo }) => ({ id, nome, ativo })) : lista);
+    // CPF de supervisor e documento de concedente ficam com o setor; os demais
+    // veem só nomes e se o supervisor já tem CPF cadastrado
+    const semDocumentos = (lista) => (estudante || doOrientador ? lista.map(({ id, nome, ativo, cpf }) => ({ id, nome, ativo, cpf: Boolean(cpf) })) : lista);
     const valores = { modo: emEspera.length ? 'existente' : 'novo', horarios: {}, passo: 0, ...dados };
-    if (estudante) Object.assign(valores, { modo: 'existente', aluno_id: String(estudante.usuario_id) });
+    if (estudante) Object.assign(valores, estudante.novo ? { modo: 'novo' } : { modo: 'existente', aluno_id: String(estudante.usuario_id) });
+    if (doOrientador && [...supervisores, ...supervisoresInternos].some((s) => s.cpf && String(s.id) === String(valores.supervisor_id))) valores.supervisor_cpf = '';
     // horários no formato do formulário compartilhado
     const horarioTrabalho = {};
     for (const [dia, h] of Object.entries(valores.horarios || {})) {
         if (h.marcado && h.inicio && h.fim) horarioTrabalho[dia] = { inicio: h.inicio, fim: h.fim };
     }
     return {
-        valores, rascunhoId, erros, emEspera, professores, estudante, solicitacao,
+        valores, rascunhoId, erros, emEspera, estudante, solicitacao,
+        professores: doOrientador ? professores.filter((p) => Number(p.id) === Number(doOrientador)) : professores,
         supervisores: semDocumentos(supervisores), supervisoresInternos: semDocumentos(supervisoresInternos), concedentes: semDocumentos(concedentes),
         anosCurso: dadosEstagio.ANOS_CURSO, tiposEstagio: dadosEstagio.TIPOS_ESTAGIO,
         limiteAtividades: dadosEstagio.LIMITE_ATIVIDADES, minimoAtividades: dadosEstagio.MINIMO_ATIVIDADES, formatarDocumento,

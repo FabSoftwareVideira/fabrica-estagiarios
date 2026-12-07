@@ -22,27 +22,27 @@
             <a href="/professor/estagios/novo" class="btn btn-success"><%- icone('mais') %> Incluir estágio</a>
         </div>
 
-        <section class="card" aria-labelledby="titulo-solicitacoes">
+        <section class="card <%= solicitacoes.length ? 'card-destaque' : '' %>" aria-labelledby="titulo-solicitacoes">
             <div class="card-header">
                 <div>
-                    <h2 id="titulo-solicitacoes">Solicitações dos estudantes <span class="contagem"><%= solicitacoes.length %></span></h2>
-                    <p class="text-muted">Estágios cadastrados pelos próprios estudantes. Revise, complete o que faltar e conclua a inclusão para aprovar.</p>
+                    <h2 id="titulo-solicitacoes">Estágios para aprovar <span class="contagem"><%= solicitacoes.length %></span></h2>
+                    <p class="text-muted">Cadastrados pelos próprios estudantes, que só registram atividades depois da aprovação. O orientador escolhido também pode aprovar.</p>
                 </div>
             </div>
             <% if (!solicitacoes.length) { %>
-                <p class="empty-state">Nenhuma solicitação aguardando. Os estudantes enviam a solicitação pela tela inicial deles.</p>
+                <p class="empty-state">Nenhuma solicitação aguardando. Os estudantes cadastram o estágio no primeiro acesso.</p>
             <% } else { %>
                 <ul class="docs-lista">
                     <% solicitacoes.forEach((s) => { %>
                         <li>
                             <span class="doc-nome">
                                 <%= s.estagiario %>
-                                <small><%= s.concedente || 'Concedente não informada' %> · enviada em <%= new Date(s.enviado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) %></small>
+                                <small><%= s.concedente || 'Concedente não informada' %> · orientador: <%= s.orientador || 'não informado' %> · enviada em <%= new Date(s.enviado_em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) %></small>
                             </span>
                             <span class="table-actions">
                                 <a href="/professor/estagios/novo?rascunho=<%= s.id %>" class="btn btn-success btn-sm"><%- icone('check') %> Revisar e aprovar</a>
                                 <form action="/professor/estagios/rascunhos/<%= s.id %>/excluir" method="POST">
-                                    <button type="submit" class="btn-ghost btn-sm" data-confirmar="Excluir a solicitação de <%= s.estagiario %>? O estudante continua na lista de espera e pode enviar outra.">Excluir</button>
+                                    <button type="submit" class="btn-ghost btn-sm" data-confirmar="Excluir a solicitação de <%= s.estagiario %>? O estudante continua sem acesso e precisa preencher e enviar outra.">Excluir</button>
                                 </form>
                             </span>
                         </li>

@@ -33,7 +33,8 @@
             <% if (user) { %>
                 <% const ativo = (condicao) => (condicao ? 'active' : ''); %>
                 <% const atual = (condicao) => (condicao ? 'aria-current="page"' : ''); %>
-                <% if (!(user.cargo === 'supervisor' && !user.supervisorAprovado)) { %>
+                <%# supervisor sem aprovação e estudante sem estágio aprovado: só o menu da conta %>
+                <% if (!(user.cargo === 'supervisor' && !user.supervisorAprovado) && !locals.estudantePendente) { %>
                 <div class="nav-links">
                     <% if (user.tipo === 'aluno') { %>
                         <% const noDash = currentPath === '/aluno/dashboard'; %>
@@ -56,8 +57,9 @@
                             <a href="/professor/acompanhamento" class="nav-link <%= ativo(emAcompanhamento) %>"><%- icone('olho') %> Acompanhamento</a>
                         <% } %>
                         <%# o setor de estágios é quem costuma receber o estudante: inclui o estágio %>
-                        <% if (!externo && papeis.servidor) { %>
-                            <a href="/professor/estagios" class="nav-link <%= ativo(emInclusao) %>"><%- icone('mais') %> Inclusão de estágios</a>
+                        <% const aAprovar = locals.estagiosParaAprovar || 0; %>
+                        <% if (!externo && (papeis.servidor || (user.cargo === 'admin' && aAprovar))) { %>
+                            <a href="/professor/estagios" class="nav-link <%= ativo(emInclusao) %>"><%- icone('mais') %> Inclusão de estágios<% if (aAprovar) { %> <span class="nav-contagem" title="Estágios para aprovar"><%= aAprovar %><span class="sr-only"> para aprovar</span></span><% } %></a>
                         <% } %>
                         <% if (externo || papeis.orientador || papeis.supervisor) { %>
                             <a href="/professor/dashboard" class="nav-link <%= ativo(!emFichas && !emBancas && !emAdmin && !emAcompanhamento && !emInclusao && !emEmails && !emIndicadores && currentPath.startsWith('/professor') && currentPath !== '/professor/fichas') %>"><%- icone('usuarios') %> <%= externo ? 'Supervisionados' : 'Estagiários' %></a>

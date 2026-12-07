@@ -1,5 +1,5 @@
 // O estudante cadastra o próprio estágio na mesma tela da inclusão feita pelo
-// setor. Ele continua na lista de espera; o setor de estágios revisa e aprova.
+// setor. Ele continua na lista de espera até alguém revisar e aprovar.
 // O estudante não cadastra concedente: escolhe uma da lista.
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,10 +25,9 @@ const solicitacao = (extra = {}) => ({
 });
 const pedidoDaCarla = async () => (await amb.sql('SELECT id, dados, enviado_em FROM estagios_rascunhos WHERE aluno_id = $1', [carla]))[0];
 
-test('a tela inicial leva o estudante da lista de espera ao cadastro do estágio', async () => {
-    const painel = await (await amb.pedir('/aluno/dashboard', { como: carla })).text();
-    assert.match(painel, /Cadastre o seu estágio/);
-    assert.match(painel, /href="\/aluno\/estagio"[^>]*>[\s\S]*?Cadastrar meu estágio/);
+test('quem nunca teve estágio aprovado é levado ao cadastro do estágio', async () => {
+    assert.equal((await amb.pedir('/aluno/dashboard', { como: carla })).local, '/aluno/aguardando');
+    assert.equal((await amb.pedir('/aluno/aguardando', { como: carla })).local, '/aluno/estagio');
 
     // quem já tem estágio não usa essa tela
     assert.equal((await amb.pedir('/aluno/estagio', { como: ana })).local, '/aluno/dashboard');
@@ -40,7 +39,7 @@ test('o estudante vê a mesma tela, mas só escolhe a concedente e não vê docu
     await amb.sql("UPDATE professores SET cpf = '52998224725' WHERE usuario_id = $1", [externo]);
     const tela = await (await amb.pedir('/aluno/estagio', { como: carla })).text();
     for (const trecho of ['Cadastrar meu estágio', 'Seus dados', 'Carla Costa', 'data-titulo="Concedente"', 'Agro Vale Ltda',
-        'peça o cadastro ao setor', 'Enviar para o setor de estágios', 'name="acao" value="rascunho"']) {
+        'peça o cadastro ao setor', 'Enviar para aprovação', 'name="acao" value="rascunho"']) {
         assert.ok(tela.includes(trecho), trecho);
     }
     assert.doesNotMatch(tela, /Estudante já cadastrado|Novo estudante/);
@@ -58,7 +57,6 @@ test('rascunho fica só com o estudante; enviado, vai para o setor e ele continu
     assert.equal(rascunho.dados.orientador_id, String(orientadora));
     assert.doesNotMatch(await (await amb.pedir('/professor/estagios', { como: servidora })).text(), /Carla Costa/);
     assert.equal((await amb.pedir(`/professor/estagios/novo?rascunho=${rascunho.id}`, { como: servidora })).local, '/professor/estagios');
-    assert.match(await (await amb.pedir('/aluno/dashboard', { como: carla })).text(), /Continuar o cadastro/);
     assert.match(await (await amb.pedir('/aluno/estagio', { como: carla })).text(), new RegExp(`<option value="${orientadora}" selected`));
 
     // envio com problema volta para a tela com o que foi digitado
@@ -70,15 +68,16 @@ test('rascunho fica só com o estudante; enviado, vai para o setor e ele continu
     assert.equal((await pedidoDaCarla()).enviado_em, null);
 
     const r = await amb.pedir('/aluno/estagio', { como: carla, corpo: solicitacao() });
-    assert.equal(r.local, '/aluno/dashboard');
+    assert.equal(r.local, '/aluno/aguardando');
     assert.match(amb.flash(carla).message, /Solicitação enviada/);
     const enviada = await pedidoDaCarla();
     assert.ok(enviada.enviado_em);
     assert.equal((await amb.sql('SELECT status FROM alunos WHERE usuario_id = $1', [carla]))[0].status, 'lista_espera');
 
-    const painel = await (await amb.pedir('/aluno/dashboard', { como: carla })).text();
-    assert.match(painel, /Solicitação de estágio enviada/);
-    assert.match(painel, /Ver ou alterar a solicitação/);
+    const espera = await (await amb.pedir('/aluno/aguardando', { como: carla })).text();
+    assert.match(espera, /Seu cadastro está em análise/);
+    assert.match(espera, /Olga Orientadora/);
+    assert.match(espera, /Ver ou alterar o cadastro/);
     // depois de enviada, não volta a ser rascunho: só envia alterações
     const tela = await (await amb.pedir('/aluno/estagio', { como: carla })).text();
     assert.match(tela, /Enviar alterações/);
@@ -105,9 +104,9 @@ test('o setor revisa a solicitação na tela de inclusão e aprova', async () =>
     const { id } = await pedidoDaCarla();
 
     const lista = await (await amb.pedir('/professor/estagios', { como: servidora })).text();
-    assert.match(lista, /Solicitações dos estudantes/);
+    assert.match(lista, /Estágios para aprovar/);
     assert.match(lista, /Carla Costa/);
-    assert.match(lista, /Agro Vale Ltda · enviada em/);
+    assert.match(lista, /Agro Vale Ltda · orientador: Olga Orientadora · enviada em/);
     assert.match(lista, new RegExp(`/professor/estagios/novo\\?rascunho=${id}"[^>]*>[\\s\\S]*?Revisar e aprovar`));
 
     const tela = await (await amb.pedir(`/professor/estagios/novo?rascunho=${id}`, { como: servidora })).text();
@@ -147,7 +146,7 @@ test('o setor pode excluir a solicitação; o estudante envia outra', async () =
     const { id } = await pedidoDaCarla();
     await amb.pedir(`/professor/estagios/rascunhos/${id}/excluir`, { como: servidora, corpo: {} });
     assert.match(amb.flash(servidora).message, /Solicitação excluída/);
-    assert.match(await (await amb.pedir('/aluno/dashboard', { como: carla })).text(), /Cadastrar meu estágio/);
+    assert.equal((await amb.pedir('/aluno/aguardando', { como: carla })).local, '/aluno/estagio');
     await amb.pedir('/aluno/estagio', { como: carla, corpo: solicitacao() });
     assert.ok((await pedidoDaCarla()).enviado_em);
 });

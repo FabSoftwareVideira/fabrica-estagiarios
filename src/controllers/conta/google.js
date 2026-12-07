@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const usuarios = require('../../models/usuarios');
 const alunos = require('../../models/alunos');
 const professores = require('../../models/professores');
-const { setFlash, iniciarSessao } = require('../../middleware/auth');
+const { setFlash, iniciarSessao, iniciarCadastro } = require('../../middleware/auth');
 const { DOMINIO_PROFESSOR, ADMIN_PRINCIPAL_EMAIL } = require('../../config/constants');
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -24,17 +24,17 @@ function login(req, res) {
         }
         return res.redirect(req.session.user.tipo === 'professor' ? '/professor/inicio' : '/aluno/dashboard');
     }
-    res.redirect('/');
+    res.redirect(req.session.novoEstudante ? '/cadastro' : '/');
 }
 
 // "Iniciar meu estágio", na tela inicial: o estudante entra com o Google e vai
-// direto para o cadastro do estágio (passando antes pelo cadastro inicial, se for
-// o primeiro acesso). O e-mail fica confirmado pelo Google.
+// direto para o cadastro do estágio. O e-mail fica confirmado pelo Google.
 const DESTINO_ESTAGIO = '/aluno/estagio';
 
 function iniciarEstagio(req, res) {
     const usuario = req.session.user;
     if (usuario) return res.redirect(usuario.tipo === 'aluno' ? DESTINO_ESTAGIO : '/login');
+    if (req.session.novoEstudante) return res.redirect('/cadastro');
     req.session.depoisDoLogin = DESTINO_ESTAGIO;
     req.session.save(() => res.redirect('/auth/google'));
 }
@@ -56,6 +56,8 @@ function entrar(req, res) {
         state,
         access_type: 'online',
     });
+    // "Entre com outra conta": o Google mostra a lista de contas em vez de repetir a última
+    if (req.query.trocar) params.set('prompt', 'select_account');
 
     req.session.save((err) => {
         if (err) {
@@ -132,18 +134,25 @@ async function retorno(req, res) {
         }
 
         if (!usuario) {
-            const tipo = tipoPorEmail(email);
-            usuario = await usuarios.criar({ nome, email, tipo, googleId, avatarUrl });
-
-            if (tipo === 'professor') {
-                const ehAdminPrincipal = email === ADMIN_PRINCIPAL_EMAIL.toLowerCase();
-                await professores.criar({ usuarioId: usuario.id, cargo: ehAdminPrincipal ? 'admin' : 'comum' });
+            // fora do campus, entrar não cria conta: primeiro vem o cadastro do estágio.
+            // Supervisor externo só é cadastrado pelo setor, e aí já entra como supervisor
+            if (tipoPorEmail(email) === 'aluno') {
+                await iniciarCadastro(req, { nome, email, google_id: googleId, avatar_url: avatarUrl });
+                return res.redirect('/cadastro');
             }
+            usuario = await usuarios.criar({ nome, email, tipo: 'professor', googleId, avatarUrl });
+            const ehAdminPrincipal = email === ADMIN_PRINCIPAL_EMAIL.toLowerCase();
+            await professores.criar({ usuarioId: usuario.id, cargo: ehAdminPrincipal ? 'admin' : 'comum' });
         }
 
         if (!usuario.ativo) {
             setFlash(req, 'error', 'Esta conta foi desativada. Entre em contato com a instituição.');
             return res.redirect('/login');
+        }
+        // conta antiga que nunca concluiu o cadastro: mesmo caminho do primeiro acesso
+        if (usuario.tipo === 'aluno' && !await alunos.buscarPorUsuarioId(usuario.id)) {
+            await iniciarCadastro(req, usuario);
+            return res.redirect('/cadastro');
         }
 
         let cargo = null;
@@ -172,13 +181,8 @@ async function retorno(req, res) {
             }
             return res.redirect('/professor/inicio');
         }
-        // conta fora do campus é sempre de estudante: supervisor externo só é
-        // cadastrado pelo setor de estágios, e aí já entra como professor/supervisor
-        const cadastrado = await alunos.buscarPorUsuarioId(usuario.id);
-        if (depoisDoLogin && cadastrado) return res.redirect(depoisDoLogin);
-        // primeiro acesso: o cadastro inicial vem antes, e depois segue para o estágio
-        if (depoisDoLogin) req.session.depoisDoLogin = depoisDoLogin;
-        res.redirect(cadastrado ? '/aluno/dashboard' : '/aluno/completar-cadastro');
+        // sem estágio aprovado, /aluno/dashboard leva ao cadastro em análise
+        res.redirect(depoisDoLogin || '/aluno/dashboard');
     } catch (err) {
         console.error('[auth/google/callback] erro:', err.message);
         setFlash(req, 'error', 'Erro ao autenticar com o Google. Tente novamente.');

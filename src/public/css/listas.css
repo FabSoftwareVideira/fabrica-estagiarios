@@ -224,6 +224,12 @@ html.alto-contraste .proximo-passo { background: #000; border-color: #ffd700; }
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   margin-bottom: 18px; border-left: 4px solid var(--amarelo-700);
 }
+.para-aprovar { flex: 1; min-width: 0; }
+.card-destaque { border-left: 4px solid var(--amarelo-700); }
+.nav-contagem {
+  background: var(--amarelo-100); color: var(--amarelo-700); border-radius: 999px;
+  font-size: 12px; font-weight: 700; line-height: 1; padding: 4px 8px;
+}
 .pending-requests-banner strong { display: flex; align-items: center; gap: 8px; }
 .pending-requests-banner p { margin-top: 3px; color: var(--texto-suave); }
 .pending-requests-banner svg { width: 18px; height: 18px; }

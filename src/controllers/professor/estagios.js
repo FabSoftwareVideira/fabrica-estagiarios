@@ -2,7 +2,8 @@
 // Fluxo em etapas (utils/inclusaoEstagio): estagiário → orientador → concedente
 // → horários → revisão. O formulário pode ser salvo como rascunho em qualquer
 // etapa e retomado depois, inclusive por outra pessoa do setor. As solicitações
-// enviadas pelos estudantes também chegam aqui: o setor revisa e conclui.
+// enviadas pelos estudantes também chegam aqui: o setor revisa e conclui, e o
+// orientador escolhido pelo estudante pode revisar e concluir só a dele.
 const { setFlash } = require('../../middleware/auth');
 const alunosModel = require('../../models/alunos');
 const usuariosModel = require('../../models/usuarios');
@@ -10,15 +11,35 @@ const rascunhosModel = require('../../models/estagiosRascunhos');
 const professoresModel = require('../../models/professores');
 const { avisarConclusaoDasHoras, textoDoAviso } = require('../../services/avisoConclusao');
 const inclusao = require('../../utils/inclusaoEstagio');
+const { veTodosOsEstagios } = require('../../config/papeis');
 const { emailReservado, MENSAGEM_EMAIL_RESERVADO } = require('../../services/papeisDaConta');
 
 const { ETAPAS, idValido } = inclusao;
 
+// O setor e o administrador abrem tudo; o orientador, só a solicitação enviada
+// que o indica como orientador.
+async function permitirOrientadorEscolhido(req, res, next) {
+    if (veTodosOsEstagios(req.session.user)) return next();
+    const id = idValido(req.method === 'POST' ? req.body.rascunho_id : req.query.rascunho);
+    const rascunho = id ? await rascunhosModel.buscarDoSetor(id) : null;
+    if (rascunho && rascunho.aluno_id && String(rascunho.dados.orientador_id) === String(req.session.user.id)) {
+        req.solicitacao = rascunho;
+        return next();
+    }
+    setFlash(req, 'error', id
+        ? 'Esta solicitação já foi aprovada, foi alterada pelo estudante ou não é sua para aprovar.'
+        : 'A inclusão de estágios é feita pelo setor de estágios.');
+    return res.redirect(id ? '/professor/dashboard' : '/professor/inicio');
+}
+
 // A solicitação de um estudante, se o rascunho for uma (para a tela mostrar de onde veio).
-async function solicitacaoDoRascunho(rascunho) {
+async function solicitacaoDoRascunho(rascunho, user) {
     if (!rascunho || !rascunho.aluno_id) return null;
     const aluno = await alunosModel.buscarPorUsuarioId(rascunho.aluno_id);
-    return { nome: aluno ? aluno.nome : '', enviadoEm: rascunho.enviado_em };
+    return {
+        nome: aluno ? aluno.nome : '', enviadoEm: rascunho.enviado_em, aluno,
+        doOrientador: veTodosOsEstagios(user) ? null : user.id,
+    };
 }
 
 async function renderizarFormulario(res, opcoes = {}, status = 200) {
@@ -39,7 +60,7 @@ async function formulario(req, res) {
         return res.redirect('/professor/estagios');
     }
     return renderizarFormulario(res, {
-        dados: rascunho.dados, rascunhoId: String(rascunho.id), solicitacao: await solicitacaoDoRascunho(rascunho),
+        dados: rascunho.dados, rascunhoId: String(rascunho.id), solicitacao: await solicitacaoDoRascunho(rascunho, req.session.user),
     });
 }
 
@@ -67,11 +88,14 @@ async function excluirRascunho(req, res) {
 async function concluir(req, res) {
     const dados = inclusao.lerDados(req.body);
     const informado = idValido(req.body.rascunho_id);
-    const rascunho = informado ? await rascunhosModel.buscarDoSetor(informado) : null;
+    const rascunho = req.solicitacao || (informado ? await rascunhosModel.buscarDoSetor(informado) : null);
     const rascunhoId = rascunho ? String(rascunho.id) : '';
     const devolver = async (erros) => renderizarFormulario(res, {
-        dados, rascunhoId, erros, solicitacao: await solicitacaoDoRascunho(rascunho),
+        dados, rascunhoId, erros, solicitacao: await solicitacaoDoRascunho(rascunho, req.session.user),
     }, 422);
+    // o orientador aprova só o estudante da solicitação, e como orientador dele
+    const gestor = veTodosOsEstagios(req.session.user);
+    if (!gestor) Object.assign(dados, { modo: 'existente', aluno_id: String(rascunho.aluno_id), orientador_id: String(req.session.user.id) });
 
     const { erros, aluno, complemento, horarioTrabalho } = await inclusao.validar(dados);
     if (dados.modo === 'novo' && emailReservado(req.session.user, dados.email)) erros.push(MENSAGEM_EMAIL_RESERVADO);
@@ -100,7 +124,7 @@ async function concluir(req, res) {
         return devolver([err.status ? err.message : (err.code === '23505' ? 'O e-mail ou a matrícula já está em uso.' : 'Não foi possível incluir o estágio. Tente novamente.')]);
     }
 
-    if (complemento.valores.supervisorCpf) await professoresModel.definirCpf(dados.supervisor_id, complemento.valores.supervisorCpf, { substituir: true });
+    if (complemento.valores.supervisorCpf) await professoresModel.definirCpf(dados.supervisor_id, complemento.valores.supervisorCpf, { substituir: gestor });
     if (rascunhoId) await rascunhosModel.excluir(rascunhoId);
     // a solicitação do estudante, se houver, foi atendida
     await rascunhosModel.excluirDoAluno(alunoId);
@@ -111,4 +135,4 @@ async function concluir(req, res) {
     res.redirect(`/professor/aluno/${alunoId}`);
 }
 
-module.exports = { listar, formulario, salvarRascunho, excluirRascunho, concluir };
+module.exports = { permitirOrientadorEscolhido, listar, formulario, salvarRascunho, excluirRascunho, concluir };

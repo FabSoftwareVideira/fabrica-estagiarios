@@ -61,13 +61,6 @@ test('callback sem o state guardado é recusado', async () => {
     assert.equal(usuarioDaSessao(), undefined);
 });
 
-test('primeiro acesso externo cria a conta de estudante, sem perguntar o perfil', async () => {
-    const r = await entrarComGoogle();
-    assert.equal(r.local, '/aluno/completar-cadastro');
-    const [u] = await amb.sql("SELECT tipo, google_id, nome FROM usuarios WHERE email = 'nova@estudante.test'");
-    assert.deepEqual(u, { tipo: 'aluno', google_id: 'g-1', nome: 'Nova Pessoa' });
-    assert.equal(usuarioDaSessao().tipo, 'aluno');
-});
 
 test('e-mail institucional entra como professor; o administrador principal já entra como administrador', async () => {
     google.perfil = { sub: 'g-2', email: 'Nova.Docente@IFC.edu.br', email_verified: true };
@@ -244,7 +237,6 @@ test('login de desenvolvimento cria as contas de teste com os papéis certos', a
 test('o card de acesso tem o botão para iniciar o estágio', async () => {
     const inicio = await (await amb.pedir('/')).text();
     assert.match(inicio, /href="\/estagio\/iniciar"[^>]*>[\s\S]*?Iniciar meu estágio/);
-    assert.match(inicio, /O setor de estágios confere e aprova o cadastro/);
 });
 
 test('iniciar o estágio passa pelo Google e volta direto ao cadastro do estágio', async () => {
@@ -261,19 +253,3 @@ test('iniciar o estágio passa pelo Google e volta direto ao cadastro do estági
     assert.equal((await amb.pedir('/estagio/iniciar', { como: orientadora })).local, '/login');
 });
 
-test('no primeiro acesso, o cadastro inicial vem antes e depois segue para o estágio', async () => {
-    await amb.pedir('/estagio/iniciar', { sessao: 'g' });
-    google.perfil = { sub: 'g-nova', email: 'nova@estudante.test', email_verified: true, name: 'Nova Pessoa' };
-    // vem pelo "Iniciar meu estágio": é estudante, sem escolher perfil
-    assert.equal((await entrarComGoogle()).local, '/aluno/completar-cadastro');
-    assert.equal((await amb.pedir('/aluno/dashboard', { sessao: 'g' })).local, '/aluno/completar-cadastro');
-
-    const r = await amb.pedir('/aluno/completar-cadastro', { sessao: 'g', corpo: { nome: 'Nova Pessoa', curso: CURSO, matricula: '2025000123' } });
-    assert.equal(r.local, '/aluno/estagio');
-    assert.match(amb.flash('g').message, /preencha os dados do seu estágio/);
-    assert.equal((await amb.pedir('/aluno/estagio', { sessao: 'g' })).status, 200);
-
-    // sem ter vindo pelo botão, o cadastro inicial leva à tela inicial, como sempre
-    const semBotao = await amb.pedir('/aluno/completar-cadastro', { como: fabio, corpo: { nome: 'Fábio Fontes', curso: CURSO, matricula: '2025000124' } });
-    assert.equal(semBotao.local, '/aluno/dashboard');
-});

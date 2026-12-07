@@ -1,5 +1,5 @@
 // Guardas da área do estudante (/aluno).
-const { setFlash } = require('./auth');
+const { setFlash, aguardandoAprovacao } = require('./auth');
 const alunosModel = require('../models/alunos');
 const atividadesModel = require('../models/atividades');
 const relatoriosModel = require('../models/relatorios');
@@ -17,11 +17,9 @@ async function requireEstagioConcluido(req, res, next) {
 }
 
 // ── Cadastro do estágio pelo próprio estudante ───────────────────────────
-// Mesma tela da inclusão feita pelo setor de estágios. O estudante continua na
-// lista de espera: a solicitação vai para o setor, que revisa e aprova. Ele não
-// cadastra concedente; escolhe uma das cadastradas pelo setor.
-function requireListaDeEspera(req, res, next) {
+async function requireListaDeEspera(req, res, next) {
     if (req.aluno.status === 'lista_espera' && !req.aluno.arquivado) return next();
+    if (await aguardandoAprovacao(req.aluno)) return res.redirect('/aluno/aguardando'); // arquivado antes da aprovação
     setFlash(req, 'error', 'Seu estágio já foi definido. Para mudar algum dado, fale com seu orientador ou com o setor de estágios.');
     return res.redirect('/aluno/dashboard');
 }

@@ -39,32 +39,6 @@ test('histórico de atividades do estudante fica ao lado do calendário e limita
     assert.match(html, /<table class="activity-history-table">[\s\S]*<th>Descrição<\/th>/);
     assert.match(html, /class="activity-description" title="/);
 });
-test('cadastro de estudante exige um curso válido e guarda apenas uma opção', async () => {
-    const cursos = require('../src/config/cursos').CURSOS;
-    const formulario = await requisitar('/aluno/completar-cadastro', { user: 11 });
-    assert.equal(formulario.status, 200);
-    const html = await formulario.text();
-    for (const curso of cursos) assert.ok(html.includes(curso));
-
-    const semCurso = await requisitar('/aluno/completar-cadastro', {
-        user: 11, method: 'POST', body: { nome: 'Novo estudante', matricula: '2025000011', avatarEmoji: '🐱' },
-    });
-    assert.equal(semCurso.status, 302);
-    assert.equal((await consultar('SELECT usuario_id FROM alunos WHERE usuario_id=11')).rows.length, 0);
-
-    const cursoInvalido = await requisitar('/aluno/completar-cadastro', {
-        user: 11, method: 'POST', body: { nome: 'Novo estudante', matricula: '2025000011', curso: 'Curso inventado', avatarEmoji: '🐱' },
-    });
-    assert.equal(cursoInvalido.status, 302);
-    assert.equal((await consultar('SELECT usuario_id FROM alunos WHERE usuario_id=11')).rows.length, 0);
-
-    const cursoEscolhido = cursos[1];
-    const cadastro = await requisitar('/aluno/completar-cadastro', {
-        user: 11, method: 'POST', body: { nome: 'Novo estudante', matricula: '2025000011', curso: cursoEscolhido, avatarEmoji: '🐱' },
-    });
-    assert.equal(cadastro.status, 302);
-    assert.equal((await consultar('SELECT curso FROM alunos WHERE usuario_id=11')).rows[0].curso, cursoEscolhido);
-});
 test('perfil permite informar ou corrigir o curso para um único curso cadastrado', async () => {
     const cursos = require('../src/config/cursos').CURSOS;
     const pagina = await requisitar('/perfil', { user: 1 });

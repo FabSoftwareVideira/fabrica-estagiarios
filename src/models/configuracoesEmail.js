@@ -5,6 +5,13 @@ const { pool } = require('../config/database');
 
 const TIPOS_EMAIL = [
     {
+        chave: 'estagio_aprovar',
+        titulo: 'Estágio para aprovar',
+        quando: 'Quando o estudante envia o cadastro do estágio ou troca o orientador escolhido.',
+        para: 'Orientador escolhido pelo estudante',
+        conteudo: 'Link para revisar e aprovar o estágio. O setor de estágios vê o destaque nas telas.',
+    },
+    {
         chave: 'conclusao_horas',
         titulo: 'Horas cumpridas: tarefas finais',
         quando: 'Quando o supervisor valida as horas que completam a carga horária.',

@@ -3,11 +3,13 @@ const alunosModel = require('../../models/alunos');
 const { criarLinksDoPainel } = require('../../utils/linksDoPainel');
 const usuariosModel = require('../../models/usuarios');
 const bancasModel = require('../../models/bancas');
+const rascunhosModel = require('../../models/estagiosRascunhos');
 const { temAlunosProprios, telaInicial } = require('../../config/papeis');
 
 const TAMANHO_PAGINA = 10;
 
-// a lista de espera não entra no painel: aprovar cadastros é do setor de estágios
+// a lista de espera não entra na tabela: as solicitações que indicam a pessoa
+// como orientador aparecem num destaque, para aprovar
 const STATUS_VALIDOS = ['em_andamento', 'aguardando_banca', 'encerrado', 'concluido', 'desligado'];
 
 const CAMPOS_ORDENACAO = ['nome', 'supervisor', 'horas', 'status'];
@@ -98,6 +100,7 @@ async function dashboard(req, res) {
 
     // bancas em que o professor participa aparecem em destaque no painel
     const minhasBancas = isSupervisor ? [] : await bancasModel.listarProximasDoProfessor(req.session.user.id);
+    const paraAprovar = isSupervisor ? [] : await rascunhosModel.listarSolicitacoes({ orientadorId: req.session.user.id });
     // destaque do supervisor: quem cumpriu as horas e ainda falta a FAC
     const facPendentes = isSupervisor
         ? await alunosModel.listarPendentesFac(req.session.user.id)
@@ -126,6 +129,7 @@ async function dashboard(req, res) {
         filtroPersonalizado,
         ordenacao,
         minhasBancas,
+        paraAprovar,
         facPendentes,
         links: criarLinksDoPainel({ aba, filtros, ordenacao, supervisor: isSupervisor }),
     });

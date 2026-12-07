@@ -21,6 +21,10 @@
             <%- include('partials/painel/fac_pendentes', { facPendentes }) %>
         <% } %>
 
+        <% if (locals.paraAprovar && paraAprovar.length) { %>
+            <%- include('partials/painel/para_aprovar', { paraAprovar }) %>
+        <% } %>
+
         <%- include('partials/painel/filtros') %>
 
         <% if (typeof minhasBancas !== 'undefined' && minhasBancas.length) { %>

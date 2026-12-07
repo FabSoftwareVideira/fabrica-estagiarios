@@ -1,0 +1,10 @@
+<%# Destaque do setor de estágios e do administrador: estágios enviados pelos estudantes, à espera de aprovação %>
+<% if (locals.estagiosParaAprovar > 0) { %>
+    <section class="card pending-requests-banner" aria-label="Estágios para aprovar">
+        <div>
+            <strong><%- icone('alerta') %> <%= estagiosParaAprovar %> <%= estagiosParaAprovar === 1 ? 'estágio precisa' : 'estágios precisam' %> de aprovação</strong>
+            <p>Cadastrados pelos próprios estudantes, que só registram atividades depois da aprovação.</p>
+        </div>
+        <a href="/professor/estagios" class="btn btn-success btn-sm">Revisar e aprovar</a>
+    </section>
+<% } %>
