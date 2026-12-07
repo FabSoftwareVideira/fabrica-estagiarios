@@ -1,0 +1,52 @@
+<%# Ritmo das horas. %>
+<section class="card">
+    <%- cabecalho('Projeção de término', `Pelo ritmo das últimas 4 semanas. Em destaque quem não registra há 4 semanas ou só termina depois de ${dataBr(dados.fimLetivo)} (fim do período letivo).`, 'projecao') %>
+    <% if (!dados.projecao.length) { %><p class="text-muted">Nenhum estágio em andamento.</p><% } else { %>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Estudante</th><th>Horas</th><th>Ritmo</th><th>Previsão de término</th></tr></thead>
+            <tbody><% dados.projecao.forEach((a) => { %>
+                <tr class="<%= a.alerta ? 'ind-linha-alerta' : '' %>">
+                    <td><a href="/professor/aluno/<%= a.usuario_id %>"><strong><%= a.nome %></strong></a><small class="acomp-sub"><%= a.cursoCurto %></small></td>
+                    <td class="ind-num"><%= horas(a.registradas) %> de <%= horas(a.carga_horaria) %>
+                        <span class="ind-trilho ind-trilho-mini"><span class="ind-barra" style="width: <%= Math.min(100, pct(a.registradas, a.carga_horaria)) %>%"></span></span></td>
+                    <td class="ind-num"><%= a.ritmo ? `${String(a.ritmo).replace('.', ',')} h/semana` : '—' %></td>
+                    <td><%= a.previsao ? dataBr(a.previsao) : 'Sem registros recentes' %>
+                        <% if (a.alerta === 'atrasa') { %><small class="ind-texto-perigo">depois do fim do período letivo</small><% } %></td>
+                </tr>
+            <% }) %></tbody>
+        </table></div>
+    <% } %>
+</section>
+
+<section class="card">
+    <%- cabecalho('Calendário de atividades', `Horas registradas por dia, de ${dataBr(dados.mapa.inicio)} a ${dataBr(dados.mapa.fim)} (${horas(dados.mapa.totalHoras)} no total).`) %>
+    <% const celula = 12; const espaco = 3; const larguraMapa = dados.mapa.semanas.length * (celula + espaco); %>
+    <div class="ind-mapa-rolagem">
+        <svg class="ind-mapa" viewBox="0 0 <%= larguraMapa + 24 %> <%= 7 * (celula + espaco) + 4 %>" width="<%= larguraMapa + 24 %>" role="img"
+            aria-label="Mapa de calor das horas registradas por dia">
+            <% ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].forEach((d, i) => { %><text x="0" y="<%= i * (celula + espaco) + celula - 2 %>" class="ind-mapa-dia"><%= i % 2 ? d : '' %></text><% }) %>
+            <% dados.mapa.semanas.forEach((semana, s) => { semana.forEach((dia, d) => { if (dia.fora) return; %>
+                <rect x="<%= 24 + s * (celula + espaco) %>" y="<%= d * (celula + espaco) %>" width="<%= celula %>" height="<%= celula %>" rx="2"
+                    class="ind-nivel-<%= dia.nivel %>"><title><%= dataBr(dia.data) %>: <%= horas(dia.horas) %><%= dia.estudantes ? ` · ${plural(dia.estudantes, 'estudante', 'estudantes')}` : '' %></title></rect>
+            <% }) }) %>
+        </svg>
+    </div>
+    <p class="ind-legenda">Menos <% [0, 1, 2, 3, 4].forEach((n) => { %><span class="ind-legenda-cor ind-nivel-<%= n %>"></span><% }) %> Mais</p>
+</section>
+
+<section class="card">
+    <%- cabecalho('Sem registrar atividades', 'Estudantes em andamento, do mais tempo sem registro para o menor.', 'sem-registro') %>
+    <% if (!dados.semRegistro.length) { %><p class="text-muted">Todos registraram hoje.</p><% } else { %>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Estudante</th><th>Dias sem registro</th><th>Última atividade</th><th>Último lembrete</th></tr></thead>
+            <tbody><% dados.semRegistro.forEach((a) => { %>
+                <tr class="<%= a.dias_sem_registro > 5 ? 'ind-linha-alerta' : '' %>">
+                    <td><a href="/professor/aluno/<%= a.usuario_id %>"><strong><%= a.nome %></strong></a><small class="acomp-sub"><%= a.cursoCurto %></small></td>
+                    <td class="ind-num"><%= a.dias_sem_registro %></td>
+                    <td><%= a.ultima_atividade ? dataBr(a.ultima_atividade) : '—' %></td>
+                    <td><%= a.ultimo_lembrete ? dataBr(a.ultimo_lembrete) : '—' %></td>
+                </tr>
+            <% }) %></tbody>
+        </table></div>
+    <% } %>
+</section>

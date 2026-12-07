@@ -1,0 +1,29 @@
+<%# Aba Dados do estudante (setor de estágios). %>
+<section class="dashboard-tab-panel" id="panel-dados" role="tabpanel" aria-labelledby="tab-dados" tabindex="0" <%= abaSelecionada === 'dados' ? '' : 'hidden' %>>
+    <form action="/professor/aluno/<%= aluno.usuario_id %>/dados" method="POST" class="card">
+        <section class="form-secao">
+            <h2>Identificação</h2>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="dados-nome">Nome completo</label>
+                    <input id="dados-nome" name="nome" type="text" maxlength="150" autocomplete="off" required value="<%= aluno.nome %>">
+                </div>
+                <div class="form-field">
+                    <label for="dados-email">E-mail</label>
+                    <input id="dados-email" name="email" type="email" maxlength="150" autocomplete="off" required value="<%= aluno.email %>">
+                    <small>É o e-mail da conta Google usada para entrar. Deve ser único.</small>
+                </div>
+                <div class="form-field">
+                    <label for="dados-matricula">Matrícula</label>
+                    <input id="dados-matricula" name="matricula" required placeholder="Ex.: 2025008076" type="text" maxlength="20" inputmode="numeric" pattern="[0-9]*" title="Apenas números, por exemplo 2025008076" value="<%= aluno.matricula || '' %>">
+                </div>
+            </div>
+        </section>
+        <section class="form-secao">
+            <%- include('../curso-picker', { cursos, selecionado: aluno.curso || '', legenda: 'Curso do estudante', emLinha: true }) %>
+        </section>
+        <div class="form-actions">
+            <button type="submit">Salvar dados</button>
+        </div>
+    </form>
+</section>

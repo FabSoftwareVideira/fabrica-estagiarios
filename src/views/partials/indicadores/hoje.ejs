@@ -1,0 +1,45 @@
+<%# Hoje: o que pede ação. %>
+<section class="ind-numeros" aria-label="O que pede ação hoje">
+    <a href="#hoje-cadastros" class="ind-numero"><span>Cadastros aguardando aprovação</span><strong><%= dados.cadastros.length %></strong></a>
+    <a href="#hoje-bancas" class="ind-numero"><span>Bancas nos próximos 7 dias</span><strong><%= dados.bancas.length %></strong></a>
+    <a href="#hoje-prazos" class="ind-numero <%= dados.prazosVencendo.length ? 'ind-alerta' : '' %>"><span>Prazos de banca vencendo (45 a 60 dias)</span><strong><%= dados.prazosVencendo.length %></strong></a>
+    <a href="#hoje-prazos" class="ind-numero <%= dados.prazosVencidos.length ? 'ind-perigo' : '' %>"><span>Prazos de banca vencidos</span><strong><%= dados.prazosVencidos.length %></strong></a>
+    <a href="#hoje-validacao" class="ind-numero <%= dados.supervisoresAtrasados.length ? 'ind-alerta' : '' %>"><span>Supervisores com validação atrasada (&gt; 7 dias)</span><strong><%= dados.supervisoresAtrasados.length %></strong></a>
+</section>
+
+<div class="ind-grade">
+    <section class="card" id="hoje-cadastros">
+        <%- cabecalho('Cadastros aguardando aprovação', '', 'hoje-cadastros') %>
+        <% if (!dados.cadastros.length) { %><p class="text-muted">Nenhum cadastro aguardando.</p><% } else { %>
+            <ul class="ind-lista"><% dados.cadastros.forEach((a) => { %>
+                <li><a href="/professor/cadastro-aluno/<%= a.usuario_id %>"><%= a.nome %></a><span><%= a.cursoCurto %> · desde <%= dataBr(a.criado_em) %></span></li>
+            <% }) %></ul>
+        <% } %>
+    </section>
+    <section class="card" id="hoje-bancas">
+        <%- cabecalho('Bancas nos próximos 7 dias', '', 'hoje-bancas') %>
+        <% if (!dados.bancas.length) { %><p class="text-muted">Nenhuma banca marcada.</p><% } else { %>
+            <ul class="ind-lista"><% dados.bancas.forEach((b) => { %>
+                <li><a href="/professor/aluno/<%= b.aluno_id %>"><%= b.nome %></a><span><%= dataBr(b.data) %> às <%= b.hora %> · <%= b.sala %> · <%= b.orientador_nome %></span></li>
+            <% }) %></ul>
+        <% } %>
+    </section>
+    <section class="card" id="hoje-prazos">
+        <%- cabecalho('Prazo da banca', `Estudantes que terminaram as horas há 45 dias ou mais e ainda não apresentaram (prazo de ${prazoBanca} dias).`) %>
+        <% const prazos = [...dados.prazosVencidos, ...dados.prazosVencendo]; %>
+        <% if (!prazos.length) { %><p class="text-muted">Nenhum prazo perto de vencer.</p><% } else { %>
+            <ul class="ind-lista"><% prazos.forEach((a) => { %>
+                <li class="<%= a.prazo.restantes < 0 ? 'ind-texto-perigo' : '' %>"><a href="/professor/aluno/<%= a.usuario_id %>"><%= a.nome %></a>
+                    <span><%= a.cursoCurto %> · <%= a.prazo.restantes < 0 ? `vencido há ${-a.prazo.restantes} dias` : `faltam ${a.prazo.restantes} dias` %></span></li>
+            <% }) %></ul>
+        <% } %>
+    </section>
+    <section class="card" id="hoje-validacao">
+        <%- cabecalho('Validação atrasada', 'Supervisores com atividade pendente há mais de 7 dias.') %>
+        <% if (!dados.supervisoresAtrasados.length) { %><p class="text-muted">Nenhuma validação atrasada.</p><% } else { %>
+            <ul class="ind-lista"><% dados.supervisoresAtrasados.forEach((s) => { %>
+                <li><strong><%= s.nome %></strong><span><%= plural(s.atividades, 'atividade', 'atividades') %> (<%= horas(s.horas) %>) · a mais antiga há <%= s.dias_mais_antiga %> dias</span></li>
+            <% }) %></ul>
+        <% } %>
+    </section>
+</div>

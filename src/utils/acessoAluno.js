@@ -35,4 +35,9 @@ function lerCargaHoraria(valor) {
     return horas >= 1 ? horas : null;
 }
 
-module.exports = { ehResponsavel, podeVerAluno, podeArquivar, lerCargaHoraria };
+// Curso do estudante: o orientador dele, o administrador e o setor de estágios.
+function podeAlterarCurso(user, aluno) {
+    return Number(aluno.orientador_id) === Number(user.id) || veTodosOsEstagios(user);
+}
+
+module.exports = { podeAlterarCurso, ehResponsavel, podeVerAluno, podeArquivar, lerCargaHoraria };

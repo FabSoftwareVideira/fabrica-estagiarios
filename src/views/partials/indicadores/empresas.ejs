@@ -1,0 +1,35 @@
+<%# Empresas. %>
+<section class="card">
+    <%- cabecalho('Empresas concedentes', 'Estagiários por empresa (estágios iniciados no período), média da FAC e desligamentos.', 'empresas') %>
+    <% if (!dados.ranking.length) { %><p class="text-muted">Nenhuma empresa no período.</p><% } else { %>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Empresa</th><th>Estagiários</th><th>Média da FAC</th><th>Desligamentos</th></tr></thead>
+            <tbody><% dados.ranking.forEach((e) => { %>
+                <tr>
+                    <td><strong><%= e.nome %></strong><small class="acomp-sub"><%= Object.entries(e.porCurso).map(([c, n]) => `${c}: ${n}`).join(' · ') %></small></td>
+                    <td class="ind-num"><%= e.estagiarios %><span class="ind-trilho ind-trilho-mini"><span class="ind-barra" style="width: <%= pct(e.estagiarios, dados.maxEstagiarios) %>%"></span></span></td>
+                    <td class="ind-num"><%= nota(e.mediaFac) %></td>
+                    <td class="ind-num <%= e.taxaDesligamento >= 25 ? 'ind-texto-perigo' : '' %>"><%= e.desligamentos %><% if (e.desligamentos) { %> <small>(<%= e.taxaDesligamento %>%)</small><% } %></td>
+                </tr>
+            <% }) %></tbody>
+        </table></div>
+    <% } %>
+</section>
+
+<section class="card">
+    <%- cabecalho('Desligamentos', 'Desligamentos no período, com o quanto das horas já tinha sido cumprido e o motivo.', 'desligamentos') %>
+    <% if (!dados.desligamentos.length) { %><p class="text-muted">Nenhum desligamento no período.</p><% } else { %>
+        <div class="table-wrap"><table>
+            <thead><tr><th>Estudante</th><th>Empresa</th><th>Data</th><th>Horas cumpridas</th><th>Motivo</th></tr></thead>
+            <tbody><% dados.desligamentos.forEach((d) => { %>
+                <tr>
+                    <td><a href="/professor/aluno/<%= d.aluno_id %>"><strong><%= d.nome %></strong></a><small class="acomp-sub"><%= d.cursoCurto %></small></td>
+                    <td><%= d.empresa %></td>
+                    <td><%= dataBr(d.desligado_em) %></td>
+                    <td class="ind-num"><%= d.percentualHoras %>%<span class="ind-trilho ind-trilho-mini"><span class="ind-barra ind-barra-perigo" style="width: <%= Math.max(2, d.percentualHoras) %>%"></span></span></td>
+                    <td><%= d.motivo || '—' %></td>
+                </tr>
+            <% }) %></tbody>
+        </table></div>
+    <% } %>
+</section>

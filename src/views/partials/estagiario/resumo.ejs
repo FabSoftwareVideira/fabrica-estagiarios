@@ -1,0 +1,74 @@
+<%# Resumo do estagiário, no topo da tela. %>
+<section class="card student-summary">
+    <div class="student-summary-head">
+        <div class="student-identity">
+            <h2><%= aluno.nome %></h2>
+            <p class="student-meta">
+                <% if (aluno.matricula) { %>
+                    <span>Matrícula: <%= aluno.matricula %></span>
+                <% } %>
+                <span><%= aluno.email %></span>
+            </p>
+        </div>
+        <div class="student-badges">
+            <%- include('../status', { classe: st.classe, label: st.label }) %>
+            <% if (aluno.arquivado) { %>
+                <%- include('../status', { classe: 'status-archived', label: "Arquivado" }) %>
+            <% } %>
+        </div>
+    </div>
+
+    <div class="summary-progress">
+        <div class="summary-progress-label">
+            <span><strong><%= horasRealizadas %>h</strong> validadas de <strong><%= cargaHoraria %>h</strong></span>
+            <span><%= percentual %>%</span>
+        </div>
+        <div class="progress">
+            <div class="progress-bar" data-percent="<%= percentual %>"></div>
+        </div>
+        <p class="progress-caption text-muted">
+            Restam <%= horasRestantes %>h
+            <% if (horasPendentes > 0) { %>
+                · <strong><%= horasPendentes %>h</strong> aguardando validação
+            <% } %>
+        </p>
+    </div>
+
+    <dl class="summary-details">
+        <div>
+            <dt>Curso</dt>
+            <dd><%= aluno.curso || 'Não informado' %></dd>
+        </div>
+        <div>
+            <dt>Empresa</dt>
+            <dd><%= aluno.empresa || '—' %><% if (aluno.concedente_documento) { %> <small class="text-muted"><%= formatarDocumento(aluno.concedente_documento) %></small><% } %><% if (desligado) { %> <small class="text-muted">(antes: <%= aluno.desligamento_empresa || 'não informada' %>)</small><% } %></dd>
+        </div>
+        <div>
+            <dt>Orientador</dt>
+            <dd><%= aluno.orientador_nome || '—' %></dd>
+        </div>
+        <% if (aluno.ano_curso) { %>
+            <div>
+                <dt>Ano do curso</dt>
+                <dd><%= rotuloAno(aluno.ano_curso) %><%# auxílio estudantil: só orientação e setor de estágios (aviso de privacidade) %><% if (aluno.auxilio_estudantil && (ehOrientador || gestor)) { %> <small class="text-muted">· recebe auxílio estudantil</small><% } %></dd>
+            </div>
+        <% } %>
+        <% if (aluno.estagio_obrigatorio != null) { %>
+            <div>
+                <dt>Tipo</dt>
+                <dd><%= aluno.estagio_obrigatorio ? 'Obrigatório' : 'Não obrigatório' %> · <%= aluno.remunerado ? 'remunerado' : 'não remunerado' %></dd>
+            </div>
+        <% } %>
+        <div>
+            <dt>Supervisor</dt>
+            <dd><%= aluno.supervisor_nome || '—' %><% if (desligado) { %> <small class="text-muted">(antes: <%= aluno.desligamento_supervisor_nome || 'não informado' %>)</small><% } %></dd>
+        </div>
+    </dl>
+    <% if (aluno.atividades_previstas) { %>
+        <p class="atividades-previstas"><strong>Atividades previstas:</strong> <%= aluno.atividades_previstas %></p>
+    <% } %>
+
+    <% if (!desligado && !(aluno.status === 'lista_espera' && !aluno.arquivado)) { %>
+        <%- include('../etapas_estagio', { aluno, user, gestor, encerrado, horasRealizadas, cargaHoraria, fac, faa, fapo, fare, banca: typeof banca !== 'undefined' ? banca : null, relatorio: typeof relatorio !== 'undefined' ? relatorio : null, ehOrientador, ehSupervisor }) %>
+    <% } %>
+</section>

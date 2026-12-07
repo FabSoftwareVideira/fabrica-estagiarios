@@ -1,0 +1,67 @@
+<%# Aba Atividades. %>
+<section class="dashboard-tab-panel" id="panel-atividades" role="tabpanel" aria-labelledby="tab-atividades" tabindex="0" <%= abaSelecionada === 'atividades' ? '' : 'hidden' %>>
+    <div class="atividade-layout">
+        <div class="card atividade-calendario">
+            <h2>Calendário</h2>
+            <p class="text-muted" style="margin-bottom: 12px;">Toque em um dia para ver as atividades. Você pode registrar de segunda a sábado, mesmo fora dos dias planejados; domingo não permite registro.</p>
+            <%- include('../calendario', { dados: calendario, modo: 'ver', hoje, selecionado: '', podeRegistrar: podeAlterarAtividades, horariosTrabalho }) %>
+            <div class="dia-resumo" data-cal-painel aria-live="polite" hidden></div>
+        </div>
+
+        <section class="card atividade-historico">
+            <div class="card-header">
+                <div>
+                    <h2>Histórico</h2>
+                    <p class="text-muted"><%= atividades.length %> atividade(s) · validadas pelo seu supervisor</p>
+                </div>
+                <% if (podeAlterarAtividades) { %>
+                    <a href="/aluno/nova-atividade" class="btn btn-success btn-sm"><%- icone('mais') %> Nova atividade</a>
+                <% } %>
+            </div>
+            <div class="table-wrap">
+                <table class="activity-history-table">
+                    <thead>
+                        <tr><th>Data</th><th>Horário</th><th>Descrição</th><th>Horas</th><th>Situação</th><th>Ações</th></tr>
+                    </thead>
+                    <tbody>
+                        <% if (atividades.length === 0) { %>
+                            <tr><td colspan="6">Nenhuma atividade registrada ainda.</td></tr>
+                        <% } else { %>
+                            <% atividades.forEach((atividade) => { %>
+                                <tr data-dia="<%= dataIso(atividade.data) %>">
+                                    <td><%= dataBr(atividade.data) %></td>
+                                    <td>
+                                        <% if (atividade.hora_inicio && atividade.hora_fim) { %>
+                                            <%= atividade.hora_inicio.slice(0, 5) %> – <%= atividade.hora_fim.slice(0, 5) %>
+                                        <% } else { %>—<% } %>
+                                    </td>
+                                    <td class="activity-description" title="<%= atividade.descricao %>"><%= atividade.descricao %></td>
+                                    <td><%= Number(atividade.horas) %>h</td>
+                                    <td><%- include('../status_atividade', { atividade }) %></td>
+                                    <td class="activity-actions">
+                                        <% if (podeAlterarAtividades) { %>
+                                            <div class="activity-action-group">
+                                                <a href="/aluno/atividade/<%= atividade.id %>/editar" class="activity-action" title="Editar atividade" aria-label="Editar atividade de <%= dataBr(atividade.data) %>">
+                                                    <%- icone('caneta') %>
+                                                </a>
+                                                <form action="/aluno/atividade/<%= atividade.id %>/excluir" method="POST">
+                                                    <input type="hidden" name="versao_estagio" value="<%= aluno.versao_estagio %>">
+                                                    <button type="submit" class="activity-action activity-action-danger" title="Excluir atividade" aria-label="Excluir atividade de <%= dataBr(atividade.data) %>" data-confirmar="Excluir esta atividade? A ação não pode ser desfeita e, se as horas estiverem validadas, elas serão removidas do total.">
+                                                        <%- icone('lixeira') %>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        <% } else { %>—<% } %>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted" data-cal-filtro hidden style="margin-top: 12px;">
+                Mostrando só o dia selecionado. <button type="button" class="btn-ghost btn-sm" data-cal-limpar>Mostrar todas</button>
+            </p>
+        </section>
+    </div>
+</section>

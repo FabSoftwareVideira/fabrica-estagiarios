@@ -1,0 +1,43 @@
+<%# Supervisão. %>
+<section class="card">
+    <%- cabecalho('Fila de validação', 'Atividades esperando a validação de cada supervisor, agora.', 'fila-validacao') %>
+    <% if (!dados.fila.length) { %><p class="text-muted">Nenhuma atividade aguardando validação.</p><% } else { %>
+        <% const maiorFila = Math.max(1, ...dados.fila.map((s) => s.horas)); %>
+        <% dados.fila.forEach((s) => { %>
+            <div class="ind-barra-linha"><span class="ind-rotulo"><%= s.nome %><small><%= plural(s.estudantes, 'estudante', 'estudantes') %> · a mais antiga há <%= s.dias_mais_antiga %> dias</small></span>
+                <span class="ind-trilho"><span class="ind-barra <%= s.dias_mais_antiga > 7 ? 'ind-barra-perigo' : '' %>" style="width: <%= pct(s.horas, maiorFila) %>%"></span></span>
+                <span class="ind-valor"><%= horas(s.horas) %> <small>(<%= s.atividades %>)</small></span></div>
+        <% }) %>
+    <% } %>
+</section>
+
+<div class="ind-grade">
+    <% [['Tempo de resposta por supervisor', dados.porSupervisor, 'resposta-supervisor'], ['Tempo de resposta por empresa', dados.porEmpresa, 'resposta-empresa']].forEach(([titulo, linhas, tabela]) => { %>
+        <section class="card">
+            <%- cabecalho(titulo, 'Dias, em média, entre o registro da atividade e a validação (no período).', tabela) %>
+            <% if (!linhas.length) { %><p class="text-muted">Nenhuma atividade avaliada no período.</p><% } else { %>
+                <% const maior = Math.max(1, ...linhas.map((l) => l.dias_medios)); %>
+                <% linhas.forEach((l) => { %>
+                    <div class="ind-barra-linha ind-compacta"><span class="ind-rotulo"><%= l.nome %><small><%= plural(l.avaliadas, 'atividade', 'atividades') %></small></span>
+                        <span class="ind-trilho"><span class="ind-barra ind-barra-tempo" style="width: <%= pct(l.dias_medios, maior) %>%"></span></span>
+                        <span class="ind-valor"><%= String(l.dias_medios).replace('.', ',') %> d</span></div>
+                <% }) %>
+            <% } %>
+        </section>
+    <% }) %>
+</div>
+
+<section class="card">
+    <%- cabecalho('Carga por orientador e supervisor', 'Estudantes em andamento ou aguardando banca de cada pessoa, agora.', 'carga') %>
+    <% if (!dados.responsaveis.length) { %><p class="text-muted">Nenhum estágio em aberto.</p><% } else { %>
+        <p class="ind-legenda"><span class="ind-legenda-cor ind-cor-orientando"></span> Orientandos <span class="ind-legenda-cor ind-cor-supervisionado"></span> Supervisionados</p>
+        <% dados.responsaveis.forEach((r) => { %>
+            <div class="ind-barra-linha ind-compacta"><span class="ind-rotulo"><%= r.nome %><small><%= r.andamento %> em andamento · <%= r.aguardandoBanca %> aguardando banca</small></span>
+                <span class="ind-trilho ind-empilhada">
+                    <span class="ind-barra ind-cor-orientando" style="width: <%= pct(r.orientandos, dados.maxCarga) %>%" title="<%= r.orientandos %> orientandos"></span>
+                    <span class="ind-barra ind-cor-supervisionado" style="width: <%= r.supervisionados ? pct(r.supervisionados, dados.maxCarga) : 0 %>%" title="<%= r.supervisionados %> supervisionados"></span>
+                </span>
+                <span class="ind-valor"><%= r.orientandos + r.supervisionados %></span></div>
+        <% }) %>
+    <% } %>
+</section>

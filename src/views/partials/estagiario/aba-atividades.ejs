@@ -1,0 +1,113 @@
+<%# Aba Atividades: calendário, lista e validação. %>
+<section class="dashboard-tab-panel" id="panel-atividades" role="tabpanel" aria-labelledby="tab-atividades" tabindex="0" <%= abaSelecionada === 'atividades' ? '' : 'hidden' %>>
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2>Atividades</h2>
+                <p class="text-muted">
+                    <%= totalAtividades %> atividade(s)
+                    <% if (horasPendentes > 0) { %> · <%= horasPendentes %>h pendentes de validação<% } %>
+                </p>
+            </div>
+        </div>
+
+        <p class="text-muted">
+            A validação das horas é responsabilidade do supervisor atribuído ao estágio.
+            Ao invalidar uma atividade, as horas deixam de contar e <%= user.cargo === 'supervisor' ? 'o supervisionado precisará' : 'o estagiário precisará' %> registrar outra.
+            <% if (!aluno.arquivado && !podeValidarAtividades) { %>
+                Você pode consultar as atividades, mas somente o supervisor pode validá-las ou invalidá-las.
+            <% } %>
+        </p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Horário</th>
+                        <th>Descrição</th>
+                        <th>Horas</th>
+                        <th>Validação</th>
+                        <% if (podeValidarAtividades) { %><th>Ações</th><% } %>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (atividades.length === 0) { %>
+                        <tr>
+                            <td colspan="<%= podeValidarAtividades ? 6 : 5 %>">Nenhuma atividade registrada ainda.</td>
+                        </tr>
+                    <% } else { %>
+                        <% atividades.forEach((a) => { %>
+                            <tr>
+                                <td><%= new Date(a.data).toLocaleDateString('pt-BR') %></td>
+                                <td>
+                                    <% if (a.hora_inicio && a.hora_fim) { %>
+                                        <span class="atividade-horario">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10"></circle>
+                                                <polyline points="12 6 12 12 16 14"></polyline>
+                                            </svg>
+                                            <%= a.hora_inicio.slice(0, 5) %> – <%= a.hora_fim.slice(0, 5) %>
+                                        </span>
+                                    <% } else { %>
+                                        <span class="text-muted">—</span>
+                                    <% } %>
+                                </td>
+                                <td><%= a.descricao %></td>
+                                <td><%= a.horas %>h</td>
+                                <td>
+                                    <%- include('../status_atividade', { atividade: a }) %>
+                                </td>
+                                <% if (podeValidarAtividades) { %>
+                                    <td>
+                                        <% if (a.status_validacao === 'invalidada') { %>
+                                            <form
+                                                action="/professor/aluno/<%= aluno.usuario_id %>/atividade/<%= a.id %>/validar"
+                                                method="POST">
+                                                <button type="submit" class="btn-success btn-icon" title="Validar novamente" aria-label="Validar novamente">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <polyline points="20 6 9 17 4 12"></polyline>
+                                                    </svg>
+                                                </button>
+                                            </form>
+                                        <% } else if (a.status_validacao === 'validada') { %>
+                                            <form action="/professor/aluno/<%= aluno.usuario_id %>/atividade/<%= a.id %>/invalidar"
+                                                method="POST">
+                                                <button type="submit" class="btn-danger btn-icon" title="Invalidar (desfazer validação)" aria-label="Invalidar">
+                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                                    </svg>
+                                                </button>
+                                            </form>
+                                        <% } else { %>
+                                            <div class="table-actions">
+                                                <form action="/professor/aluno/<%= aluno.usuario_id %>/atividade/<%= a.id %>/validar"
+                                                    method="POST">
+                                                    <button type="submit" class="btn-success btn-icon" title="Aprovar horas" aria-label="Aprovar horas">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                            <polyline points="20 6 9 17 4 12"></polyline>
+                                                        </svg>
+                                                    </button>
+                                                </form>
+                                                <form action="/professor/aluno/<%= aluno.usuario_id %>/atividade/<%= a.id %>/invalidar"
+                                                    method="POST">
+                                                    <button type="submit" class="btn-danger btn-icon" title="Não aprovar horas" aria-label="Não aprovar horas">
+                                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                                                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                                                        </svg>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        <% } %>
+                                    </td>
+                                <% } %>
+                            </tr>
+                        <% }) %>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

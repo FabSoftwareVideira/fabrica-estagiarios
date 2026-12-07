@@ -1,0 +1,122 @@
+/* ===========================
+   Login / cadastro
+=========================== */
+
+.login-box {
+  max-width: 520px; margin: 24px auto; padding: 32px; background: var(--superficie);
+  border: 1px solid var(--borda-suave); border-top: 5px solid var(--azul-700); border-radius: var(--raio-cartao); box-shadow: var(--sombra-alta);
+}
+.login-box h1 { color: var(--azul-900); margin-bottom: 8px; }
+html.alto-contraste .login-box h1 { color: #ffd700; }
+.login-box > p { color: var(--texto-suave); margin-bottom: 20px; }
+.login-box .btn, .login-box button { width: 100%; margin-top: 18px; }
+.auth-buttons { display: grid; gap: 12px; }
+.auth-buttons .btn { margin-top: 0; }
+.login-box .auth-buttons .btn { width: 100%; }
+.login-box .button-group .btn, .login-box .button-group button { width: auto; flex: 1 1 150px; }
+
+/* Escolha do curso: um cartão colorido por curso */
+.curso-fieldset { margin-top: 18px; }
+.curso-fieldset legend { font-weight: 700; margin-bottom: 4px; color: var(--azul-900); }
+.curso-picker { display: grid; gap: 10px; margin-top: 8px; }
+.curso-picker-linha { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.form-secao .curso-fieldset { margin-top: 0; }
+.form-secao .curso-fieldset legend { font-size: 20px; color: var(--azul-900); margin-bottom: 10px; }
+.form-campo-curto { max-width: 480px; }
+.tab-contador {
+  margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  background: var(--amarelo-100); color: var(--amarelo-700);
+}
+.curso-option { margin: 0; cursor: pointer; position: relative; --curso-cor: #1351b4; --curso-fundo: #e8effa; }
+.curso-verde { --curso-cor: #216e1f; --curso-fundo: #e3f4e0; }
+.curso-ambar { --curso-cor: #9a5b00; --curso-fundo: #fff1cc; }
+html.alto-contraste .curso-option { --curso-cor: #7cc4ff; --curso-fundo: #1a1a1a; }
+html.alto-contraste .curso-verde { --curso-cor: #00e676; }
+html.alto-contraste .curso-ambar { --curso-cor: #ffd700; }
+.curso-option input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+.curso-choice {
+  display: flex; align-items: center; gap: 14px; padding: 12px 14px; min-height: 68px;
+  border: 2px solid var(--borda-suave); border-left: 6px solid var(--curso-cor); border-radius: var(--raio-campo);
+  background: var(--superficie); transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.curso-emoji {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center;
+  font-size: 24px; line-height: 1; border-radius: 50%; background: var(--curso-fundo);
+}
+.curso-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.curso-nome { font-size: 16px; font-weight: 700; color: var(--curso-cor); }
+.curso-detalhe { font-size: 13px; font-weight: 500; color: var(--texto-suave); }
+.curso-marca {
+  flex: none; width: 24px; height: 24px; display: grid; place-items: center;
+  border: 2px solid var(--borda); border-radius: 50%; color: transparent;
+}
+.curso-marca svg { width: 14px; height: 14px; stroke-width: 3; }
+.curso-option:hover .curso-choice { border-color: var(--curso-cor); }
+.curso-option input:checked + .curso-choice { border-color: var(--curso-cor); background: var(--curso-fundo); }
+.curso-option input:checked + .curso-choice .curso-emoji { background: var(--superficie); }
+.curso-option input:checked + .curso-choice .curso-marca { background: var(--curso-cor); border-color: var(--curso-cor); color: var(--superficie); }
+.curso-option input:focus-visible + .curso-choice { box-shadow: var(--foco); }
+
+.avatar-fieldset { margin-top: 18px; }
+.email-fieldset { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--borda-suave); }
+.email-fieldset legend { font-weight: 700; color: var(--azul-900); padding-top: 18px; }
+.email-fieldset .profile-email-preference { align-items: flex-start; margin-top: 12px; }
+.email-fieldset .profile-email-preference small { display: block; font-weight: 400; font-size: 13px; color: var(--texto-suave); }
+.avatar-fieldset legend { font-weight: 700; margin-bottom: 4px; color: var(--azul-900); }
+
+/* Meu perfil: dados e e-mails à esquerda e avatar à direita em telas largas */
+.perfil-layout { display: grid; gap: 0 20px; align-items: start; }
+.perfil-campo-largo { grid-column: 1 / -1; }
+.perfil-emails { display: grid; gap: 14px; margin-top: 14px; }
+.perfil-emails .profile-email-preference { align-items: flex-start; margin: 0; }
+.perfil-emails .profile-email-preference small { display: block; font-weight: 400; font-size: 13px; color: var(--texto-suave); }
+.perfil-avatar .avatar-fieldset { margin-top: 0; }
+.perfil-avatar .avatar-fieldset legend { font-size: 20px; line-height: 1.25; margin-bottom: 8px; }
+.perfil-acoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding-top: 4px; }
+@media (min-width: 960px) {
+  .perfil-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .perfil-acoes { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) {
+  .perfil-acoes .btn, .perfil-acoes button { flex: 1 1 150px; }
+}
+.avatar-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-top: 12px; }
+.avatar-option { margin: 0; cursor: pointer; position: relative; }
+.avatar-option input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+.avatar-choice {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; min-height: 84px; text-align: center;
+  border: 2px solid var(--borda-suave); border-radius: var(--raio-campo); background: var(--superficie);
+}
+.avatar-option:hover .avatar-choice { border-color: var(--azul-700); }
+.avatar-option input:checked + .avatar-choice { border-color: var(--azul-700); background: var(--azul-50); box-shadow: 0 0 0 3px var(--azul-200); }
+.avatar-option input:focus-visible + .avatar-choice { box-shadow: var(--foco); }
+.avatar-emoji { font-size: 28px; line-height: 1.1; }
+.avatar-name { font-size: 12px; font-weight: 600; color: var(--texto-suave); }
+
+/* ===========================
+   Rodapé
+=========================== */
+
+.site-footer { background: var(--fundo-escuro); color: #dbe5f5; margin-top: auto; }
+.site-footer::before { content: ""; display: block; height: 4px; background: linear-gradient(90deg, var(--verde-logo) 0 22%, var(--azul-700) 22% 100%); }
+.footer-inner { width: var(--largura-conteudo); max-width: var(--max-conteudo); margin: 0 auto; padding: 24px 0; font-size: 14px; display: grid; gap: 4px; }
+.footer-title { color: #fff; }
+.footer-inner a { color: #fff; }
+.footer-sub { opacity: 0.8; }
+
+/* Aviso de privacidade: texto longo e legível, sem chamar atenção no resto do sistema */
+.privacidade { max-width: 820px; line-height: 1.6; }
+.privacidade h1 { margin-bottom: 4px; }
+.privacidade h2 { font-size: 19px; margin: 26px 0 8px; }
+.privacidade p + p, .privacidade ul + p { margin-top: 10px; }
+.privacidade ul { padding-left: 22px; display: grid; gap: 6px; }
+.privacidade .table-wrap { margin: 10px 0 12px; }
+.privacidade code { font-size: 13px; }
+
+/* Botão flutuante (celular) */
+.fab {
+  display: none; position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 90;
+  min-height: 56px; padding: 0 22px; background: var(--verde-600); border-color: var(--verde-600);
+  box-shadow: var(--sombra-alta); font-size: 16px;
+}
+.fab:hover { background: var(--verde-700); border-color: var(--verde-700); }

@@ -77,9 +77,10 @@ async function definirRecebimentoRelatorio(usuarioId, receber) {
     );
 }
 
-// CPF do supervisor (só dígitos), informado ao definir o estágio.
-async function definirCpf(usuarioId, cpf) {
-    await pool.query('UPDATE professores SET cpf = $2 WHERE usuario_id = $1', [usuarioId, cpf]);
+// CPF do supervisor (só dígitos), informado ao definir o estágio. Só o setor de
+// estágios troca um CPF já cadastrado; o orientador apenas completa o que falta.
+async function definirCpf(usuarioId, cpf, { substituir = false } = {}) {
+    await pool.query('UPDATE professores SET cpf = $2 WHERE usuario_id = $1 AND ($3::boolean OR cpf IS NULL)', [usuarioId, cpf, substituir]);
 }
 
 module.exports = {

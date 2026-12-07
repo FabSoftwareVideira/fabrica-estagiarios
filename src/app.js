@@ -5,7 +5,7 @@ const pgSession = require('connect-pg-simple')(session);
 const { pool } = require('./config/database');
 const { attachUser } = require('./middleware/auth');
 const { verificarOrigem } = require('./middleware/origem');
-const { cabecalhosSeguranca, normalizarCorpo } = require('./middleware/seguranca');
+const { cabecalhosSeguranca, normalizarCorpo, lerFormulario, tratarErro } = require('./middleware/seguranca');
 const { icone } = require('./utils/icones');
 const { dataParaInput, formatarDataBr } = require('./utils/datas');
 
@@ -38,9 +38,7 @@ app.disable('x-powered-by');
 app.use(cabecalhosSeguranca({ https: isProd }));
 
 app.use(express.json());
-// importação de concedentes: o conteúdo do CSV vem no formulário (até 2 MB)
-app.use('/professor/concedentes/importar', express.urlencoded({ extended: false, limit: '2mb' }));
-app.use(express.urlencoded({ extended: true }));
+app.use(lerFormulario);
 // cada campo de formulário volta a ser texto simples (ou lista, nas caixas de seleção)
 app.use(normalizarCorpo);
 
@@ -97,11 +95,6 @@ app.use((req, res) => {
     res.status(404).render('404');
 });
 
-// Handler de erro genérico (mantém a etapa "sem se preocupar com segurança",
-// mas evita que o processo caia e ao menos loga o problema no console)
-app.use((err, req, res, next) => {
-    console.error('[app] erro não tratado:', err);
-    res.status(500).send('Ocorreu um erro inesperado. Tente novamente.');
-});
+app.use(tratarErro);
 
 module.exports = app;

@@ -1,4 +1,5 @@
 // Cabeçalhos de segurança e saneamento do corpo das requisições.
+const express = require('express');
 
 // As páginas usam alguns <script> e style="" em linha, por isso 'unsafe-inline';
 // todo o resto (scripts, estilos, imagens, formulários, molduras) fica restrito
@@ -25,6 +26,15 @@ function cabecalhosSeguranca({ https = false } = {}) {
         next();
     };
 }
+
+// A importação de concedentes manda o CSV no formulário (até 2 MB). Esse corpo só
+// é lido na rota, depois de conferido o acesso; os demais seguem o limite padrão.
+const ROTA_CORPO_GRANDE = /^\/professor\/concedentes\/importar(\/|$)/i;
+const formularioPadrao = express.urlencoded({ extended: true });
+function lerFormulario(req, res, next) {
+    return ROTA_CORPO_GRANDE.test(req.path) ? next() : formularioPadrao(req, res, next);
+}
+const lerFormularioGrande = [express.urlencoded({ extended: false, limit: '2mb' }), normalizarCorpo];
 
 // Campos de formulário que chegam mesmo como lista (caixas de seleção).
 const CAMPOS_EM_LISTA = ['dias_trabalho', 'papeis', 'ativos',
@@ -53,4 +63,19 @@ function normalizarCorpo(req, res, next) {
     next();
 }
 
-module.exports = { cabecalhosSeguranca, normalizarCorpo, CSP };
+// Último tratador: erro do cliente (corpo grande demais, URL malformada) responde
+// com o próprio código; o resto é erro do sistema, sem detalhes na resposta.
+// eslint-disable-next-line no-unused-vars
+function tratarErro(err, req, res, next) {
+    if (res.headersSent) return next(err);
+    const status = Number(err.status || err.statusCode);
+    if (status >= 400 && status < 500) {
+        return res.status(status).send(status === 413
+            ? 'O conteúdo enviado passa do tamanho permitido.'
+            : 'Não foi possível entender a requisição. Volte e tente novamente.');
+    }
+    console.error('[app] erro não tratado:', err);
+    return res.status(500).send('Ocorreu um erro inesperado. Tente novamente.');
+}
+
+module.exports = { cabecalhosSeguranca, normalizarCorpo, lerFormulario, lerFormularioGrande, tratarErro, CSP };

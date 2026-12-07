@@ -1,0 +1,52 @@
+<%# Aba Editar estágio. %>
+<section class="dashboard-tab-panel" id="panel-estagio" role="tabpanel" aria-labelledby="tab-estagio" tabindex="0" <%= abaSelecionada === 'estagio' ? '' : 'hidden' %>>
+    <form action="/professor/aluno/<%= aluno.usuario_id %>" method="POST" class="card">
+        <input type="hidden" name="versao_estagio" value="<%= aluno.versao_estagio %>">
+
+        <% if (ehOrientador && !podeDados) { %>
+            <section class="form-secao">
+                <%- include('../curso-picker', { cursos, selecionado: aluno.curso || '', legenda: 'Curso do estudante', emLinha: true }) %>
+            </section>
+        <% } %>
+
+        <section class="form-secao">
+            <h2>Estudante</h2>
+            <%- include('../estagio-estudante-campos', { campos: camposEstagio, anosCurso, exigir: false }) %>
+        </section>
+
+        <section class="form-secao">
+            <h2>Orientador</h2>
+            <div class="form-field form-campo-curto">
+                <label for="orientador">Professor orientador</label>
+                <select id="orientador" name="orientador_id">
+                    <option value="">Selecione um professor</option>
+                    <% professores.forEach((p) => { %>
+                        <option value="<%= p.id %>" <%= aluno.orientador_id === p.id ? 'selected' : '' %>><%= p.nome %></option>
+                    <% }) %>
+                </select>
+                <small>Obrigatório fora da lista de espera.</small>
+            </div>
+        </section>
+
+        <section class="form-secao">
+            <h2>Concedente e estágio</h2>
+            <%- include('../estagio-concedente-campos', {
+                campos: camposEstagio, concedentes, supervisores,
+                supervisoresInternos: typeof supervisoresInternos !== 'undefined' ? supervisoresInternos : professores,
+                supervisorId: aluno.supervisor_id, cargaHoraria: aluno.carga_horaria, tiposEstagio, limiteAtividades,
+                minimoAtividades, formatarDocumento, exigir: false, empresaLegada: aluno.empresa,
+            }) %>
+        </section>
+
+        <section class="form-secao">
+            <%- include('../horario-trabalho-campos', { diasTrabalho, horarioTrabalho: aluno.horario_trabalho || {}, opcional: true }) %>
+        </section>
+
+        <div class="form-actions">
+            <button type="submit">Salvar alterações</button>
+            <% if (ehGestor || aluno.status === 'lista_espera' || (aluno.status === 'concluido' && aluno.encerrado_em)) { %>
+                <button type="submit" formaction="/professor/aluno/<%= aluno.usuario_id %>/arquivar" formnovalidate class="btn-secondary">Arquivar</button>
+            <% } %>
+        </div>
+    </form>
+</section>

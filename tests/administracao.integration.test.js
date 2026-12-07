@@ -163,17 +163,10 @@ test('o administrador principal sempre mantém o papel de administrador', async 
     assert.deepEqual(p, { cargo: 'admin', papel_servidor: true });
 });
 
-test('cargo: troca de comum para administrador; supervisor externo não tem cargo', async () => {
-    await amb.pedir(`/professor/professores/${outroProfessor}/cargo`, { como: admin, corpo: { cargo: 'admin' } });
-    assert.equal(amb.flash(admin).message, 'Cargo atualizado com sucesso.');
-    assert.equal((await amb.sql('SELECT cargo FROM professores WHERE usuario_id = $1', [outroProfessor]))[0].cargo, 'admin');
-
-    await amb.pedir(`/professor/professores/${externo}/cargo`, { como: admin, corpo: { cargo: 'admin' } });
-    assert.match(amb.flash(admin).message, /não pode ser alterado/);
-
-    // o próprio cargo fica como está
-    await amb.pedir(`/professor/professores/${admin}/cargo`, { como: admin, corpo: { cargo: 'comum' } });
-    assert.equal((await amb.sql('SELECT cargo FROM professores WHERE usuario_id = $1', [admin]))[0].cargo, 'admin');
+test('a rota antiga de cargo não existe mais: papéis só mudam com as regras de /usuarios', async () => {
+    const r = await amb.pedir(`/professor/professores/${outroProfessor}/cargo`, { como: admin, corpo: { cargo: 'admin' } });
+    assert.equal(r.status, 404);
+    assert.equal((await amb.sql('SELECT cargo FROM professores WHERE usuario_id = $1', [outroProfessor]))[0].cargo, 'comum');
 });
 
 test('aprovar supervisor externo: setor de estágios ou administrador', async () => {

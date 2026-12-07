@@ -1,0 +1,54 @@
+<%# Fluxo: funil, tempo em cada etapa e prazo da banca. %>
+<section class="card">
+    <%- cabecalho('Funil do estágio', 'Quantos estudantes chegaram a cada etapa (cadastrados no período).', 'funil') %>
+    <div class="ind-funil">
+        <% dados.funilGeral.forEach((e) => { %>
+            <div class="ind-barra-linha"><span class="ind-rotulo"><%= e.rotulo %></span>
+                <span class="ind-trilho"><span class="ind-barra" style="width: <%= e.percentual %>%"></span></span>
+                <span class="ind-valor"><%= e.n %> <small>(<%= e.percentual %>%)</small></span></div>
+        <% }) %>
+    </div>
+    <div class="ind-grade ind-grade-cursos">
+        <% dados.cursos.forEach((c) => { %>
+            <div>
+                <h3><%= c.nome %></h3>
+                <% c.etapas.forEach((e) => { %>
+                    <div class="ind-barra-linha ind-compacta"><span class="ind-rotulo"><%= e.rotulo %></span>
+                        <span class="ind-trilho"><span class="ind-barra" style="width: <%= e.percentual %>%"></span></span>
+                        <span class="ind-valor"><%= e.n %></span></div>
+                <% }) %>
+            </div>
+        <% }) %>
+    </div>
+</section>
+
+<section class="card">
+    <%- cabecalho('Tempo médio em cada etapa', 'Em dias, entre quem cumpriu as horas no período. Mostra onde os estágios demoram mais.', 'tempos') %>
+    <% const maiorTempo = Math.max(1, ...dados.tempos.flatMap((t) => t.etapas.map((e) => e.dias || 0))); %>
+    <div class="ind-grade ind-grade-cursos">
+        <% dados.tempos.forEach((t) => { %>
+            <div>
+                <h3><%= t.nome %> <small class="text-muted">(<%= plural(t.estudantes, 'estudante', 'estudantes') %>)</small></h3>
+                <% t.etapas.forEach((e) => { %>
+                    <div class="ind-barra-linha ind-compacta"><span class="ind-rotulo"><%= e.rotulo %></span>
+                        <span class="ind-trilho"><span class="ind-barra ind-barra-tempo" style="width: <%= e.dias === null ? 0 : pct(e.dias, maiorTempo) %>%"></span></span>
+                        <span class="ind-valor"><%= e.dias === null ? '—' : `${e.dias} d` %></span></div>
+                <% }) %>
+            </div>
+        <% }) %>
+    </div>
+</section>
+
+<section class="card">
+    <%- cabecalho('Prazo da banca', `Quem terminou as horas e ainda não apresentou, pelo tempo desde o término (prazo de ${prazoBanca} dias).`, 'prazo-banca') %>
+    <div class="ind-grade ind-grade-cursos">
+        <% dados.faixas.forEach((f) => { %>
+            <div class="ind-faixa ind-faixa-<%= f.chave %>">
+                <h3><%= f.rotulo %> <span class="ind-contagem"><%= f.estudantes.length %></span></h3>
+                <ul class="ind-lista"><% f.estudantes.forEach((a) => { %>
+                    <li><a href="/professor/aluno/<%= a.usuario_id %>"><%= a.nome %></a><span><%= a.cursoCurto %> · há <%= a.prazo.dias %> dias</span></li>
+                <% }) %></ul>
+            </div>
+        <% }) %>
+    </div>
+</section>

@@ -8,7 +8,9 @@
     const novo = typeof exigir === 'undefined' || exigir;
     const legado = typeof empresaLegada !== 'undefined' && empresaLegada && !campos.concedente_id ? empresaLegada : '';
     const gestorDoSetor = user.cargo === 'admin' || (user.papeis && user.papeis.servidor);
-    const opcaoSupervisor = (p) => `<option value="${p.id}" data-cpf="${p.cpf ? formatarDocumento(p.cpf) : ''}" ${String(supervisorId || '') === String(p.id) ? 'selected' : ''}>${p.nome.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])}</option>`;
+    // o CPF dos supervisores só vai para a página do setor de estágios; os demais
+    // só sabem se ele já está cadastrado
+    const grupos = [['Supervisores externos', supervisores], ['Professores e servidores', supervisoresInternos]];
 %>
 <div class="estagio-concedente-campos" data-estagio-concedente>
     <h3 class="form-subtitulo">Concedente</h3>
@@ -43,14 +45,13 @@
             <select id="supervisor" name="supervisor_id" data-resumo="Supervisor" data-resumo-vazio="Definir depois" data-supervisor-select
                 data-diferente-de="#orientador" data-diferente-msg="Supervisor e orientador não podem ser a mesma pessoa.">
                 <option value="">Definir depois</option>
-                <% if (supervisores.length) { %>
-                    <optgroup label="Supervisores externos">
-                        <% supervisores.forEach((p) => { %><%- opcaoSupervisor(p) %><% }) %>
+                <% grupos.filter(([, pessoas]) => pessoas.length).forEach(([rotulo, pessoas]) => { %>
+                    <optgroup label="<%= rotulo %>">
+                        <% pessoas.forEach((p) => { %>
+                            <option value="<%= p.id %>" data-cpf="<%= gestorDoSetor && p.cpf ? formatarDocumento(p.cpf) : '' %>" <%= !gestorDoSetor && p.cpf ? 'data-cpf-cadastrado' : '' %> <%= String(supervisorId || '') === String(p.id) ? 'selected' : '' %>><%= p.nome %></option>
+                        <% }) %>
                     </optgroup>
-                <% } %>
-                <optgroup label="Professores e servidores">
-                    <% supervisoresInternos.forEach((p) => { %><%- opcaoSupervisor(p) %><% }) %>
-                </optgroup>
+                <% }) %>
             </select>
             <small>Pessoa da concedente que acompanha o estagiário e valida as atividades.</small>
         </div>

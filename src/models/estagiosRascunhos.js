@@ -35,8 +35,12 @@ async function listarSolicitacoes() {
     return rows;
 }
 
-async function buscar(id) {
-    const { rows } = await pool.query('SELECT * FROM estagios_rascunhos WHERE id = $1', [id]);
+// O que o setor enxerga: os próprios rascunhos e as solicitações já enviadas.
+// O rascunho que o estudante ainda não enviou é só dele.
+const DO_SETOR = '(aluno_id IS NULL OR enviado_em IS NOT NULL)';
+
+async function buscarDoSetor(id) {
+    const { rows } = await pool.query(`SELECT * FROM estagios_rascunhos WHERE id = $1 AND ${DO_SETOR}`, [id]);
     return rows[0] || null;
 }
 
@@ -50,7 +54,7 @@ async function salvar(id, usuarioId, dados) {
     if (id) {
         const { rows } = await pool.query(
             `UPDATE estagios_rascunhos SET dados = $2::jsonb, atualizado_por = $3, atualizado_em = NOW()
-             WHERE id = $1 RETURNING id`,
+             WHERE id = $1 AND ${DO_SETOR} RETURNING id`,
             [id, JSON.stringify(dados), usuarioId]
         );
         return rows[0] ? rows[0].id : null;
@@ -78,7 +82,7 @@ async function salvarDoAluno(alunoId, dados, enviar) {
 }
 
 async function excluir(id) {
-    const { rowCount } = await pool.query('DELETE FROM estagios_rascunhos WHERE id = $1', [id]);
+    const { rowCount } = await pool.query(`DELETE FROM estagios_rascunhos WHERE id = $1 AND ${DO_SETOR}`, [id]);
     return rowCount > 0;
 }
 
@@ -99,5 +103,5 @@ async function listarEstudantesEmEspera() {
 }
 
 module.exports = {
-    listar, listarSolicitacoes, buscar, buscarDoAluno, salvar, salvarDoAluno, excluir, excluirDoAluno, listarEstudantesEmEspera,
+    listar, listarSolicitacoes, buscarDoSetor, buscarDoAluno, salvar, salvarDoAluno, excluir, excluirDoAluno, listarEstudantesEmEspera,
 };

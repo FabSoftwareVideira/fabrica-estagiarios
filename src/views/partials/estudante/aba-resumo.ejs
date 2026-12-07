@@ -1,0 +1,15 @@
+<%# Aba Resumo. %>
+<section class="dashboard-tab-panel" id="panel-resumo" role="tabpanel" aria-labelledby="tab-resumo" tabindex="0" <%= abaSelecionada === 'resumo' ? '' : 'hidden' %>>
+    <div class="card">
+        <h2>Dados do estágio</h2>
+        <dl class="summary-details">
+            <div><dt>Aluno</dt><dd><%= aluno.nome %></dd></div>
+            <div><dt>Matrícula</dt><dd><%= aluno.matricula || '—' %></dd></div>
+            <div><dt>Curso</dt><dd><%= aluno.curso || 'Não informado' %></dd></div>
+            <div><dt>Empresa ou entidade concedente</dt><dd><%= aluno.empresa || '—' %></dd></div>
+            <div><dt>Supervisor</dt><dd><%= aluno.supervisor_nome || '—' %></dd></div>
+            <div><dt>Orientador</dt><dd><%= aluno.orientador_nome || '—' %></dd></div>
+            <div><dt>Carga horária</dt><dd><%= cargaHoraria %>h</dd></div>
+        </dl>
+    </div>
+</section>

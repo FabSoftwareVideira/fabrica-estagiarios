@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Relatório de estágio · Controle de Estágio</title>
     <script src="/js/theme.js"></script>
-    <link rel="stylesheet" href="/css/style.css">
-    <link rel="stylesheet" href="/css/theme.css">
+    <%- include('partials/estilos') %>
 </head>
 <body>
     <%- include('partials/header') %>
@@ -22,7 +21,7 @@
         const horasBr = (h) => String(h).replace('.', ',');
         const dataCurta = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
         const registrosTexto = contexto.registros.length === 1 ? 'o registro validado' : `os ${contexto.registros.length} registros validados`;
-        // contador de caracteres ao lado da dica (atualizado pelo main.js)
+        // contador de caracteres ao lado da dica (atualizado por /js/relatorio.js)
         const contador = (valor, max) => `<span class="relatorio-contador" data-contador>${String(valor || '').length}/${max}</span>`;
         const LA = LIMITES.atividade;
         const conteudoParams = { dados: salvos || dados, aluno, contexto, SECOES_EMPRESA, SECOES_FINAIS };

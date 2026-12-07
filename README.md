@@ -87,25 +87,33 @@ Para produção, atualize a aba **Environment** do Dokploy e faça o deploy para
 
 ## Estrutura
 
+O sistema segue o padrão MVC, com uma camada de serviços:
+
 ```
 ├── src/
-│   ├── app.js              # Express app
-│   ├── server.js           # Entry point
-│   ├── config/
-│   │   └── database.js     # Pool do PostgreSQL
-│   └── routes/
-│       ├── index.js        # Página inicial
-│       └── api.js          # Rotas da API
-|   |── views/
-|       └── index.html      # Template HTML
-├── .github/
-│   └── workflows/
-│       └── deploy.yml         # Deploy de produção (Dokploy)
-├── Dockerfile                  # Multi-stage: dev | deps | prod
-├── docker-compose.dev.yml     # Desenvolvimento
-├── docker-compose.yml         # Produção (Dokploy)
-└── .env.example
+│   ├── app.js           # Express: segurança, sessão e montagem das rotas
+│   ├── server.js        # Entrada do processo
+│   ├── routes/          # Só endereço → guardas → controller (professor/ separado por assunto)
+│   ├── middleware/      # Guardas: login, papéis, vínculo com o estudante, origem, cabeçalhos
+│   ├── controllers/     # Lê a requisição, chama models e services e responde
+│   │   ├── professor/   #   área /professor
+│   │   ├── aluno/       #   área /aluno
+│   │   └── conta/       #   login com Google, perfil e supervisor pendente
+│   ├── services/        # Regras de negócio, PDFs, e-mails e backups
+│   ├── models/          # Consultas ao PostgreSQL
+│   ├── utils/           # Funções de validação e formatação
+│   ├── views/           # Telas EJS; partes em partials/
+│   ├── public/          # CSS e JS do navegador, um arquivo por assunto
+│   ├── config/          # Banco, cursos, papéis e constantes
+│   └── scripts/         # Migrações e jobs de e-mail
+├── db/                  # init.sql e migrações
+├── tests/               # Testes unitários e de integração
+├── Dockerfile           # Multi-stage: dev | deps | prod
+├── docker-compose.dev.yml  # Desenvolvimento
+└── docker-compose.yml      # Produção (Dokploy)
 ```
+
+Para uma tela nova: a rota vai em `routes/`, com o guarda de acesso na própria linha; o código, no controller do assunto; o SQL, no model. As folhas de estilo são listadas, em ordem, em `views/partials/estilos.ejs`, e os scripts, em `views/partials/footer.ejs`.
 
 ## Endpoints
 

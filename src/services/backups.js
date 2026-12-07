@@ -247,11 +247,21 @@ async function guardarSessoes() {
     }
 }
 
+async function mesmaPessoa({ id, email }) {
+    const { rows } = await pool.query('SELECT 1 FROM usuarios WHERE id = $1 AND LOWER(email) = LOWER($2)', [id, email || '']);
+    return rows.length > 0;
+}
+
+// Devolve só as sessões de quem é a mesma pessoa no banco restaurado (id e e-mail):
+// um id igual pode ser de outra conta. As que vieram no backup são descartadas.
 async function devolverSessoes(sessoes) {
     await pool.query(`CREATE TABLE IF NOT EXISTS "session" (
         "sid" varchar NOT NULL COLLATE "default" PRIMARY KEY, "sess" json NOT NULL, "expire" timestamp(6) NOT NULL)`);
     await pool.query('CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "session" ("expire")');
+    await pool.query('DELETE FROM "session"');
     for (const s of sessoes) {
+        const { user } = typeof s.sess === 'string' ? JSON.parse(s.sess) : s.sess;
+        if (user && !await mesmaPessoa(user)) continue;
         await pool.query(`INSERT INTO "session" (sid, sess, expire) VALUES ($1, $2, $3)
             ON CONFLICT (sid) DO UPDATE SET sess = EXCLUDED.sess, expire = EXCLUDED.expire`,
         [s.sid, typeof s.sess === 'string' ? s.sess : JSON.stringify(s.sess), s.expire]);
@@ -295,4 +305,4 @@ function formatarTamanho(bytes) {
     return `${bytes} B`;
 }
 
-module.exports = { listar, criar, excluir, restaurar, caminho, situacaoDaPasta, ocupado, usarExecutor, ROTULOS };
+module.exports = { mesmaPessoa, listar, criar, excluir, restaurar, caminho, situacaoDaPasta, ocupado, usarExecutor, ROTULOS };

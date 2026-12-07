@@ -1,0 +1,112 @@
+// Formulários do estágio: responsáveis, máscara de CPF/CNPJ e etapa da concedente.
+// CPF e CNPJ formatados enquanto se digita. data-mascara="cpf" aceita só CPF;
+// "cpf-cnpj" vira CNPJ a partir do 12º número. O servidor aceita com ou sem pontuação.
+function formatarDocumento(valor, tipo) {
+    const d = String(valor).replace(/\D/g, '').slice(0, tipo === 'cpf' ? 11 : 14);
+    // [início, fim, separador antes do trecho]
+    const trechos = d.length <= 11
+        ? [[0, 3, ''], [3, 6, '.'], [6, 9, '.'], [9, 11, '-']]
+        : [[0, 2, ''], [2, 5, '.'], [5, 8, '.'], [8, 12, '/'], [12, 14, '-']];
+    return trechos.map(([inicio, fim, separador]) => (d.length > inicio ? separador + d.slice(inicio, fim) : '')).join('');
+}
+
+function iniciarMascaraDocumento(campo) {
+    const tipo = campo.dataset.mascara;
+    const aplicar = () => {
+        const posicaoNoFim = campo.selectionStart === campo.value.length;
+        campo.value = formatarDocumento(campo.value, tipo);
+        if (posicaoNoFim) campo.setSelectionRange(campo.value.length, campo.value.length);
+    };
+    campo.addEventListener('input', aplicar);
+    if (campo.value) aplicar();
+}
+
+// Etapa da concedente no formulário do estágio: documento da concedente escolhida,
+// CPF do supervisor (já preenchido quando está no cadastro dele), remuneração
+// travada no estágio obrigatório e contador das atividades previstas.
+function iniciarCamposEstagio(bloco) {
+    const form = bloco.closest('form') || document;
+    const concedente = bloco.querySelector('[data-concedente-select]');
+    const documento = bloco.querySelector('[data-concedente-documento]');
+    const atualizarDocumento = () => {
+        const opcao = concedente.options[concedente.selectedIndex];
+        documento.textContent = opcao && opcao.dataset.documento ? (opcao.dataset.documento.length > 14 ? 'CNPJ ' : 'CPF ') + opcao.dataset.documento : '';
+    };
+    concedente.addEventListener('change', atualizarDocumento);
+    atualizarDocumento();
+
+    const supervisor = bloco.querySelector('[data-supervisor-select]');
+    const caixaCpf = bloco.querySelector('[data-supervisor-cpf]');
+    const cpf = caixaCpf.querySelector('input');
+    const exigirCpf = concedente.required;
+    let cpfAutomatico = '';
+    const atualizarSupervisor = (trocou) => {
+        const opcao = supervisor.options[supervisor.selectedIndex];
+        // CPF já cadastrado: só o setor de estágios vê e altera; não precisa informar de novo
+        const escolhido = Boolean(supervisor.value) && !(opcao && 'cpfCadastrado' in opcao.dataset);
+        caixaCpf.hidden = !escolhido;
+        cpf.disabled = !escolhido;
+        cpf.required = escolhido && exigirCpf;
+        // traz o CPF do cadastro do supervisor, sem apagar o que a pessoa digitou
+        if (trocou && escolhido && (!cpf.value || cpf.value === cpfAutomatico)) {
+            cpfAutomatico = (opcao && opcao.dataset.cpf) || '';
+            cpf.value = cpfAutomatico;
+        }
+    };
+    supervisor.addEventListener('change', () => atualizarSupervisor(true));
+    atualizarSupervisor(!cpf.value);
+
+    const remunerado = bloco.querySelector('[data-remunerado] input');
+    const aviso = bloco.querySelector('[data-remunerado-aviso]');
+    const atualizarTipo = () => {
+        const tipo = form.querySelector('input[name="tipo_estagio"]:checked');
+        const obrigatorio = Boolean(tipo && tipo.value === 'obrigatorio');
+        if (obrigatorio) remunerado.checked = false;
+        remunerado.disabled = obrigatorio;
+        aviso.hidden = !obrigatorio;
+    };
+    bloco.querySelectorAll('input[name="tipo_estagio"]').forEach((r) => r.addEventListener('change', atualizarTipo));
+    atualizarTipo();
+
+    const atividades = bloco.querySelector('[data-limite-contador]');
+    const saida = bloco.querySelector('[data-contador-saida]');
+    const contar = () => { saida.textContent = `${atividades.value.length}/${atividades.maxLength} caracteres.`; };
+    atividades.addEventListener('input', contar);
+    contar();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // impede supervisor e orientador de serem o mesmo professor
+    // (checagem "de verdade" fica no servidor, isso aqui é só feedback rápido)
+    const supervisorSelect = document.getElementById('supervisor');
+    const orientadorSelect = document.getElementById('orientador');
+
+    if (supervisorSelect && orientadorSelect) {
+        const form = supervisorSelect.closest('form');
+
+        const validarMesmoProfessor = () => {
+            const mesmo = supervisorSelect.value && supervisorSelect.value === orientadorSelect.value;
+            orientadorSelect.setCustomValidity(mesmo ? 'Supervisor e orientador não podem ser o mesmo professor.' : '');
+            return !mesmo;
+        };
+
+        supervisorSelect.addEventListener('change', validarMesmoProfessor);
+        orientadorSelect.addEventListener('change', validarMesmoProfessor);
+
+        if (form) {
+            form.addEventListener('submit', (e) => {
+                // botões secundários (ex.: "Arquivar") não devem ser bloqueados por essa checagem
+                const submitter = e.submitter;
+                if (submitter && submitter.formNoValidate) return;
+
+                if (!validarMesmoProfessor()) {
+                    e.preventDefault();
+                    orientadorSelect.reportValidity();
+                }
+            });
+        }
+    }
+
+    document.querySelectorAll('[data-mascara]').forEach(iniciarMascaraDocumento);
+    document.querySelectorAll('[data-estagio-concedente]').forEach(iniciarCamposEstagio);
+});

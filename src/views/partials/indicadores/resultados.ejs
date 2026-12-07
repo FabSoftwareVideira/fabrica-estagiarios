@@ -1,0 +1,61 @@
+<%# Resultados. %>
+<section class="card">
+    <%- cabecalho('Notas por curso', 'Estágios encerrados no período: médias da ata e distribuição da nota final.', 'notas') %>
+    <div class="ind-grade ind-grade-cursos">
+        <% dados.porCurso.forEach((c) => { %>
+            <div>
+                <h3><%= c.nome %> <small class="text-muted">(<%= plural(c.encerrados, 'encerrado', 'encerrados') %>)</small></h3>
+                <dl class="ind-medias">
+                    <div><dt>Nota final</dt><dd><%= nota(c.medias.final) %></dd></div>
+                    <div><dt>FAC</dt><dd><%= nota(c.medias.fac) %></dd></div>
+                    <div><dt>FAPO</dt><dd><%= nota(c.medias.fapo) %></dd></div>
+                    <div><dt>Banca</dt><dd><%= nota(c.medias.banca) %></dd></div>
+                    <div><dt>FAA</dt><dd><%= nota(c.medias.faa) %></dd></div>
+                </dl>
+                <% const maiorFaixa = Math.max(1, ...c.faixas.map((f) => f.n)); %>
+                <div class="ind-histograma" role="img" aria-label="Distribuição da nota final: <%= c.faixas.map((f) => `${f.rotulo}: ${f.n}`).join(', ') %>">
+                    <% c.faixas.forEach((f) => { %>
+                        <div class="ind-coluna"><span class="ind-coluna-valor"><%= f.n || '' %></span><span class="ind-coluna-barra" style="height: <%= f.n ? pct(f.n, maiorFaixa) : 0 %>%"></span><span class="ind-coluna-rotulo"><%= f.rotulo %></span></div>
+                    <% }) %>
+                </div>
+                <p class="ind-resultados"><% c.resultados.forEach((r) => { %><span class="ind-resultado ind-resultado-<%= r.chave %>"><%= r.rotulo %>: <strong><%= r.n %></strong></span><% }) %></p>
+            </div>
+        <% }) %>
+    </div>
+</section>
+
+<section class="card">
+    <%- cabecalho('Autoavaliação (FAA)', 'Como os estudantes avaliaram o estágio, por pergunta (estágios encerrados no período).', 'faa') %>
+    <p class="ind-legenda"><span class="ind-legenda-cor ind-cor-sim"></span> Sim <span class="ind-legenda-cor ind-cor-mais"></span> Mais ou menos <span class="ind-legenda-cor ind-cor-nao"></span> Não</p>
+    <div class="ind-grade ind-grade-cursos">
+        <% dados.faa.forEach((c) => { %>
+            <div>
+                <h3><%= c.nome %> <small class="text-muted">(<%= plural(c.total, 'resposta', 'respostas') %>)</small></h3>
+                <% if (!c.total) { %><p class="text-muted">Sem autoavaliações no período.</p><% } else { c.perguntas.forEach((p) => { %>
+                    <div class="ind-pergunta">
+                        <span><%= p.pergunta %></span>
+                        <span class="ind-trilho ind-empilhada" role="img" aria-label="Sim <%= p.pSim %>%, mais ou menos <%= p.pMais %>%, não <%= p.pNao %>%">
+                            <span class="ind-barra ind-cor-sim" style="width: <%= p.pSim %>%"></span>
+                            <span class="ind-barra ind-cor-mais" style="width: <%= p.pMais %>%"></span>
+                            <span class="ind-barra ind-cor-nao" style="width: <%= p.pNao %>%"></span>
+                        </span>
+                    </div>
+                <% }) } %>
+            </div>
+        <% }) %>
+    </div>
+</section>
+
+<section class="card">
+    <%- cabecalho('Concluintes por semestre', 'Estágios encerrados em cada semestre, por curso.', 'concluintes') %>
+    <% if (!dados.concluintes.length) { %><p class="text-muted">Nenhum estágio encerrado no período.</p><% } else { %>
+        <p class="ind-legenda"><% dados.concluintes[0].porCurso.forEach((c, i) => { %><span class="ind-legenda-cor ind-serie-<%= i %>"></span> <%= c.nome %> <% }) %></p>
+        <% dados.concluintes.forEach((s) => { %>
+            <div class="ind-barra-linha ind-compacta"><span class="ind-rotulo"><%= s.semestre.replace('.', ' · ') %>º sem.</span>
+                <span class="ind-trilho ind-empilhada">
+                    <% s.porCurso.forEach((c, i) => { %><span class="ind-barra ind-serie-<%= i %>" style="width: <%= c.n ? pct(c.n, dados.maxConcluintes) : 0 %>%" title="<%= c.nome %>: <%= c.n %>"></span><% }) %>
+                </span>
+                <span class="ind-valor"><%= s.total %></span></div>
+        <% }) %>
+    <% } %>
+</section>
