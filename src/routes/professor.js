@@ -1377,7 +1377,7 @@ router.post('/relatorio-semanal/enviar-agora', requireVisaoGeral, async (req, re
     } catch (erro) {
         console.error('[professor/relatorio-semanal] erro no envio manual:', erro.message);
         const mensagem = erro.code === 'EAUTH' || erro.responseCode === 535
-            ? 'O servidor de e-mail rejeitou as credenciais SMTP. Confira SMTP_USER e SMTP_PASS no secret ENV_FILE do GitHub.'
+            ? 'O servidor de e-mail rejeitou as credenciais SMTP. Confira SMTP_USER e SMTP_PASS na aba Environment do Dokploy.'
             : 'Não foi possível enviar o relatório agora. Confira a configuração de e-mail e tente novamente.';
         setFlash(req, 'error', mensagem);
     }

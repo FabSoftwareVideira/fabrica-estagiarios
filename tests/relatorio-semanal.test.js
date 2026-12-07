@@ -121,3 +121,28 @@ test('estudante desligado, de volta à lista de espera, sai do resumo e da lista
     assert.deepEqual(await executar({ forcar: true }), { enviado: false, motivo: 'sem_destinatarios' });
     assert.equal(enviados.length, 0);
 });
+
+test('quem já cumpriu a carga horária com horas validadas sai do resumo; horas pendentes não bastam', async () => {
+    const { listarDestinatarios } = require('../src/models/relatorioSemanal');
+    const ids = async () => (await listarDestinatarios()).map((d) => d.id);
+    // 3 h validadas + 2 h pendentes: com carga de 5 h ainda falta validar
+    await db.query('UPDATE alunos SET carga_horaria = 5 WHERE usuario_id = $1', [PESSOAS.ana]);
+    assert.deepEqual(await ids(), [PESSOAS.supervisor]);
+    assert.equal((await executar({ forcar: true })).estudantes, 1);
+
+    // carga cumprida, mesmo que o status tenha ficado em andamento
+    await db.query('UPDATE alunos SET carga_horaria = 3 WHERE usuario_id = $1', [PESSOAS.ana]);
+    assert.deepEqual(await ids(), []);
+    assert.deepEqual(await executar({ forcar: true }), { enviado: false, motivo: 'sem_destinatarios' });
+    assert.equal(enviados.length, 1);
+});
+
+test('supervisor ou estudante com a conta desativada não entra no envio nem na tela', async () => {
+    const { listarDestinatarios } = require('../src/models/relatorioSemanal');
+    for (const id of [PESSOAS.supervisor, PESSOAS.ana]) {
+        await db.query('UPDATE usuarios SET ativo = false WHERE id = $1', [id]);
+        assert.deepEqual(await listarDestinatarios(), []);
+        assert.deepEqual(await executar({ forcar: true }), { enviado: false, motivo: 'sem_destinatarios' });
+        await db.query('UPDATE usuarios SET ativo = true WHERE id = $1', [id]);
+    }
+});

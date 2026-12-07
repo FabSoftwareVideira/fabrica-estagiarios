@@ -1,5 +1,6 @@
 const { obterConfiguracaoEmail, escaparHtml, rodapeEmailHtml, RODAPE_EMAIL_TEXTO } = require('../services/email');
 const { pool } = require('../config/database');
+const { CONDICAO_RESUMO } = require('../models/relatorioSemanal');
 
 function montarEmail(supervisores, urlAplicacao) {
     const tabelasPorSupervisor = supervisores.map((supervisor) => {
@@ -184,8 +185,7 @@ async function executar({ forcar = false } = {}) {
             JOIN professores perfil_supervisor ON perfil_supervisor.usuario_id = supervisor.id
             LEFT JOIN atividades atividade ON atividade.aluno_id = aluno.usuario_id
                 AND (atividade.desligamento_id IS NULL OR atividade.contabilizar)
-            WHERE aluno.arquivado = false
-              AND aluno.status = 'em_andamento'
+            WHERE ${CONDICAO_RESUMO}
               AND perfil_supervisor.receber_relatorio_semanal = true
             GROUP BY supervisor.id, supervisor.nome, supervisor.email,
                      perfil_supervisor.receber_relatorio_semanal, aluno.usuario_id,

@@ -1,6 +1,6 @@
 # Histórico da suspensão dos lembretes
 
-**Atualização em 10/11/2026:** o workflow foi reintroduzido com ativação por variável, diagnóstico sem envio, conferência do schema/container e fila compartilhada com o deploy. Para configurar a versão atual, consulte [CONFIGURAR-LEMBRETES.md](CONFIGURAR-LEMBRETES.md). O conteúdo abaixo registra a suspensão anterior.
+**Atualização em 07/12/2026:** os lembretes rodam no serviço `relatorio-semanal` do Compose, no Dokploy, sem workflow do GitHub. Consulte [CONFIGURAR-LEMBRETES.md](../CONFIGURAR-LEMBRETES.md). O conteúdo abaixo é só o registro da suspensão anterior.
 
 O workflow automático foi removido em 09/11/2026 a pedido do responsável pelo projeto. A implementação permanece no repositório para revisão posterior. A agenda de bancas, a FAC, os temas e o resumo semanal dos supervisores não dependem desse workflow.
 

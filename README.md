@@ -58,7 +58,7 @@ Em produção, use a URL HTTPS pública da aplicação em `GOOGLE_CALLBACK_URL` 
 
 O administrador configura o envio em **Administração → Relatório semanal por e-mail**. É possível habilitar/desabilitar e escolher o dia e horário, ou usar **Enviar resumo agora**. A tela lista os supervisores com estudantes ativos e quantos alunos cada um possui. Cada professor pode desativar o recebimento no próprio perfil. O envio automático começa desabilitado.
 
-O serviço `relatorio-semanal` do Compose de produção verifica a programação a cada 15 minutos, e o script envia no dia/horário configurados pelo administrador (fuso `America/Sao_Paulo`). O envio manual ignora a programação automática, mas respeita as preferências dos professores. Em ambos os casos, sai uma única mensagem para o endereço SMTP configurado, com os supervisores elegíveis em cópia oculta (BCC). O conteúdo é consolidado e agrupa os estudantes por supervisor. O resumo mostra as horas registradas e as atividades preenchidas nos últimos 7 dias; as horas incluem atividades pendentes de validação e excluem atividades invalidadas. Cada aluno tem um link para os detalhes na aplicação.
+O serviço `relatorio-semanal` do Compose de produção verifica a programação a cada 15 minutos, e o script envia no dia/horário configurados pelo administrador (fuso `America/Sao_Paulo`). O envio manual ignora a programação automática, mas respeita as preferências dos professores. Em ambos os casos, sai uma única mensagem para o endereço SMTP configurado, com os supervisores elegíveis em cópia oculta (BCC). O conteúdo é consolidado e agrupa os estudantes por supervisor. Não entram os estudantes que já cumpriram a carga horária com horas validadas, os desligados, os arquivados e as contas desativadas; a tela de destinatários usa a mesma regra do envio. O resumo mostra as horas registradas e as atividades preenchidas nos últimos 7 dias; as horas incluem atividades pendentes de validação e excluem atividades invalidadas. Cada aluno tem um link para os detalhes na aplicação.
 
 O mesmo serviço também roda `src/scripts/avisarPrazoBanca.js` (ou `npm run email:banca-prazo`): depois de cumprir as horas, o estudante tem 60 dias para apresentar à banca. Quando passam 30 dias do término sem banca marcada e sem o estágio encerrado, estudante e orientador recebem um e-mail, uma vez por estágio. O Acompanhamento mostra, como pendência, há quantos dias o estudante terminou as horas e se o prazo de 60 dias já venceu.
 
@@ -68,7 +68,7 @@ O serviço `migrar` do Compose de produção aplica automaticamente as migraçõ
 
 Em desenvolvimento, `npm run dev` aplica automaticamente as migrações pendentes antes de iniciar o servidor. Para aplicar sem reiniciar a aplicação, execute `docker exec fabrica-estagiarios-dev-web node src/scripts/runMigrations.js`.
 
-Adicione estas variáveis ao `ENV_FILE` configurado nos GitHub Actions (e ao `.env` da VPS):
+Adicione estas variáveis na aba **Environment** do Dokploy:
 
 ```env
 APP_URL=https://seu-dominio
@@ -81,9 +81,9 @@ SMTP_FROM=Fábrica de Estagiários <nao-responda@seu-dominio>
 
 `SMTP_FROM` é opcional e, se omitido, usa `SMTP_USER` como remetente. O serviço de relatório roda no Compose do Dokploy e envia os e-mails após a implantação da nova versão da aplicação.
 
-Para Gmail/Google Workspace, use `smtp.gmail.com`, porta `587`, o endereço completo da conta em `SMTP_USER` e uma **senha de app** em `SMTP_PASS` (não a senha normal da conta). Se o Google mostrar os 16 caracteres em grupos separados por espaços, o serviço remove esses espaços automaticamente. Após alterar o secret `ENV_FILE`, faça um novo deploy para recriar o container com as credenciais atualizadas.
+Para Gmail/Google Workspace, use `smtp.gmail.com`, porta `587`, o endereço completo da conta em `SMTP_USER` e uma **senha de app** em `SMTP_PASS` (não a senha normal da conta). Se o Google mostrar os 16 caracteres em grupos separados por espaços, o serviço remove esses espaços automaticamente. Após alterar a aba **Environment** do Dokploy, faça um novo deploy para recriar o container com as credenciais atualizadas.
 
-Para produção, atualize também o secret `ENV_FILE` no GitHub e faça o deploy para que o container web receba as novas variáveis de SMTP e `APP_URL`. Depois da migração e do deploy, entre com a conta admin, configure o dia/horário e habilite os envios.
+Para produção, atualize a aba **Environment** do Dokploy e faça o deploy para que os containers recebam as novas variáveis de SMTP e `APP_URL`. Depois da migração e do deploy, entre com a conta admin, configure o dia/horário e habilite os envios.
 
 ## Estrutura
 
@@ -132,13 +132,13 @@ Diferenças do `docker-compose.yml`:
 
 - **Sem porta publicada e sem a rede `fabrica-network`.** Só o serviço web entra na rede `dokploy-network`, por onde o Traefik do Dokploy o alcança; o banco fica só na rede interna do projeto.
 - **Migrações dentro do compose**: o serviço `migrar` roda `runMigrations.js` a cada deploy, depois que o banco está saudável; o web só sobe se as migrações terminarem sem erro.
-- **Relatório semanal dentro do compose**: o serviço `relatorio-semanal` verifica a programação a cada 15 minutos.
+- **E-mails agendados dentro do compose**: o serviço `relatorio-semanal` verifica a cada 15 minutos o relatório semanal, o prazo da banca e os lembretes de atividades.
 - **Sem `container_name`**: o Dokploy nomeia os containers.
 
 Configuração no Dokploy (uma vez):
 
 1. Crie um recurso **Docker Compose** apontando para este repositório, com **Compose Path** `./docker-compose.yml`. Deixe o *Autodeploy* desligado: quem dispara o deploy é o GitHub Actions, nas tags `v*`.
-2. Na aba **Environment**, cole as mesmas variáveis do secret `ENV_FILE`. `POSTGRES_HOST` pode ficar como está: o compose usa sempre o serviço `fabrica-estagiarios-db`. Se o domínio mudar, atualize `APP_URL` e `GOOGLE_CALLBACK_URL` e cadastre o novo endereço de retorno no Google Cloud.
+2. Na aba **Environment**, cole as variáveis de produção (banco, sessão, login com Google, `APP_URL` e `SMTP_*`). `POSTGRES_HOST` pode ficar como está: o compose usa sempre o serviço `fabrica-estagiarios-db`. Se o domínio mudar, atualize `APP_URL` e `GOOGLE_CALLBACK_URL` e cadastre o novo endereço de retorno no Google Cloud.
 3. Na aba **Domains**, adicione o domínio para o serviço `fabrica-estagiarios-web`, porta `3000`, com HTTPS.
 4. No GitHub, crie os secrets `DOKPLOY_URL`, `DOKPLOY_API_KEY` (token em Settings → Profile do Dokploy) e `DOKPLOY_COMPOSE_ID` (o id do recurso, na URL dele no painel). Sem eles, o workflow `deploy.yml` só valida o compose.
 
@@ -257,7 +257,7 @@ Se a VPS antiga continuar recebendo uso depois do dump, o que for gravado lá de
 
 ## Lembretes de atividades para estudantes
 
-O workflow `.github/workflows/lembretes-atividades.yml` verifica os atrasos a cada hora, após ativar a variável de repositório `LEMBRETES_ATIVIDADES_ATIVOS=true` no GitHub Actions. Sem essa variável, os disparos agendados ficam pulados. Ele compartilha a fila de execução do deploy e confere a existência do executor no container antes de chamá-lo. Siga o [guia de configuração e ativação](docs/CONFIGURAR-LEMBRETES.md) para fazer o deploy, conferir SMTP sem enviar mensagens e habilitar o agendamento.
+O serviço `relatorio-semanal` do Compose de produção verifica os atrasos a cada 15 minutos. Para ligar ou desligar o envio, use **Administração → E-mails automáticos**. Veja o [guia dos lembretes](CONFIGURAR-LEMBRETES.md) para conferir o SMTP sem enviar mensagens.
 
 A implementação identifica estudantes com conta ativa e estágio em andamento, não arquivado e não encerrado, que passam **mais de 5 dias completos** sem registrar ou atualizar atividades. Respeita a preferência de e-mail do estudante e reutiliza o serviço SMTP e as variáveis `APP_URL`/`SMTP_*` do resumo semanal.
 
@@ -265,7 +265,7 @@ O prazo considera a data do registro/alteração, mesmo para atividades retroati
 
 Cada estudante recebe no máximo um lembrete a cada **7 dias**, enquanto continuar elegível. A mensagem inclui nome, matrícula, empresa, supervisor, orientador e carga horária conforme disponíveis, além do link para registrar atividades e horas. Um lock no PostgreSQL impede execuções simultâneas. O intervalo é reservado antes do SMTP para evitar duplicação se o processo parar após a aceitação; em falhas explícitas de SMTP, a tentativa é adiada por uma hora. Uma interrupção durante o envio pode adiar esse lembrete até a próxima janela de sete dias.
 
-O executor verifica o schema necessário, incluindo as migrações 016, 021 e 025, antes de processar lembretes. `npm run email:reminders:check` verifica banco e conexão/autenticação SMTP, sem enviar. `npm run email:reminders:dry-run` apenas conta elegíveis, sem SMTP nem alterações no banco. `npm run email:reminders` **envia e-mails reais** para todos os elegíveis. Esses três modos também estão disponíveis em **Run workflow**, com diagnóstico como padrão. O envio manual não depende da variável do agendamento.
+O executor verifica o schema necessário, incluindo as migrações 016, 021 e 025, antes de processar lembretes. `npm run email:reminders:check` verifica banco e conexão/autenticação SMTP, sem enviar. `npm run email:reminders:dry-run` apenas conta elegíveis, sem SMTP nem alterações no banco. `npm run email:reminders` **envia e-mails reais** para todos os elegíveis.
 
 ## Alto contraste
 

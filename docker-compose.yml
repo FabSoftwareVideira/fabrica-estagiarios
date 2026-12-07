@@ -6,7 +6,8 @@
 #   o banco fica apenas na rede interna do projeto.
 # - Sem container_name: o Dokploy dá nomes próprios aos containers.
 # - As migrações rodam a cada deploy no serviço "migrar", antes do web.
-# - O relatório semanal roda no serviço "relatorio-semanal", dentro do próprio projeto.
+# - Os e-mails agendados (relatório semanal, prazo da banca e lembretes de atividades)
+#   saem do serviço "relatorio-semanal", dentro do próprio projeto.
 #
 name: fabrica-estagiarios
 
@@ -137,7 +138,8 @@ services:
     # hora de Brasília e usa um lock no banco para não enviar em dobro).
     <<: *app
     # também avisa estudante e orientador quando passam 30 dias do término das horas sem banca marcada
-    command: ["sh", "-c", "while true; do node src/scripts/enviarRelatorioSemanalSupervisores.js; node src/scripts/avisarPrazoBanca.js; sleep 900; done"]
+    # e lembra o estudante que está há mais de 5 dias sem registrar atividades (no máximo um lembrete a cada 7 dias)
+    command: ["sh", "-c", "while true; do node src/scripts/enviarRelatorioSemanalSupervisores.js; node src/scripts/avisarPrazoBanca.js; node src/scripts/lembretesAtividadesJob.js --enviar; sleep 900; done"]
     depends_on:
       fabrica-estagiarios-web:
         condition: service_healthy

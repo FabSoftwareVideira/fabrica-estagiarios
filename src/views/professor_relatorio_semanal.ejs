@@ -66,7 +66,7 @@
                 <% const elegiveis = destinatarios.filter((d) => d.receber_relatorio_semanal).length; %>
                 <span class="text-muted"><%= elegiveis %> elegível(is) de <%= destinatarios.length %> supervisor(es)</span>
             </div>
-            <p class="text-muted recipients-intro">O resumo é enviado em uma única mensagem, com os supervisores elegíveis em cópia oculta (BCC). São elegíveis os supervisores com estudantes em estágio ativo e não arquivados que mantêm o recebimento habilitado no perfil. Como a mensagem é única, o conteúdo consolidado inclui os estudantes de todos os supervisores elegíveis.</p>
+            <p class="text-muted recipients-intro">O resumo é enviado em uma única mensagem, com os supervisores elegíveis em cópia oculta (BCC). São elegíveis os supervisores com estudantes em estágio ativo e não arquivados que mantêm o recebimento habilitado no perfil. Estudantes que já cumpriram a carga horária com horas validadas e estudantes desligados não entram. Como a mensagem é única, o conteúdo consolidado inclui os estudantes de todos os supervisores elegíveis.</p>
 
             <% if (destinatarios.length === 0) { %>
                 <p class="empty-state">Nenhum supervisor possui estudantes ativos atribuídos no momento.</p>
