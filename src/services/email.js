@@ -1,4 +1,9 @@
 const nodemailer = require('nodemailer');
+const { emHomologacao } = require('../config/ambiente');
+
+// Na homologação, as variáveis SMTP_* são ignoradas: mesmo que alguém copie as da
+// produção, nenhum e-mail sai para pessoas reais.
+const SMTP_HOMOLOGACAO = { SMTP_HOST: 'mailpit-homologacao', SMTP_PORT: '1025', SMTP_USER: '', SMTP_PASS: '', SMTP_FROM: 'Homologação <homologacao@exemplo.test>' };
 
 function escaparHtml(valor) {
     return String(valor ?? '').replace(/[&<>"']/g, (caractere) => ({
@@ -11,7 +16,9 @@ function escaparHtml(valor) {
 }
 
 function obterConfiguracaoEmail() {
-    const { APP_ENV, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, APP_URL } = process.env;
+    const { APP_ENV, SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, APP_URL } = emHomologacao()
+        ? { ...process.env, ...SMTP_HOMOLOGACAO }
+        : process.env;
     const smtpHost = String(SMTP_HOST || '').trim();
     const smtpUser = String(SMTP_USER || '').trim();
     const senhaInformada = String(SMTP_PASS || '').trim();
@@ -26,7 +33,7 @@ function obterConfiguracaoEmail() {
         throw new Error('Configure SMTP_HOST no ambiente.');
     }
 
-    if (APP_ENV !== 'development' && !autenticacaoConfigurada) {
+    if (APP_ENV !== 'development' && !emHomologacao() && !autenticacaoConfigurada) {
         throw new Error('Configure SMTP_USER e SMTP_PASS no ambiente de produção.');
     }
 
@@ -48,7 +55,7 @@ function obterConfiguracaoEmail() {
     return {
         urlAplicacao: urlAplicacao.origin,
         remetente: SMTP_FROM || smtpUser,
-        enderecoRemetente: smtpUser,
+        enderecoRemetente: smtpUser || 'homologacao@exemplo.test',
         transporte: nodemailer.createTransport({
             host: smtpHost,
             port: Number(SMTP_PORT) || 587,

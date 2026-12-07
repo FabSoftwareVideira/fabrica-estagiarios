@@ -15,6 +15,8 @@ const CSP = [
     "frame-ancestors 'none'",
 ].join('; ');
 
+const { emHomologacao } = require('../config/ambiente');
+
 function cabecalhosSeguranca({ https = false } = {}) {
     return (req, res, next) => {
         res.setHeader('Content-Security-Policy', CSP);
@@ -22,6 +24,7 @@ function cabecalhosSeguranca({ https = false } = {}) {
         res.setHeader('X-Frame-Options', 'DENY');
         res.setHeader('Referrer-Policy', 'same-origin');
         res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        if (emHomologacao()) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         if (https) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         next();
     };

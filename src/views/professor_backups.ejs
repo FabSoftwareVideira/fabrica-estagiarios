@@ -36,6 +36,22 @@
             <div class="aviso aviso-info" role="status"><%- icone('relogio') %><div><%= ocupado === 'restauracao' ? 'Restauração' : 'Backup' %> em andamento. Atualize a página em instantes.</div></div>
         <% } %>
 
+        <% if (homologacao && pasta.ok) { %>
+            <section class="card" aria-labelledby="titulo-importar">
+                <h2 id="titulo-importar">Importar backup da produção</h2>
+                <p>Na produção, em Administração &gt; Backups, use "Fazer backup agora" e baixe o arquivo <code>.dump</code>. Envie-o aqui e depois clique em Restaurar.
+                    Estudantes, supervisores externos, concedentes, CPFs e textos são trocados por dados de teste. As contas do campus (@ifc.edu.br) são mantidas.</p>
+                <form action="/professor/administracao/backups/importar" method="POST" data-importar-backup>
+                    <div class="form-field">
+                        <label for="arquivo-backup">Arquivo .dump</label>
+                        <input type="file" id="arquivo-backup" accept=".dump" required>
+                    </div>
+                    <div class="form-actions"><button type="submit" <%= ocupado ? 'disabled' : '' %>>Enviar arquivo</button></div>
+                    <p data-importar-aviso role="status"></p>
+                </form>
+            </section>
+        <% } %>
+
         <section class="card">
             <div class="card-header">
                 <h2>Backups disponíveis <span class="ind-contagem"><%= backups.length %></span></h2>
@@ -99,6 +115,7 @@
         <% }) %>
     </main>
 
+    <% if (homologacao) { %><script src="/js/backups.js" defer></script><% } %>
     <%- include('partials/footer') %>
 </body>
 </html>

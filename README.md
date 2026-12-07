@@ -110,6 +110,7 @@ O sistema segue o padrão MVC, com uma camada de serviços:
 ├── tests/               # Testes unitários e de integração
 ├── Dockerfile           # Multi-stage: dev | deps | prod
 ├── docker-compose.dev.yml  # Desenvolvimento
+├── docker-compose.homologacao.yml # Homologação (Dokploy)
 └── docker-compose.yml      # Produção (Dokploy)
 ```
 
@@ -127,7 +128,7 @@ Para uma tela nova: a rota vai em `routes/`, com o guarda de acesso na própria 
 
 1. Renomeie o nome do projeto:
    - `name` em `package.json`
-   - `name` em `docker-compose.yml` e `docker-compose.dev.yml`
+   - `name` em `docker-compose.yml`, `docker-compose.homologacao.yml` e `docker-compose.dev.yml`
 2. Atualize o workflow `deploy.yml` e configure os secrets do Dokploy no GitHub.
 
 ---
@@ -151,6 +152,39 @@ Configuração no Dokploy (uma vez):
 4. No GitHub, crie os secrets `DOKPLOY_URL`, `DOKPLOY_API_KEY` (token em Settings → Profile do Dokploy) e `DOKPLOY_COMPOSE_ID` (o id do recurso, na URL dele no painel). Sem eles, o workflow `deploy.yml` só valida o compose.
 
 Para importar um backup existente, siga "Trazer os dados da VPS antiga" em "Backup e restauração", abaixo.
+
+## Homologação
+
+Um segundo ambiente na mesma VPS, para testar antes de publicar. Fica em outro recurso do Dokploy, com o próprio arquivo `docker-compose.homologacao.yml`:
+
+- imagens, banco, backups e rede interna são próprios: nada se mistura com a produção;
+- todos os e-mails vão para o Mailpit, e as variáveis `SMTP_*` são ignoradas: nenhuma mensagem chega a pessoas reais;
+- uma faixa no topo avisa que é ambiente de testes, e os buscadores são orientados a não indexar;
+- **Administração > Backups** aceita o arquivo de backup da produção e anonimiza os dados ao restaurar.
+
+Quem liga esse comportamento é `HOMOLOGACAO=1`, que já vem no `docker-compose.homologacao.yml`. **Nunca defina essa variável na produção.** Ao mudar um serviço no `docker-compose.yml`, veja se a mudança também vale para a homologação.
+
+### Configurar (uma vez)
+
+1. No DNS, aponte dois subdomínios para a VPS: um para o sistema e outro para os e-mails de teste.
+2. No Google Cloud, crie uma credencial OAuth com o retorno `https://<subdominio>/auth/google/callback`.
+3. Crie a branch `homologacao` a partir da `main` e envie para o GitHub.
+4. No Dokploy, crie outro recurso **Docker Compose** com este repositório, a branch `homologacao`, o Compose Path `./docker-compose.homologacao.yml` e o *Autodeploy* desligado.
+5. Na aba **Environment** do novo recurso, cole o conteúdo de `.env.sample.homologacao` e preencha, com senhas diferentes das da produção.
+6. Na aba **Domains**: o subdomínio do sistema para `homologacao-web`, porta `3000`; o dos e-mails para `mailpit-homologacao`, porta `8025`. Os dois com HTTPS.
+7. No GitHub, crie o secret `DOKPLOY_COMPOSE_ID_HOMOLOGACAO` com o id do novo recurso.
+
+Para usar: envie as alterações para a branch `homologacao` (o workflow `deploy-homologacao.yml` testa e publica), confira e faça o merge na `main`.
+
+### Levar os dados da produção
+
+1. Na produção: **Administração > Backups > Fazer backup agora** e baixe o arquivo `.dump`.
+2. Na homologação: **Administração > Backups > Importar backup da produção**, envie o arquivo, clique em **Restaurar** e digite `RESTAURAR`.
+3. Se o sistema pedir, entre de novo. Apague do computador o arquivo baixado: ele tem os dados reais.
+
+A troca dos dados (`src/services/anonimizacao.js`) acontece na mesma transação da restauração, e o arquivo importado é apagado da VPS no fim. Se você enviar um arquivo e não restaurar, exclua-o na lista. Ficam como na produção os nomes e e-mails de professores e servidores do campus, para entrarem com a própria conta. Para testar como estudante ou supervisor externo, use contas Google de teste. O `restaurar.sh` é bloqueado na homologação, porque não anonimiza.
+
+Sem backup, dá para começar com dados fictícios: `docker exec <container-web> node src/scripts/seedDev.js`.
 
 ## Backup e restauração
 

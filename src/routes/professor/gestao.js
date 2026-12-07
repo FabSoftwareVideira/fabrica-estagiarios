@@ -23,6 +23,7 @@ router.post('/relatorio-semanal/enviar-agora', requireVisaoGeral, relatorioSeman
 
 router.get('/administracao/backups', requireAdmin, backups.listar);
 router.post('/administracao/backups', requireAdmin, backups.criar);
+router.post('/administracao/backups/importar', requireAdmin, backups.importar);
 router.get('/administracao/backups/:nome', requireAdmin, backups.baixar);
 router.post('/administracao/backups/:nome/restaurar', requireAdmin, backups.restaurar);
 router.post('/administracao/backups/:nome/excluir', requireAdmin, backups.excluir);

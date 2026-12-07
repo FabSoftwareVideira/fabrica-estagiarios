@@ -3,6 +3,10 @@
 <div class="demo-toolbar"><strong>Demonstração · dados fictícios</strong><a href="/demo">Trocar perfil / caixa de e-mail local</a></div>
 <% } %>
 
+<% if (process.env.HOMOLOGACAO === '1') { %>
+<div class="demo-toolbar" role="note"><strong>Homologação · ambiente de testes</strong><span>Não cadastre dados reais. Nenhum e-mail é entregue.</span></div>
+<% } %>
+
 <div class="utility-bar">
     <div class="utility-inner">
         <ul class="utility-links" aria-label="Acesso rápido">

@@ -2,6 +2,7 @@
 // Mesma pasta e formato do container de backup; ver src/services/backups.js.
 const { setFlash } = require('../../middleware/auth');
 const backups = require('../../services/backups');
+const { emHomologacao } = require('../../config/ambiente');
 const { executarMigracoes } = require('../../scripts/runMigrations');
 
 const VOLTAR_BACKUPS = '/professor/administracao/backups';
@@ -15,6 +16,7 @@ const MENSAGENS_BACKUP = {
 function listar(req, res) {
     res.render('professor_backups', {
         backups: backups.listar(), pasta: backups.situacaoDaPasta(), ocupado: backups.ocupado(),
+        homologacao: emHomologacao(),
         retencao: Number(process.env.BACKUP_RETENCAO_DIAS) || 14, hora: process.env.BACKUP_HORA || '03:00',
     });
 }
@@ -28,6 +30,21 @@ async function criar(req, res) {
         setFlash(req, 'error', MENSAGENS_BACKUP[e.codigo] || `Não foi possível criar o backup: ${e.message}`);
     }
     res.redirect(VOLTAR_BACKUPS);
+}
+
+// Só na homologação: recebe o .dump baixado da produção (application/octet-stream).
+async function importar(req, res) {
+    if (!emHomologacao()) return res.status(404).json({ ok: false, mensagem: 'Disponível só na homologação.' });
+    try {
+        const importado = await backups.importar(req);
+        setFlash(req, 'success', `Arquivo recebido: ${importado.nome} (${importado.tamanho}). Agora use "Restaurar" para carregar os dados, já anonimizados.`);
+        return res.json({ ok: true });
+    } catch (e) {
+        console.error('[backups] falha ao importar:', e.message);
+        // o resto do envio é descartado para o navegador receber a resposta
+        if (!res.destroyed) res.status(422).json({ ok: false, mensagem: MENSAGENS_BACKUP[e.codigo] || (e.codigo === 'invalido' ? e.message : 'Não foi possível receber o arquivo.') });
+        return undefined;
+    }
 }
 
 function baixar(req, res) {
@@ -66,4 +83,4 @@ function excluir(req, res) {
     res.redirect(VOLTAR_BACKUPS);
 }
 
-module.exports = { listar, criar, baixar, restaurar, excluir };
+module.exports = { listar, criar, importar, baixar, restaurar, excluir };

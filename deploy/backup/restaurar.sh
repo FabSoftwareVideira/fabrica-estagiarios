@@ -29,6 +29,9 @@ ARQUIVO="${1:-}"
 CONFIRMADO="${2:-}"
 erro() { echo "[restaurar] ERRO: $*"; echo "[restaurar] o banco NÃO foi alterado."; exit 1; }
 
+# na homologação, só a tela restaura: é ela que troca os dados pessoais
+[ -z "$ARQUIVO" ] || [ "${HOMOLOGACAO:-}" != "1" ] || erro "na homologação, restaure em Administração > Backups, que anonimiza os dados"
+
 if [ -z "$ARQUIVO" ]; then
     echo "Backups em $DIR (mais recentes primeiro):"
     ls -1t "$DIR"/*.dump 2>/dev/null | while read -r f; do

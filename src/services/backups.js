@@ -10,16 +10,25 @@
 // banco (SHA-256, pg_restore consegue ler, tem as tabelas deste sistema e vira
 // SQL sem erro), guarda um backup "antes-da-restauracao", recria o banco numa
 // única transação, mantém as sessões abertas e aplica as migrações pendentes.
+//
+// Na homologação, também recebe o arquivo baixado da produção. Toda restauração
+// de lá troca os dados pessoais (services/anonimizacao) e, no fim, apaga o arquivo
+// importado, que ainda tem os dados reais.
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
+const { pipeline } = require('stream/promises');
 const { pool } = require('../config/database');
+const { emHomologacao } = require('../config/ambiente');
+const { sqlAnonimizacao } = require('./anonimizacao');
 
 const NOME_VALIDO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.dump$/;
 const NOME_DO_SISTEMA = /^estagiarios_([a-z0-9-]+)_(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})(\d{2})\.dump$/;
 const ROTULOS = { diario: 'Automático (diário)', manual: 'Manual', 'antes-da-restauracao': 'Antes de restaurar' };
+const IMPORTADO = /^importado_/;
+const LIMITE_IMPORTACAO = 1024 * 1024 * 1024;
 const TEMPO_LIMITE_MS = 10 * 60 * 1000;
 
 function erro(mensagem, codigo) {
@@ -194,6 +203,36 @@ function criar() {
     return exclusivo('backup', () => gerar('manual'));
 }
 
+// Grava o arquivo enviado pela tela, sem carregá-lo na memória, e confere se é um
+// backup que o pg_restore lê. A restauração faz as demais conferências.
+function importar(entrada, { limite = LIMITE_IMPORTACAO } = {}) {
+    return exclusivo('backup', async () => {
+        const dir = exigirPasta();
+        const nome = `importado_${agoraEmBrasilia()}.dump`;
+        const arquivo = path.join(dir, nome);
+        const parcial = `${arquivo}.parcial`;
+        let total = 0;
+        try {
+            await pipeline(entrada, async function* contar(partes) {
+                for await (const parte of partes) {
+                    total += parte.length;
+                    if (total > limite) throw erro(`O arquivo passa de ${formatarTamanho(limite)}.`, 'invalido');
+                    yield parte;
+                }
+            }, fs.createWriteStream(parcial, { mode: 0o660 }));
+            if (!total) throw erro('O arquivo está vazio (0 bytes).', 'invalido');
+            await executar('pg_restore', ['--list', parcial]).catch((e) => {
+                throw e.codigo === 'sem_ferramenta' ? e : erro('Este arquivo não é um backup .dump válido.', 'invalido');
+            });
+            fs.renameSync(parcial, arquivo);
+        } catch (e) {
+            fs.rmSync(parcial, { force: true });
+            throw e;
+        }
+        return descrever(dir, nome);
+    });
+}
+
 function excluir(nome) {
     if (emAndamento) throw erro('Há um backup ou uma restauração em andamento. Tente de novo em instantes.', 'ocupado');
     const arquivo = caminho(nome);
@@ -234,7 +273,8 @@ async function prepararRestauracao(arquivo) {
     }
     // o schema public é recriado antes, numa única transação com o conteúdo
     const conteudo = fs.readFileSync(sql, 'utf8').split('\n').filter((l) => l.trim() !== 'CREATE SCHEMA public;').join('\n');
-    fs.writeFileSync(sql, ['SET client_min_messages TO warning;', 'DROP SCHEMA IF EXISTS public CASCADE;', 'CREATE SCHEMA public;', conteudo].join('\n'));
+    fs.writeFileSync(sql, ['SET client_min_messages TO warning;', 'DROP SCHEMA IF EXISTS public CASCADE;', 'CREATE SCHEMA public;', conteudo,
+        ...(emHomologacao() ? [sqlAnonimizacao()] : [])].join('\n'));
     return { sql, temporario };
 }
 
@@ -289,6 +329,7 @@ function restaurar(nome, { aplicarMigracoes } = {}) {
             await devolverSessoes(sessoes);
             if (aplicarMigracoes) await aplicarMigracoes();
             const { rows } = await pool.query('SELECT (SELECT COUNT(*) FROM usuarios)::int AS usuarios, (SELECT COUNT(*) FROM alunos)::int AS estagiarios');
+            if (emHomologacao() && IMPORTADO.test(nome)) fs.rmSync(arquivo, { force: true });
             return { ...rows[0], anterior: anterior.nome };
         } finally {
             fs.rmSync(temporario, { recursive: true, force: true });
@@ -305,4 +346,4 @@ function formatarTamanho(bytes) {
     return `${bytes} B`;
 }
 
-module.exports = { mesmaPessoa, listar, criar, excluir, restaurar, caminho, situacaoDaPasta, ocupado, usarExecutor, ROTULOS };
+module.exports = { mesmaPessoa, listar, criar, importar, excluir, restaurar, caminho, situacaoDaPasta, ocupado, usarExecutor, ROTULOS };

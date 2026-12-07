@@ -1,5 +1,6 @@
 const { pool } = require('../config/database');
 const { CURSOS } = require('../config/cursos');
+const { emHomologacao } = require('../config/ambiente');
 
 const supervisores = [
     { nome: 'Marina Supervisora de Teste', email: 'supervisora1@example.test' },
@@ -41,8 +42,8 @@ async function criarUsuario(client, { nome, email, tipo }) {
 }
 
 async function executar() {
-    if (process.env.APP_ENV !== 'development') {
-        throw new Error('O seed de demonstração só pode ser executado com APP_ENV=development.');
+    if (process.env.APP_ENV !== 'development' && !emHomologacao()) {
+        throw new Error('O seed de demonstração só pode ser executado com APP_ENV=development ou na homologação.');
     }
 
     const client = await pool.connect();

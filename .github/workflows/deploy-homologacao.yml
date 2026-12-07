@@ -1,0 +1,80 @@
+name: Deploy de homologação
+
+# Publica a branch "homologacao" no recurso de homologação do Dokploy (mesma VPS).
+# Ver "Homologação" no README.
+#
+# O build, as migrações e a subida dos serviços acontecem no Dokploy, a partir do
+# docker-compose.homologacao.yml. Este workflow só confere o compose e pede o deploy
+# pela API do Dokploy.
+#
+# Secrets do repositório (Settings → Secrets and variables → Actions):
+#   DOKPLOY_URL         endereço do painel do Dokploy, ex.: https://dokploy.exemplo.br
+#   DOKPLOY_API_KEY     token gerado no Dokploy (Settings → Profile → API/CLI)
+#   DOKPLOY_COMPOSE_ID_HOMOLOGACAO  id do recurso de homologação (aparece na URL do recurso no painel)
+# Sem os três, o workflow avisa e termina sem erro.
+
+on:
+  push:
+    branches:
+      - homologacao
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-homologacao
+  cancel-in-progress: false
+
+jobs:
+  testes:
+    uses: ./.github/workflows/testes.yml
+
+  deploy:
+    # Só pede o deploy com os testes aprovados
+    needs: testes
+    name: 🚀 Deploy de homologação
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📂 Checkout do código
+        uses: actions/checkout@v4
+
+      - name: 🛠️ Validar o docker-compose.homologacao.yml
+        run: |
+          # o .env de verdade fica no Dokploy; aqui basta um provisório para o compose resolver as variáveis
+          printf 'POSTGRES_USER=ci\nPOSTGRES_PASSWORD=ci\nPOSTGRES_DB=ci\nSESSION_SECRET=ci\nMAILPIT_LOGIN=ci:ci\n' > .env
+          docker compose -f docker-compose.homologacao.yml config -q
+          echo "✅ Compose válido"
+
+      - name: 🔑 Conferir secrets do Dokploy
+        id: secrets
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID_HOMOLOGACAO }}
+        run: |
+          if [[ -z "${DOKPLOY_URL}" || -z "${DOKPLOY_API_KEY}" || -z "${DOKPLOY_COMPOSE_ID}" ]]; then
+            echo "::notice::Secrets DOKPLOY_URL, DOKPLOY_API_KEY e DOKPLOY_COMPOSE_ID_HOMOLOGACAO ainda não configurados; deploy no Dokploy ignorado."
+            echo "configurado=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configurado=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 🚀 Pedir o deploy ao Dokploy
+        if: steps.secrets.outputs.configurado == 'true'
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID_HOMOLOGACAO }}
+        run: |
+          resposta="$(curl -sS -w '\n%{http_code}' -X POST "${DOKPLOY_URL%/}/api/compose.deploy" \
+            -H "x-api-key: ${DOKPLOY_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "{\"composeId\": \"${DOKPLOY_COMPOSE_ID}\"}")"
+          codigo="$(echo "${resposta}" | tail -n1)"
+          if [[ "${codigo}" -lt 200 || "${codigo}" -ge 300 ]]; then
+            echo "❌ O Dokploy recusou o pedido de deploy (HTTP ${codigo}):"
+            echo "${resposta}" | sed '$d'
+            exit 1
+          fi
+          echo "✅ Deploy solicitado. Acompanhe o build e os logs na aba Deployments do recurso no Dokploy."

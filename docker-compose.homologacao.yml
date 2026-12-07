@@ -1,0 +1,205 @@
+# Compose da homologação, executado pelo Dokploy em um recurso separado da produção
+# (que usa o docker-compose.yml). Imagens, banco, backups e rede interna são próprios.
+# Passo a passo na seção "Homologação" do README.
+#
+# - HOMOLOGACAO=1 já vem definida aqui: não precisa ir no Environment.
+# - Todos os e-mails vão para o Mailpit, que não entrega nenhum.
+# - Mudou um serviço no docker-compose.yml? Veja se a mudança também vale aqui.
+#
+name: fabrica-estagiarios-homologacao
+
+x-ambiente: &ambiente
+  HOMOLOGACAO: "1"
+  APP_ENV: production # mesmas proteções da produção (HTTPS, cookie seguro)
+  APP_VERSION: ${APP_VERSION:-latest}
+  POSTGRES_HOST: homologacao-db
+  BACKUP_DIR: /backups
+  BACKUP_HORA: ${BACKUP_HORA:-03:00}
+  BACKUP_RETENCAO_DIAS: ${BACKUP_RETENCAO_DIAS:-3}
+
+x-seguranca: &seguranca
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
+x-logs: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Imagem do app, usada pelo web, pelas migrações e pelos e-mails agendados
+x-app: &app
+  <<: *seguranca
+  build:
+    context: .
+    target: prod
+    args:
+      APP_VERSION: ${APP_VERSION:-latest}
+      APP_ENV: production
+  image: fabrica-estagiarios-homologacao:${APP_VERSION:-latest}
+  env_file: .env
+  environment: *ambiente
+  logging: *logs
+
+services:
+  homologacao-db:
+    image: postgres:16-alpine
+    env_file: .env
+    environment:
+      PGDATA: /var/lib/postgresql/data
+    volumes:
+      - homologacao_db:/var/lib/postgresql/data
+      - ./db:/docker-entrypoint-initdb.d:ro
+    networks:
+      - default
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 384M
+    logging: *logs
+
+  migrar:
+    <<: *app
+    command: ["node", "src/scripts/runMigrations.js"]
+    restart: "no"
+    depends_on:
+      homologacao-db:
+        condition: service_healthy
+    networks:
+      - default
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
+  homologacao-web:
+    <<: *app
+    # Domínio do sistema na aba "Domains" do Dokploy: este serviço, porta 3000
+    expose:
+      - "3000"
+    depends_on:
+      homologacao-db:
+        condition: service_healthy
+      migrar:
+        condition: service_completed_successfully
+      preparar-pasta-backup:
+        condition: service_completed_successfully
+    volumes:
+      - homologacao_backups:/backups
+    networks:
+      - default
+      - dokploy-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 384M
+          pids: 256
+
+  relatorio-semanal:
+    # Mesmos e-mails agendados da produção; aqui param no Mailpit
+    <<: *app
+    command: ["sh", "-c", "while true; do node src/scripts/enviarRelatorioSemanalSupervisores.js; node src/scripts/avisarPrazoBanca.js; node src/scripts/lembretesAtividadesJob.js --enviar; sleep 900; done"]
+    depends_on:
+      homologacao-web:
+        condition: service_healthy
+    networks:
+      - default
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 192M
+          pids: 64
+
+  mailpit-homologacao:
+    # Recebe todos os e-mails do sistema. Domínio próprio na aba "Domains": porta 8025
+    <<: *seguranca
+    image: axllent/mailpit:v1.27
+    environment:
+      MP_UI_AUTH: ${MAILPIT_LOGIN:?defina MAILPIT_LOGIN=usuario:senha no Environment}
+      MP_MAX_MESSAGES: "500"
+    expose:
+      - "8025"
+    networks:
+      - default
+      - dokploy-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+    logging: *logs
+
+  preparar-pasta-backup:
+    # Passa a pasta para o usuário 70 (postgres da imagem de backup), como na produção
+    <<: *seguranca
+    image: busybox:1.36
+    restart: "no"
+    command: ["sh", "-c", "chown -R 70:70 /backups && chmod -R g+rwX /backups"]
+    volumes:
+      - homologacao_backups:/backups
+    network_mode: none
+    cap_add:
+      - CHOWN
+      - FOWNER
+      - DAC_READ_SEARCH
+
+  backup:
+    <<: *seguranca
+    build:
+      context: ./deploy/backup
+    image: fabrica-estagiarios-backup-homologacao:${APP_VERSION:-latest}
+    env_file: .env
+    environment: *ambiente
+    volumes:
+      - homologacao_backups:/backups
+    depends_on:
+      preparar-pasta-backup:
+        condition: service_completed_successfully
+      homologacao-db:
+        condition: service_healthy
+    networks:
+      - default
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /backups -maxdepth 1 -name .ultimo-backup-ok -mmin -1560)\""]
+      interval: 10m
+      timeout: 10s
+      retries: 1
+      start_period: 15m
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 192M
+          pids: 64
+    logging: *logs
+
+volumes:
+  homologacao_db:
+  homologacao_backups:
+
+networks:
+  # Rede do Traefik do Dokploy (criada na instalação do Dokploy)
+  dokploy-network:
+    external: true
