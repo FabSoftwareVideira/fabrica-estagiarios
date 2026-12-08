@@ -1,6 +1,6 @@
 # Compose da homologação, executado pelo Dokploy em um recurso separado da produção
 # (que usa o docker-compose.yml). Imagens, banco, backups e rede interna são próprios.
-# Passo a passo na seção "Homologação" do README.
+# Passo a passo em docs/deploy.md.
 #
 # - HOMOLOGACAO=1 já vem definida aqui: não precisa ir no Environment.
 # - Todos os e-mails vão para o Mailpit, que não entrega nenhum.

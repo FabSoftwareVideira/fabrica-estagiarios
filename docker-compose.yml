@@ -178,7 +178,7 @@ services:
   backup:
     # Backup diário do banco (pg_dump) a partir de BACKUP_HORA (Brasília, padrão 03:00),
     # guardado em BACKUP_HOST_DIR na VPS (padrão /srv/fabrica-estagiarios/backups) por
-    # BACKUP_RETENCAO_DIAS dias (padrão 14). Restauração: ver "Backup e restauração" no README.
+    # BACKUP_RETENCAO_DIAS dias (padrão 14). Restauração: ver docs/backup.md.
     # Os scripts vão dentro da imagem (deploy/backup/Dockerfile), reconstruída a cada deploy.
     build:
       context: ./deploy/backup

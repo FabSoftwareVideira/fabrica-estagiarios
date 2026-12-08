@@ -1,0 +1,89 @@
+# Como o sistema funciona
+
+## Papéis
+
+O login é só com Google. Contas `@ifc.edu.br` podem acumular papéis, definidos em **Administração → Usuários e papéis**:
+
+| Papel | O que permite |
+|---|---|
+| Administrador | Gerencia usuários, papéis e backups e vê todos os estágios. |
+| Servidor (setor de estágios) | Acompanha todos os estágios, aprova e inclui novos. |
+| Orientador | Orienta estudantes e avalia bancas. |
+| Supervisor | Supervisiona estudantes e valida atividades. |
+
+- No primeiro acesso, toda conta `@ifc.edu.br` entra como orientador e supervisor. O administrador ajusta depois.
+- Um papel não pode ser retirado enquanto a pessoa tiver estudantes ou bancas em aberto nele. Ninguém altera os próprios papéis.
+- O **supervisor externo** é cadastrado pelo setor de estágios ou pelo administrador. Ele vê só os seus supervisionados, valida atividades e preenche a FAC.
+- Desativar uma conta preserva os dados e bloqueia o acesso.
+
+As regras ficam em `src/config/papeis.js`.
+
+## Acesso do estudante
+
+| Situação | O que vê |
+|---|---|
+| Entrou com um e-mail sem cadastro | Só o formulário do estágio. A conta ainda não existe. |
+| Enviou o formulário | "Seu cadastro está em análise", o próprio cadastro e o perfil. |
+| Estágio aprovado | Painel, atividades e fichas. |
+| Desligado de um estágio aprovado | Painel e histórico, e pode cadastrar o novo estágio. |
+
+Concedente e supervisor são escolhidos de uma lista. Se faltarem, o estudante salva o rascunho e pede o cadastro ao setor.
+
+Aprovam o estágio o orientador escolhido, o setor de estágios e o administrador. O setor também pode incluir o estágio direto, em **Inclusão de estágios**.
+
+## Atividades
+
+- O estudante registra atividades em qualquer dia, exceto domingo, até 6 horas por dia. A escala de horários é só uma referência.
+- O supervisor valida ou invalida cada atividade. Só as validadas contam.
+- Ao completar a carga horária, o estágio passa para a etapa final: fichas, relatório e banca.
+
+## Fichas e relatório
+
+| Documento | Quem preenche |
+|---|---|
+| FAA (autoavaliação) | Estudante |
+| FAC (avaliação da concedente) | Supervisor, depois de cumpridas as horas |
+| FAPO (avaliação do orientador) | Orientador |
+| FARE (ata da banca) | Orientador |
+
+**FAC:** só o supervisor vinculado altera, até a ata ser emitida. A média vai para a ata; sem FAC no sistema, o orientador digita a nota da ficha em papel.
+
+**Relatório:** o estudante envia o PDF no modelo do curso (até 10 MB). No Técnico em Informática, pode escrever no próprio sistema. O orientador aprova ou devolve com parecer. Os cursos que escrevem no sistema ficam em `src/config/relatorio.js`.
+
+Os modelos das fichas em PDF ficam nesta pasta (`docs/`) e são usados pelo sistema: não renomeie nem apague.
+
+## Banca
+
+- Só o orientador do estudante marca, remarca ou cancela, e só depois de aprovar o relatório.
+- O prazo é de 60 dias depois de cumpridas as horas. Com 30 dias sem banca marcada, estudante e orientador recebem um aviso.
+- Os participantes recebem um convite de agenda por e-mail, com o relatório anexado. O supervisor pode ser convidado, sem ser avaliador.
+
+## Encerramento
+
+1. O orientador preenche a ata. A nota final é a soma de nota × peso, dividida por 10.
+2. Ao concluir o estágio, atividades e fichas ficam só para consulta. O orientador ou o administrador pode reabrir.
+3. O orientador colhe as assinaturas e envia a ata ao setor pelo SIPAC, fora do sistema.
+4. O setor registra o recebimento, e o processo termina.
+
+## Desligamento
+
+- Pode ser registrado antes da banca, sem exigir fichas. Uma banca marcada é cancelada. O estudante e os participantes devem ser avisados por outro meio.
+- O histórico fica guardado, e o estudante pode começar outro estágio.
+- Para aproveitar as horas validadas, o estudante faz o pedido em **Fichas** e entrega a ficha de acompanhamento assinada. As horas só contam depois que o orientador ou a gestão confirma o recebimento.
+- O desligamento pode ser revertido enquanto o estudante não iniciar outro estágio.
+
+## E-mails e notificações
+
+- **Administração → E-mails automáticos** liga e desliga cada tipo de e-mail.
+- **Administração → Relatório semanal por e-mail** define dia e horário do resumo enviado aos supervisores. Começa desligado.
+- Cada pessoa escolhe o que recebe em **Meu perfil → E-mails da plataforma**.
+- O sino mostra os avisos dentro do sistema e guarda o histórico por 90 dias. Os textos ficam em `src/config/notificacoes.js`.
+- Os e-mails agendados saem do serviço `relatorio-semanal`, que verifica a programação a cada 15 minutos. Veja [Lembretes de atividades](lembretes.md).
+
+## Privacidade (LGPD)
+
+A página `/privacidade` explica quais dados são tratados e por quê. Ao mudar o tratamento de dados, atualize o texto e a data em `src/views/privacidade.ejs`.
+
+O sistema usa só o cookie de sessão, por isso não pede consentimento. Cookies de análise ou de terceiros exigiriam pedir.
+
+Coluna nova com texto, JSON ou arquivo precisa entrar em `src/services/anonimizacao.js`, que protege os dados na homologação. Um teste falha enquanto ela não estiver lá.

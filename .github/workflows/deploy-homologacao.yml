@@ -1,7 +1,7 @@
 name: Deploy de homologação
 
 # Publica a branch "homologacao" no recurso de homologação do Dokploy (mesma VPS).
-# Ver "Homologação" no README.
+# Ver docs/deploy.md.
 #
 # O build, as migrações e a subida dos serviços acontecem no Dokploy, a partir do
 # docker-compose.homologacao.yml. Este workflow só confere o compose e pede o deploy

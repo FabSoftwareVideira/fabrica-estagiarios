@@ -1,0 +1,69 @@
+# Deploy
+
+A produção e a homologação rodam na mesma VPS, com [Dokploy](https://dokploy.com), em recursos separados.
+
+| | Produção | Homologação |
+|---|---|---|
+| Arquivo | `docker-compose.yml` | `docker-compose.homologacao.yml` |
+| Variáveis | `.env.sample` | `.env.sample.homologacao` |
+| Publica com | push na `main` ou tag `v*` | push na `homologacao` |
+| Workflow | `deploy.yml` | `deploy-homologacao.yml` |
+
+O GitHub Actions roda os testes e, se passarem, pede o deploy ao Dokploy. As migrações do banco são aplicadas antes de o sistema subir; se falharem, ele não sobe.
+
+Mudou um serviço no `docker-compose.yml`? Veja se a mudança também vale para a homologação.
+
+## Produção
+
+Configuração, feita uma vez:
+
+1. No Google Cloud, crie uma credencial OAuth do tipo **Aplicativo da Web**, com o retorno `https://<dominio>/auth/google/callback`.
+2. No Dokploy, crie um recurso **Docker Compose** com este repositório, a branch `main` e o Compose Path `./docker-compose.yml`. Deixe o *Autodeploy* desligado.
+3. Na aba **Environment**, preencha as variáveis explicadas no `.env.sample`. As `DEV_*` não são necessárias.
+4. Na aba **Domains**, ligue o domínio ao serviço `fabrica-estagiarios-web`, porta `3000`, com HTTPS.
+5. No GitHub, crie os secrets:
+   - `DOKPLOY_URL`: endereço do painel
+   - `DOKPLOY_API_KEY`: token criado em Settings → Profile do Dokploy
+   - `DOKPLOY_COMPOSE_ID`: id do recurso, que aparece na URL dele no painel
+
+Sem os secrets, o workflow só valida o compose.
+
+Alterou a aba **Environment** ou **Domains**? Faça um novo **Deploy**: as mudanças só valem quando os containers são recriados.
+
+## Homologação
+
+Serve para testar antes de publicar:
+
+- banco, imagens, backups e rede interna são próprios;
+- nenhum e-mail chega a pessoas reais. O administrador e o setor de estágios veem as mensagens em **Administração > E-mails de teste**;
+- uma faixa no topo avisa que é ambiente de testes;
+- aceita um backup da produção e troca os dados pessoais ao restaurar.
+
+Quem liga esse comportamento é `HOMOLOGACAO=1`, que já vem no compose. **Nunca defina essa variável na produção.**
+
+Configuração, feita uma vez:
+
+1. Aponte um subdomínio para a VPS.
+2. No Google Cloud, crie outra credencial OAuth, com o retorno `https://<subdominio>/auth/google/callback`.
+3. No Dokploy, crie outro recurso **Docker Compose** com a branch `homologacao` e o Compose Path `./docker-compose.homologacao.yml`. Deixe o *Autodeploy* desligado.
+4. Na aba **Environment**, cole o `.env.sample.homologacao` e preencha com senhas novas, diferentes das da produção.
+5. Na aba **Domains**, ligue o subdomínio ao serviço `homologacao-web`, porta `3000`, com HTTPS. O Mailpit não precisa de domínio.
+6. No GitHub, crie o secret `DOKPLOY_COMPOSE_ID_HOMOLOGACAO` com o id do recurso.
+
+Para usar, envie as alterações para a branch `homologacao`, confira e faça o merge na `main`.
+
+### Levar os dados da produção
+
+1. Na produção, em **Administração > Backups**, clique em **Fazer backup agora** e baixe o arquivo `.dump`.
+2. Na homologação, na mesma tela, use **Importar backup da produção**, clique em **Restaurar** e digite `RESTAURAR`.
+3. Apague o arquivo do seu computador: ele tem os dados reais.
+
+Estudantes, supervisores externos, concedentes, documentos e textos são trocados por dados de teste. Professores e servidores do campus mantêm nome e e-mail, para entrarem com a própria conta. O arquivo importado é apagado da VPS no fim; se você não restaurar, exclua-o na lista.
+
+Para testar como estudante ou supervisor externo, use contas Google de teste.
+
+Para começar com dados fictícios, sem backup:
+
+```bash
+docker exec <container-web> node src/scripts/seedDev.js
+```
