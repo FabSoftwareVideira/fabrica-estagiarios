@@ -1,6 +1,6 @@
 # Controle de Estágio
 
-Sistema de acompanhamento dos estágios dos cursos técnicos integrados do IFC Campus Videira, desenvolvido pela Fábrica de Software do campus.
+Sistema de acompanhamento dos estágios dos cursos do IFC Campus Videira, desenvolvido pela Fábrica de Software do campus.
 
 ## O que o sistema faz
 

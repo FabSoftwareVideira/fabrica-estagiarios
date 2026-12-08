@@ -28,7 +28,9 @@ for (const ambiente of ['production', 'development']) {
     test(`login só com Google em ${ambiente}: sem botão e sem rotas do GitHub`, async () => {
         process.env.APP_ENV = ambiente;
         const pagina = await (await fetch(`${url}/`)).text();
-        assert.match(pagina, /href="\/auth\/google"/);
+        for (const perfil of ['estudante', 'professor', 'supervisor', 'servidor']) {
+            assert.match(pagina, new RegExp(`href="/auth/google\\?trocar=1"[^>]*>(?:(?!</a>)[^])*Entrar como ${perfil}`));
+        }
         assert.doesNotMatch(pagina, /href="\/auth\/github"/);
         assert.doesNotMatch(pagina, /GitHub/);
 
