@@ -1,5 +1,9 @@
 .env
 .git
+# ...menos o necessário para saber o commit e a tag (src/utils/versao.js)
+!.git/HEAD
+!.git/refs
+!.git/packed-refs
 node_modules
 npm-debug.log*
 

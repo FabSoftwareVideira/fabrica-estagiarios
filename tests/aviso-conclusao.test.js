@@ -209,9 +209,9 @@ test('todos os e-mails do sistema avisam que são automáticos e trazem o crédi
     mensagens.push({ html: lembrete.html, text: lembrete.texto });
     for (const { html, text } of mensagens) {
         assert.match(html, /e-mail automático do Sistema de Controle de Estágio do IFC Campus Videira e não precisa ser respondido/);
-        assert.match(html, /Desenvolvido pela <a href="https:\/\/fabrica\.videira\.ifc\.edu\.br"[^>]*>Fábrica de Software do IFC Campus Videira<\/a>/);
+        assert.match(html, /Desenvolvido pela <a href="https:\/\/fabrica\.labia.ifc\.edu\.br"[^>]*>Fábrica de Software do IFC Campus Videira<\/a>/);
         assert.match(text, /e-mail automático[\s\S]*não precisa ser respondido/);
-        assert.match(text, /Desenvolvido pela Fábrica de Software do IFC Campus Videira: https:\/\/fabrica\.videira\.ifc\.edu\.br/);
+        assert.match(text, /Desenvolvido pela Fábrica de Software do IFC Campus Videira: https:\/\/fabrica\.labia.ifc\.edu\.br/);
     }
     assert.equal(mensagens.length, 4);
 });

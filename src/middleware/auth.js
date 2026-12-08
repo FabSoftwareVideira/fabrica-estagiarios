@@ -8,6 +8,7 @@ const rascunhosEstagioModel = require('../models/estagiosRascunhos');
 const usuariosModel = require('../models/usuarios');
 const notificacoes = require('../services/notificacoes');
 const { estagioStatus } = require('../config/status');
+const { versao } = require('../utils/versao');
 const { papeisDoPerfil, temAlunosProprios, veTodosOsEstagios } = require('../config/papeis');
 
 // Estudante que nunca teve um estágio aprovado: só vê o próprio cadastro. Quem
@@ -17,6 +18,7 @@ async function aguardandoAprovacao(aluno) {
 }
 
 async function attachUser(req, res, next) {
+    res.locals.versaoSistema = versao; // rodapé
     if (req.session.user) {
         try {
             const acesso = await usuariosModel.buscarAcessoPorId(req.session.user.id);

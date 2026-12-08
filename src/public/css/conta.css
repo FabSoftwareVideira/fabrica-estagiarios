@@ -99,10 +99,22 @@ html.alto-contraste .curso-ambar { --curso-cor: #ffd700; }
 
 .site-footer { background: var(--fundo-escuro); color: #dbe5f5; margin-top: auto; }
 .site-footer::before { content: ""; display: block; height: 4px; background: linear-gradient(90deg, var(--verde-logo) 0 22%, var(--azul-700) 22% 100%); }
-.footer-inner { width: var(--largura-conteudo); max-width: var(--max-conteudo); margin: 0 auto; padding: 24px 0; font-size: 14px; display: grid; gap: 4px; }
-.footer-title { color: #fff; }
-.footer-inner a { color: #fff; }
-.footer-sub { opacity: 0.8; }
+.footer-inner, .footer-info { width: var(--largura-conteudo); max-width: var(--max-conteudo); margin: 0 auto; font-size: 14px; line-height: 1.5; }
+.footer-inner { padding: 28px 0; }
+.footer-logo { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; color: #fff; }
+.footer-sigla { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: .02em; color: var(--verde-logo); }
+.footer-nome { padding-left: 16px; border-left: 1px solid rgba(255, 255, 255, .4); font-size: 16px; font-weight: 600; line-height: 1.25; }
+.footer-nome small { display: block; font-size: 14px; font-weight: 400; }
+.footer-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 24px 32px; }
+.site-footer h2 { margin: 0 0 8px; font-size: 14px; line-height: 1.4; text-transform: uppercase; letter-spacing: .04em; color: #fff; }
+.site-footer ul { list-style: none; margin: 0; padding: 0; }
+.site-footer li { margin-bottom: 8px; }
+.site-footer a { color: #fff; text-decoration: none; }
+.site-footer a:hover, .footer-info a { text-decoration: underline; }
+.site-footer a svg { width: 12px; height: 12px; opacity: .8; }
+.footer-info { padding: 20px 0 24px; border-top: 1px solid rgba(255, 255, 255, .25); text-align: center; }
+.footer-info a { font-weight: 600; }
+.footer-versao { margin-top: 8px; opacity: .85; }
 
 /* Aviso de privacidade: texto longo e legível, sem chamar atenção no resto do sistema */
 .privacidade { max-width: 820px; line-height: 1.6; }

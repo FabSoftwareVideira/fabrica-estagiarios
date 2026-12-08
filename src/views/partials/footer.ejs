@@ -1,11 +1,48 @@
+<% const externo = icone('externo'); %>
 <footer class="site-footer">
     <div class="footer-inner">
-        <p class="footer-title"><strong>Sistema de Controle de Estágio</strong> · Instituto Federal Catarinense, Campus Videira</p>
-        <p class="footer-credit">
-            Desenvolvido pela
-            <a href="https://fabrica.videira.ifc.edu.br" target="_blank" rel="noopener noreferrer">Fábrica de Software do IFC Campus Videira</a>
-        </p>
-        <p class="footer-sub">Rodovia SC 135, km 125, Campo Experimental, Videira (SC) · estagios.videira@ifc.edu.br · <a href="/privacidade">Privacidade e cookies</a></p>
+        <div class="footer-logo">
+            <span class="footer-sigla" aria-hidden="true">IFC</span>
+            <span class="footer-nome">Instituto Federal Catarinense<small>Campus Videira</small></span>
+        </div>
+
+        <div class="footer-colunas">
+            <nav aria-labelledby="rodape-sistema">
+                <h2 id="rodape-sistema">Sistema</h2>
+                <ul>
+                    <li><a href="/">Página inicial</a></li>
+                    <% if (locals.user) { %>
+                        <li><a href="/perfil">Meu perfil</a></li>
+                        <% if (locals.notificacoes) { %><li><a href="/notificacoes">Notificações</a></li><% } %>
+                    <% } %>
+                    <li><a href="/privacidade">Privacidade e cookies</a></li>
+                </ul>
+            </nav>
+            <div>
+                <h2>Sobre</h2>
+                <p>Acompanhamento dos estágios dos cursos técnicos integrados: atividades, fichas, relatório e banca em um só lugar.</p>
+            </div>
+            <div>
+                <h2>Setor de estágios</h2>
+                <p><a href="mailto:estagios.videira@ifc.edu.br">estagios.videira@ifc.edu.br</a></p>
+                <p>Rodovia SC 135, km 125, Campo Experimental, Videira (SC)</p>
+            </div>
+            <nav aria-labelledby="rodape-fabrica">
+                <h2 id="rodape-fabrica">Desenvolvimento</h2>
+                <ul>
+                    <li><a href="https://fabrica.labia.ifc.edu.br" target="_blank" rel="noopener noreferrer">Fábrica de Software do IFC Campus Videira <%- externo %></a></li>
+                    <li><a href="https://ifc.edu.br" target="_blank" rel="noopener noreferrer">Instituto Federal Catarinense <%- externo %></a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+    <div class="footer-info">
+        <p>© <%= new Date().getFullYear() %> Instituto Federal Catarinense · Campus Videira. Desenvolvido pela
+            <a href="https://fabrica.labia.ifc.edu.br" target="_blank" rel="noopener noreferrer">Fábrica de Software do IFC Campus Videira</a>.
+            Usa só cookies necessários ao login · <a href="/privacidade">Privacidade</a>.</p>
+        <% if (locals.versaoSistema) { const v = versaoSistema; %>
+            <p class="footer-versao">Versão <span title="<%= v.commit ? `commit ${v.commit}` : 'commit desconhecido' %><%= v.build ? ` · build ${v.build}` : '' %>"><%= v.rotulo %></span><%= v.tag && v.commit ? ` (${v.commit.slice(0, 7)})` : '' %><%= process.env.HOMOLOGACAO === '1' ? ' · Homologação' : '' %></p>
+        <% } %>
     </div>
 </footer>
 <script src="/js/navegacao.js" defer></script>

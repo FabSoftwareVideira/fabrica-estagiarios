@@ -70,7 +70,7 @@ function obterConfiguracaoEmail() {
 
 // Rodapé de todos os e-mails do sistema: avisa que a mensagem é automática e
 // traz o crédito da Fábrica de Software, como no rodapé do site.
-const FABRICA_URL = 'https://fabrica.videira.ifc.edu.br';
+const FABRICA_URL = 'https://fabrica.labia.ifc.edu.br';
 const CONTATO_SETOR = 'estagios.videira@ifc.edu.br';
 const AVISO_AUTOMATICO = 'Este é um e-mail automático do Sistema de Controle de Estágio do IFC Campus Videira e não precisa ser respondido.'
     + ` Em caso de dúvida, procure o setor de estágios (${CONTATO_SETOR}).`;

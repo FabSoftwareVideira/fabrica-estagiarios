@@ -33,6 +33,8 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Versão do rodapé: o commit (e a tag, se houver) do código que o Dokploy baixou
+RUN node src/utils/versao.js .git versao.json && rm -rf .git
 
 # Usuário não-root. Também está no grupo 70, o mesmo do container de backup, para
 # ler e gravar a pasta de backups compartilhada (Administração > Backups).
