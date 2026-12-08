@@ -51,12 +51,13 @@ As variáveis de ambiente estão explicadas no próprio [.env.sample](.env.sampl
 
 2. Faça a alteração, com testes. O código segue o padrão MVC: rotas em `src/routes`, controllers em `src/controllers`, regras em `src/services`, consultas em `src/models` e telas em `src/views`.
 3. Mudou o banco? Crie um novo arquivo numerado em `db/migrations`. Não altere uma migração já publicada.
-4. Rode os testes. Eles precisam do Node.js 25, mas não de banco de dados, e não enviam e-mails:
+4. Rode os testes. Eles usam um banco em memória: não mexem nos seus dados e não enviam e-mails.
 
    ```bash
-   npm ci
-   npm test
+   docker compose -f docker-compose.dev.yml exec estagiarios-web npm test
    ```
+
+   Sem Docker, com o Node.js 25 instalado: `npm ci` e depois `npm test`.
 
 5. Abra um pull request para a `main`. O GitHub roda os testes e exige cobertura mínima (`npm run test:coverage`).
 
