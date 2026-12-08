@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const usuarios = require('../../models/usuarios');
 const alunos = require('../../models/alunos');
 const professores = require('../../models/professores');
+const cadastros = require('../../models/cadastros');
 const { setFlash, iniciarSessao, iniciarCadastro } = require('../../middleware/auth');
 const { DOMINIO_PROFESSOR, ADMIN_PRINCIPAL_EMAIL } = require('../../config/constants');
 
@@ -29,17 +30,22 @@ function login(req, res) {
 
 // "Iniciar meu estágio", na tela inicial: o estudante entra com o Google e vai
 // direto para o cadastro do estágio. O e-mail fica confirmado pelo Google.
+// É a única porta para quem ainda não tem cadastro e não é do campus.
 const DESTINO_ESTAGIO = '/aluno/estagio';
 
 function iniciarEstagio(req, res) {
     const usuario = req.session.user;
     if (usuario) return res.redirect(usuario.tipo === 'aluno' ? DESTINO_ESTAGIO : '/login');
     if (req.session.novoEstudante) return res.redirect('/cadastro');
-    req.session.depoisDoLogin = DESTINO_ESTAGIO;
-    req.session.save(() => res.redirect('/auth/google'));
+    irParaGoogle(req, res, { destino: DESTINO_ESTAGIO, escolherConta: true });
 }
 
+// "Entre com outra conta": o Google mostra a lista de contas em vez de repetir a última
 function entrar(req, res) {
+    irParaGoogle(req, res, { escolherConta: Boolean(req.query.trocar) });
+}
+
+function irParaGoogle(req, res, { destino, escolherConta }) {
     if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_CALLBACK_URL) {
         setFlash(req, 'error', 'Login com Google ainda não foi configurado.');
         return res.redirect('/login');
@@ -47,6 +53,9 @@ function entrar(req, res) {
 
     const state = crypto.randomBytes(16).toString('hex');
     req.session.googleOauthState = state;
+    // sempre regravado: quem desistiu de "Iniciar meu estágio" e usou "Entrar" não é tratado como novo estudante
+    if (destino) req.session.depoisDoLogin = destino;
+    else delete req.session.depoisDoLogin;
 
     const params = new URLSearchParams({
         client_id: GOOGLE_CLIENT_ID,
@@ -56,8 +65,7 @@ function entrar(req, res) {
         state,
         access_type: 'online',
     });
-    // "Entre com outra conta": o Google mostra a lista de contas em vez de repetir a última
-    if (req.query.trocar) params.set('prompt', 'select_account');
+    if (escolherConta) params.set('prompt', 'select_account');
 
     req.session.save((err) => {
         if (err) {
@@ -67,6 +75,21 @@ function entrar(req, res) {
         }
         res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
     });
+}
+
+// Conta de fora do campus sem cadastro: só segue para o cadastro do estágio quem
+// escolheu "Iniciar meu estágio" ou já tem um rascunho salvo. Os demais (como o
+// supervisor que o setor ainda não cadastrou) voltam à tela inicial com a orientação.
+async function semCadastro(req, res, conta) {
+    if (req.session.depoisDoLogin === DESTINO_ESTAGIO || await cadastros.buscarRascunho(conta.email)) {
+        await iniciarCadastro(req, conta);
+        return res.redirect('/cadastro');
+    }
+    delete req.session.novoEstudante;
+    setFlash(req, 'error', `A conta ${conta.email} ainda não tem cadastro. Se você é estudante e vai começar o estágio, `
+        + 'use o botão "Iniciar meu estágio". Se é supervisor, entre com o e-mail informado ao setor de estágios ou '
+        + 'peça o seu cadastro ao setor. Se é do IFC, entre com a conta @ifc.edu.br.');
+    res.redirect('/');
 }
 
 async function retorno(req, res) {
@@ -134,11 +157,9 @@ async function retorno(req, res) {
         }
 
         if (!usuario) {
-            // fora do campus, entrar não cria conta: primeiro vem o cadastro do estágio.
-            // Supervisor externo só é cadastrado pelo setor, e aí já entra como supervisor
+            // fora do campus, entrar não cria conta
             if (tipoPorEmail(email) === 'aluno') {
-                await iniciarCadastro(req, { nome, email, google_id: googleId, avatar_url: avatarUrl });
-                return res.redirect('/cadastro');
+                return await semCadastro(req, res, { nome, email, google_id: googleId, avatar_url: avatarUrl });
             }
             usuario = await usuarios.criar({ nome, email, tipo: 'professor', googleId, avatarUrl });
             const ehAdminPrincipal = email === ADMIN_PRINCIPAL_EMAIL.toLowerCase();
@@ -151,8 +172,7 @@ async function retorno(req, res) {
         }
         // conta antiga que nunca concluiu o cadastro: mesmo caminho do primeiro acesso
         if (usuario.tipo === 'aluno' && !await alunos.buscarPorUsuarioId(usuario.id)) {
-            await iniciarCadastro(req, usuario);
-            return res.redirect('/cadastro');
+            return await semCadastro(req, res, usuario);
         }
 
         let cargo = null;

@@ -13,7 +13,7 @@ O login é só com Google. Contas `@ifc.edu.br` podem acumular papéis, definido
 
 - No primeiro acesso, toda conta `@ifc.edu.br` entra como orientador e supervisor. O administrador ajusta depois.
 - Um papel não pode ser retirado enquanto a pessoa tiver estudantes ou bancas em aberto nele. Ninguém altera os próprios papéis.
-- O **supervisor externo** é cadastrado pelo setor de estágios ou pelo administrador. Ele vê só os seus supervisionados, valida atividades e preenche a FAC.
+- O **supervisor externo** é cadastrado pelo setor de estágios ou pelo administrador, e só entra depois disso. Ele vê só os seus supervisionados, valida atividades e preenche a FAC.
 - Desativar uma conta preserva os dados e bloqueia o acesso.
 
 As regras ficam em `src/config/papeis.js`.
@@ -22,7 +22,8 @@ As regras ficam em `src/config/papeis.js`.
 
 | Situação | O que vê |
 |---|---|
-| Entrou com um e-mail sem cadastro | Só o formulário do estágio. A conta ainda não existe. |
+| Entrou por "Entrar" com um e-mail sem cadastro | Volta à tela inicial, com a orientação. Quem já salvou um rascunho segue para o formulário. |
+| Entrou por "Iniciar meu estágio" com um e-mail sem cadastro | Só o formulário do estágio. A conta ainda não existe. |
 | Enviou o formulário | "Seu cadastro está em análise", o próprio cadastro e o perfil. |
 | Estágio aprovado | Painel, atividades e fichas. |
 | Desligado de um estágio aprovado | Painel e histórico, e pode cadastrar o novo estágio. |

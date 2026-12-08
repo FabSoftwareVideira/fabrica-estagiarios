@@ -36,7 +36,7 @@ beforeEach(async () => {
 after(async () => { usarConfiguracaoEmail(null); await amb.fechar(); globalThis.fetch = fetchReal; });
 
 async function entrar(sessao = 'g') {
-    const inicio = await amb.pedir('/auth/google', { sessao });
+    const inicio = await amb.pedir('/estagio/iniciar', { sessao });
     return amb.pedir(`/auth/google/callback?code=c&state=${new URL(inicio.local).searchParams.get('state')}`, { sessao });
 }
 const cadastro = (extra = {}) => ({

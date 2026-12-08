@@ -40,8 +40,8 @@ beforeEach(async () => {
 after(async () => { await amb.fechar(); globalThis.fetch = fetchReal; });
 
 // Faz o caminho completo: /auth/google guarda o state na sessão e o callback o confere.
-async function entrarComGoogle(sessao = 'g') {
-    const inicio = await amb.pedir('/auth/google', { sessao });
+async function entrarComGoogle(sessao = 'g', porta = '/auth/google') {
+    const inicio = await amb.pedir(porta, { sessao });
     const destino = new URL(inicio.local);
     assert.equal(destino.host, 'accounts.google.com');
     assert.equal(destino.searchParams.get('client_id'), 'cliente-teste');
@@ -240,16 +240,35 @@ test('o card de acesso tem o botão para iniciar o estágio', async () => {
 });
 
 test('iniciar o estágio passa pelo Google e volta direto ao cadastro do estágio', async () => {
-    const r = await amb.pedir('/estagio/iniciar', { sessao: 'g' });
-    assert.equal(r.local, '/auth/google');
-    assert.equal(amb.sessoes.get('g').depoisDoLogin, '/aluno/estagio');
-
     // estudante já cadastrado: do Google direto para o cadastro do estágio
     google.perfil = { sub: 'g-carla', email: 'carla@estudante.test', email_verified: true };
-    assert.equal((await entrarComGoogle()).local, '/aluno/estagio');
+    assert.equal((await entrarComGoogle('g', '/estagio/iniciar')).local, '/aluno/estagio');
     assert.equal(amb.sessoes.get('g').depoisDoLogin, undefined);
     // quem já está logado vai direto; professor não tem esse cadastro
     assert.equal((await amb.pedir('/estagio/iniciar', { sessao: 'g' })).local, '/aluno/estagio');
     assert.equal((await amb.pedir('/estagio/iniciar', { como: orientadora })).local, '/login');
+});
+
+test('conta de fora do campus sem cadastro: "Entrar" recusa e orienta; só "Iniciar meu estágio" abre o cadastro', async () => {
+    google.perfil = { sub: 'g-gente', email: 'gente@empresa.test', email_verified: true, name: 'Gente' };
+    // começou por "Iniciar", desistiu no Google e voltou por "Entrar"
+    await amb.pedir('/estagio/iniciar', { sessao: 'g' });
+    assert.equal((await entrarComGoogle()).local, '/');
+    assert.equal(usuarioDaSessao(), undefined);
+    assert.equal(amb.sessoes.get('g').novoEstudante, undefined);
+    const tela = await (await amb.pedir('/', { sessao: 'g' })).text();
+    assert.match(tela, /A conta gente@empresa\.test ainda não tem cadastro/);
+    assert.equal((await amb.sql("SELECT 1 FROM usuarios WHERE email = 'gente@empresa.test'")).length, 0);
+
+    assert.equal((await entrarComGoogle('g', '/estagio/iniciar')).local, '/cadastro');
+    // no meio do cadastro, trocar para outra conta sem cadastro não mantém o anterior aberto
+    google.perfil = { sub: 'g-outra', email: 'outra@empresa.test', email_verified: true };
+    assert.equal((await entrarComGoogle()).local, '/');
+    assert.equal((await amb.pedir('/login', { sessao: 'g' })).local, '/');
+
+    // com rascunho salvo, a pessoa já se declarou estudante: "Entrar" também continua o cadastro
+    await require('../src/models/cadastros').salvarRascunho('gente@empresa.test', { nome: 'Gente' });
+    google.perfil = { sub: 'g-gente', email: 'gente@empresa.test', email_verified: true, name: 'Gente' };
+    assert.equal((await entrarComGoogle('g3')).local, '/cadastro');
 });
 
