@@ -267,7 +267,7 @@ test('conta de fora do campus sem cadastro: "Entrar" recusa e orienta; só "Inic
     assert.equal((await amb.pedir('/login', { sessao: 'g' })).local, '/');
 
     // com rascunho salvo, a pessoa já se declarou estudante: "Entrar" também continua o cadastro
-    await require('../src/models/cadastros').salvarRascunho('gente@empresa.test', { nome: 'Gente' });
+    await require('../src/models/cadastrosEstudantes').salvarRascunho('gente@empresa.test', { nome: 'Gente' });
     google.perfil = { sub: 'g-gente', email: 'gente@empresa.test', email_verified: true, name: 'Gente' };
     assert.equal((await entrarComGoogle('g3')).local, '/cadastro');
 });

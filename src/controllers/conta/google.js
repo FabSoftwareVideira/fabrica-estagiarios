@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const usuarios = require('../../models/usuarios');
 const alunos = require('../../models/alunos');
 const professores = require('../../models/professores');
-const cadastros = require('../../models/cadastros');
+const cadastros = require('../../models/cadastrosEstudantes');
 const { setFlash, iniciarSessao, iniciarCadastro } = require('../../middleware/auth');
 const { DOMINIO_PROFESSOR, ADMIN_PRINCIPAL_EMAIL } = require('../../config/constants');
 
