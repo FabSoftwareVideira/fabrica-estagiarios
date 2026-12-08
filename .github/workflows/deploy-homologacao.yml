@@ -42,7 +42,7 @@ jobs:
       - name: 🛠️ Validar o docker-compose.homologacao.yml
         run: |
           # o .env de verdade fica no Dokploy; aqui basta um provisório para o compose resolver as variáveis
-          printf 'POSTGRES_USER=ci\nPOSTGRES_PASSWORD=ci\nPOSTGRES_DB=ci\nSESSION_SECRET=ci\nMAILPIT_LOGIN=ci:ci\n' > .env
+          printf 'POSTGRES_USER=ci\nPOSTGRES_PASSWORD=ci\nPOSTGRES_DB=ci\nSESSION_SECRET=ci\n' > .env
           docker compose -f docker-compose.homologacao.yml config -q
           echo "✅ Compose válido"
 

@@ -1,5 +1,5 @@
-// Gestão: acompanhamento, indicadores e e-mails (setor de estágios e
-// administrador) e backups (só administrador).
+// Gestão: acompanhamento, indicadores, e-mails e e-mails de teste da homologação
+// (setor de estágios e administrador) e backups (só administrador).
 const router = require('express').Router();
 const { requireAdmin } = require('../../middleware/auth');
 const { requireVisaoGeral } = require('../../middleware/professor');
@@ -9,6 +9,7 @@ const indicadores = require('../../controllers/professor/indicadores');
 const emails = require('../../controllers/professor/emails');
 const relatorioSemanal = require('../../controllers/professor/relatorioSemanal');
 const backups = require('../../controllers/professor/backups');
+const mailpit = require('../../controllers/professor/mailpit');
 
 router.get('/administracao', requireVisaoGeral, painel.administracao);
 router.get('/acompanhamento', requireVisaoGeral, acompanhamento.listar);
@@ -27,5 +28,7 @@ router.post('/administracao/backups/importar', requireAdmin, backups.importar);
 router.get('/administracao/backups/:nome', requireAdmin, backups.baixar);
 router.post('/administracao/backups/:nome/restaurar', requireAdmin, backups.restaurar);
 router.post('/administracao/backups/:nome/excluir', requireAdmin, backups.excluir);
+
+router.use('/administracao/mailpit', requireVisaoGeral, mailpit.repassar);
 
 module.exports = router;

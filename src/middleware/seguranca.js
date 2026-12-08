@@ -37,6 +37,13 @@ const formularioPadrao = express.urlencoded({ extended: true });
 function lerFormulario(req, res, next) {
     return ROTA_CORPO_GRANDE.test(req.path) ? next() : formularioPadrao(req, res, next);
 }
+// O que vai para o Mailpit (homologação) segue como chegou, sem ser lido aqui.
+const ROTA_MAILPIT = /^\/professor\/administracao\/mailpit(\/|$)/i;
+const jsonPadrao = express.json();
+function lerJson(req, res, next) {
+    return ROTA_MAILPIT.test(req.path) ? next() : jsonPadrao(req, res, next);
+}
+
 const lerFormularioGrande = [express.urlencoded({ extended: false, limit: '2mb' }), normalizarCorpo];
 
 // Campos de formulário que chegam mesmo como lista (caixas de seleção).
@@ -81,4 +88,4 @@ function tratarErro(err, req, res, next) {
     return res.status(500).send('Ocorreu um erro inesperado. Tente novamente.');
 }
 
-module.exports = { cabecalhosSeguranca, normalizarCorpo, lerFormulario, lerFormularioGrande, tratarErro, CSP };
+module.exports = { lerJson, cabecalhosSeguranca, normalizarCorpo, lerFormulario, lerFormularioGrande, tratarErro, CSP };

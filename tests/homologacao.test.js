@@ -139,3 +139,47 @@ test('e-mails vão para o Mailpit mesmo com o SMTP da produção configurado; bu
         }
     }
 });
+
+test('e-mails de teste: administrador e setor abrem o Mailpit pelo sistema, sem repassar a sessão', async (t) => {
+    const http = require('node:http');
+    const mailpit = require('../src/controllers/professor/mailpit');
+    const rota = '/professor/administracao/mailpit';
+    const recebidos = [];
+    const falso = http.createServer((req, res) => {
+        let corpo = '';
+        req.on('data', (parte) => { corpo += parte; }).on('end', () => {
+            recebidos.push({ metodo: req.method, url: req.url, headers: req.headers, corpo });
+            res.writeHead(200, { 'Content-Type': 'text/html', 'Content-Security-Policy': "default-src 'self'" }).end('tela do mailpit');
+        });
+    }).listen(0, '127.0.0.1');
+    await new Promise((pronto) => falso.once('listening', pronto));
+    const original = { ...mailpit.destino };
+    t.after(() => Object.assign(mailpit.destino, original));
+    Object.assign(mailpit.destino, { host: '127.0.0.1', port: falso.address().port });
+
+    assert.equal((await amb.pedir(rota, { como: admin })).local, `${rota}/`);
+    for (const como of [admin, servidora]) {
+        assert.match(await (await amb.pedir('/professor/administracao', { como })).text(), /E-mails de teste/);
+        assert.equal(await (await amb.pedir(`${rota}/?q=banca`, { como })).text(), 'tela do mailpit');
+    }
+    // marcar como lida e apagar: o JSON chega inteiro
+    await fetch(`${amb.url}${rota}/api/v1/messages`, { method: 'PUT', body: '{"IDs":["a","b"],"Read":true}',
+        headers: { 'x-usuario': String(servidora), 'Content-Type': 'application/json', Cookie: 'connect.sid=segredo' } });
+    const ultimo = recebidos.at(-1);
+    assert.deepEqual([ultimo.metodo, ultimo.url, ultimo.corpo], ['PUT', `${rota}/api/v1/messages`, '{"IDs":["a","b"],"Read":true}']);
+    assert.equal(ultimo.headers.cookie, undefined);
+    assert.match(ultimo.headers.authorization, /^Basic /);
+
+    const total = recebidos.length;
+    for (const como of [orientadora, externo, ana, undefined]) assert.equal((await amb.pedir(`${rota}/`, { como })).status, 302);
+    delete process.env.HOMOLOGACAO;
+    assert.equal((await amb.pedir(`${rota}/`, { como: admin })).status, 404);
+    assert.doesNotMatch(await (await amb.pedir('/professor/administracao', { como: admin })).text(), /E-mails de teste/);
+    assert.equal(recebidos.length, total);
+
+    process.env.HOMOLOGACAO = '1';
+    t.mock.method(console, 'error', () => {});
+    falso.closeAllConnections();
+    await new Promise((fim) => falso.close(fim));
+    assert.equal((await amb.pedir(`${rota}/`, { como: admin })).status, 502);
+});

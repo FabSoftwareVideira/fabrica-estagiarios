@@ -131,17 +131,18 @@ services:
           pids: 64
 
   mailpit-homologacao:
-    # Recebe todos os e-mails do sistema. Domínio próprio na aba "Domains": porta 8025
+    # Recebe todos os e-mails do sistema. Sem domínio: administrador e setor abrem a
+    # tela em Administração > E-mails de teste, e só o sistema conhece a senha dela.
     <<: *seguranca
     image: axllent/mailpit:v1.27
     environment:
-      MP_UI_AUTH: ${MAILPIT_LOGIN:?defina MAILPIT_LOGIN=usuario:senha no Environment}
+      MP_UI_AUTH: sistema:${SESSION_SECRET:?defina SESSION_SECRET no Environment}
+      MP_WEBROOT: /professor/administracao/mailpit/
       MP_MAX_MESSAGES: "500"
     expose:
       - "8025"
     networks:
       - default
-      - dokploy-network
     restart: unless-stopped
     deploy:
       resources:

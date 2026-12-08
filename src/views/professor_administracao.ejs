@@ -69,6 +69,13 @@
                     <span class="btn btn-secondary">Gerenciar backups</span>
                 </a>
             <% } %>
+            <% if (process.env.HOMOLOGACAO === '1') { %>
+                <a href="/professor/administracao/mailpit/" class="action-card" target="_blank" rel="noopener">
+                    <h3><%- icone('envelope') %> E-mails de teste</h3>
+                    <p>Veja os e-mails enviados pela homologação. Eles ficam no Mailpit e não chegam a ninguém.</p>
+                    <span class="btn btn-secondary">Abrir em outra aba</span>
+                </a>
+            <% } %>
             <a href="/professor/concedentes" class="action-card">
                 <h3><%- icone('arquivo') %> Concedentes</h3>
                 <p>Cadastre as empresas e pessoas que oferecem estágio, com CPF ou CNPJ, para escolher na inclusão e na aprovação dos estágios.</p>

@@ -158,7 +158,7 @@ Para importar um backup existente, siga "Trazer os dados da VPS antiga" em "Back
 Um segundo ambiente na mesma VPS, para testar antes de publicar. Fica em outro recurso do Dokploy, com o próprio arquivo `docker-compose.homologacao.yml`:
 
 - imagens, banco, backups e rede interna são próprios: nada se mistura com a produção;
-- todos os e-mails vão para o Mailpit, e as variáveis `SMTP_*` são ignoradas: nenhuma mensagem chega a pessoas reais;
+- todos os e-mails vão para o Mailpit, e as variáveis `SMTP_*` são ignoradas: nenhuma mensagem chega a pessoas reais. O administrador e o setor de estágios veem as mensagens em **Administração > E-mails de teste**;
 - uma faixa no topo avisa que é ambiente de testes, e os buscadores são orientados a não indexar;
 - **Administração > Backups** aceita o arquivo de backup da produção e anonimiza os dados ao restaurar.
 
@@ -166,12 +166,12 @@ Quem liga esse comportamento é `HOMOLOGACAO=1`, que já vem no `docker-compose.
 
 ### Configurar (uma vez)
 
-1. No DNS, aponte dois subdomínios para a VPS: um para o sistema e outro para os e-mails de teste.
+1. No DNS, aponte um subdomínio para a VPS.
 2. No Google Cloud, crie uma credencial OAuth com o retorno `https://<subdominio>/auth/google/callback`.
 3. Crie a branch `homologacao` a partir da `main` e envie para o GitHub.
 4. No Dokploy, crie outro recurso **Docker Compose** com este repositório, a branch `homologacao`, o Compose Path `./docker-compose.homologacao.yml` e o *Autodeploy* desligado.
 5. Na aba **Environment** do novo recurso, cole o conteúdo de `.env.sample.homologacao` e preencha, com senhas diferentes das da produção.
-6. Na aba **Domains**: o subdomínio do sistema para `homologacao-web`, porta `3000`; o dos e-mails para `mailpit-homologacao`, porta `8025`. Os dois com HTTPS.
+6. Na aba **Domains**: o subdomínio para `homologacao-web`, porta `3000`, com HTTPS. O Mailpit não precisa de domínio.
 7. No GitHub, crie o secret `DOKPLOY_COMPOSE_ID_HOMOLOGACAO` com o id do novo recurso.
 
 Para usar: envie as alterações para a branch `homologacao` (o workflow `deploy-homologacao.yml` testa e publica), confira e faça o merge na `main`.

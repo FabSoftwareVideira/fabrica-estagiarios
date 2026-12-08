@@ -127,7 +127,7 @@ async function criarAmbiente({ antesDasRotas } = {}) {
     app.locals.icone = require('../../src/utils/icones').icone;
     app.locals.dataIso = require('../../src/utils/datas').dataParaInput;
     app.locals.dataBr = require('../../src/utils/datas').formatarDataBr;
-    app.use(express.json());
+    app.use(require('../../src/middleware/seguranca').lerJson);
     app.use(require('../../src/middleware/seguranca').lerFormulario);
     app.use(require('../../src/middleware/seguranca').normalizarCorpo);
     app.use((req, res, next) => {

@@ -5,7 +5,7 @@ const pgSession = require('connect-pg-simple')(session);
 const { pool } = require('./config/database');
 const { attachUser } = require('./middleware/auth');
 const { verificarOrigem } = require('./middleware/origem');
-const { cabecalhosSeguranca, normalizarCorpo, lerFormulario, tratarErro } = require('./middleware/seguranca');
+const { cabecalhosSeguranca, normalizarCorpo, lerJson, lerFormulario, tratarErro } = require('./middleware/seguranca');
 const { icone } = require('./utils/icones');
 const { dataParaInput, formatarDataBr } = require('./utils/datas');
 
@@ -37,7 +37,7 @@ app.locals.dataBr = formatarDataBr;
 app.disable('x-powered-by');
 app.use(cabecalhosSeguranca({ https: isProd }));
 
-app.use(express.json());
+app.use(lerJson);
 app.use(lerFormulario);
 // cada campo de formulário volta a ser texto simples (ou lista, nas caixas de seleção)
 app.use(normalizarCorpo);
