@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notificações · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <%- include('partials/estilos') %>
+</head>
+<body>
+    <%- include('partials/header') %>
+
+    <main id="conteudo" class="container">
+        <%- include('partials/flash') %>
+        <%- include('partials/breadcrumb', { itens: [raizNav(user), { texto: 'Notificações' }] }) %>
+
+        <div class="page-head">
+            <div>
+                <h1>Notificações</h1>
+                <p>Os avisos ficam aqui por <%= dias %> dias.</p>
+            </div>
+            <% if (lista.some((n) => !n.lida)) { %>
+                <form method="POST" action="/notificacoes/lidas">
+                    <button type="submit" class="btn btn-secondary"><%- icone('check') %> Marcar todas como lidas</button>
+                </form>
+            <% } %>
+        </div>
+
+        <section class="card">
+            <%- include('partials/notificacoes_lista', { lista }) %>
+        </section>
+    </main>
+
+    <%- include('partials/footer') %>
+</body>
+</html>

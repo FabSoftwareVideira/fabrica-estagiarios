@@ -9,6 +9,7 @@ const cadastros = require('../../models/cadastrosEstudantes');
 const inclusao = require('../../utils/inclusaoEstagio');
 const { lerMatricula } = require('../../utils/matricula');
 const { avisarOrientador } = require('../../services/avisoSolicitacao');
+const { avisar } = require('../../services/notificacoes');
 
 // Só para quem veio do login com Google sem cadastro. Se nesse meio-tempo o
 // setor cadastrou o e-mail, a pessoa entra de novo e cai na conta certa.
@@ -57,6 +58,7 @@ async function enviar(req, res) {
         });
     }
     await iniciarSessao(req, { id: usuario.id, nome: usuario.nome, email: usuario.email, tipo: 'aluno', cargo: null, supervisorAprovado: true, avatarEmoji: usuario.avatar_emoji || null });
+    await avisar('estagio_solicitado', usuario.id, dados.orientador_id, { setor: true });
     await avisarOrientador(usuario.id);
     setFlash(req, 'success', 'Cadastro enviado! Agora é só aguardar a aprovação.');
     res.redirect('/aluno/aguardando');

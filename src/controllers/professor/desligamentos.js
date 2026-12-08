@@ -1,5 +1,6 @@
 // Desligamento de estagiários: registrar, aproveitar horas e reverter.
 const { setFlash } = require('../../middleware/auth');
+const { avisar, resolver } = require('../../services/notificacoes');
 const alunosModel = require('../../models/alunos');
 const desligamentosModel = require('../../models/desligamentos');
 const { veTodosOsEstagios } = require('../../config/papeis');
@@ -19,6 +20,9 @@ async function desligar(req, res) {
     try {
         const resultado = await desligamentosModel.desligar(req.params.id, req.session.user.id,
             req.aluno.versao_estagio, veTodosOsEstagios(req.session.user), motivo);
+        // o que estava pendente no estágio anterior deixa de valer
+        for (const tipo of ['atividades_novas', 'preencher_fac', 'relatorio_enviado']) await resolver(tipo, req.aluno.usuario_id);
+        await avisar('desligamento', req.aluno.usuario_id, req.aluno.orientador_id, { setor: true, autor: req.session.user.id });
         const aviso = resultado.bancaCancelada
             ? ' A banca agendada foi cancelada; avise os participantes por outro meio.' : '';
         setFlash(req, 'success', 'Desligamento registrado. Comunique o estudante por outro meio.' + aviso);
@@ -39,6 +43,8 @@ async function confirmar(req, res) {
     try {
         await desligamentosModel.confirmar(req.params.desligamentoId, req.params.id,
             req.session.user.id, veTodosOsEstagios(req.session.user));
+        await resolver('horas_solicitadas', req.params.id);
+        await avisar('horas_aproveitadas', req.params.id, req.params.id);
         setFlash(req, 'success', 'Horas validadas do estágio anterior aproveitadas.');
     } catch (e) {
         if (!e.status) throw e;
@@ -51,6 +57,7 @@ async function reverter(req, res) {
     if (!idNaUrlValido(req.params.id)) return res.status(404).send('Desligamento não encontrado.');
     try {
         const resultado = await desligamentosModel.reverter(req.params.id, req.session.user.id, veTodosOsEstagios(req.session.user));
+        await resolver('desligamento', resultado.alunoId);
         const horario = resultado.horarioRecuperado ? '' : ' A escala anterior não foi salva; peça ao orientador ou à gestão que a informe novamente.';
         const aviso = await avisarConclusaoDasHoras(resultado.alunoId);
         setFlash(req, 'success', 'Desligamento revertido. O estágio anterior foi retomado; eventual banca cancelada permanece cancelada.' + horario + textoDoAviso(aviso));

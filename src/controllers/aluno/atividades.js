@@ -1,5 +1,6 @@
 // Registro das atividades do estágio pelo estudante.
 const { setFlash } = require('../../middleware/auth');
+const { avisar } = require('../../services/notificacoes');
 const atividadesModel = require('../../models/atividades');
 const { dataLocalIso, dataIsoValida, dataParaInput } = require('../../utils/datas');
 const { DIAS_TRABALHO } = require('../../utils/horarioTrabalho');
@@ -73,6 +74,7 @@ async function criar(req, res) {
     }
 
     delete req.session.novaAtividadeForm;
+    await avisar('atividades_novas', req.aluno.usuario_id, req.aluno.supervisor_id);
     setFlash(req, 'success', 'Atividade registrada com sucesso.');
     res.redirect('/aluno/atividades');
 }
@@ -131,6 +133,7 @@ async function atualizar(req, res) {
     }
 
     delete req.session.editarAtividadeForm;
+    if (req.atividade.status_validacao !== 'pendente') await avisar('atividades_novas', req.aluno.usuario_id, req.aluno.supervisor_id);
     setFlash(req, 'success', req.atividade.status_validacao === 'pendente'
         ? 'Atividade atualizada.'
         : 'Atividade atualizada e enviada novamente para avaliação do supervisor.');

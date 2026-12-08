@@ -1,5 +1,6 @@
 // Horas de um estágio anterior: pedir o aproveitamento e imprimir a ficha.
 const { setFlash } = require('../../middleware/auth');
+const { avisar } = require('../../services/notificacoes');
 const alunosModel = require('../../models/alunos');
 const desligamentosModel = require('../../models/desligamentos');
 const { gerarFichaAcompanhamentoPdf } = require('../../services/fichaAcompanhamentoPdf');
@@ -10,6 +11,8 @@ async function aproveitar(req, res) {
     if (!idNaUrlValido(req.params.id)) return res.status(404).send('Desligamento não encontrado.');
     try {
         await desligamentosModel.solicitar(req.params.id, req.session.user.id);
+        const aluno = await alunosModel.buscarPorUsuarioId(req.session.user.id);
+        await avisar('horas_solicitadas', aluno.usuario_id, aluno.orientador_id, { setor: true });
         setFlash(req, 'success', 'Solicitação registrada. Imprima a ficha, obtenha a assinatura do supervisor em todas as páginas e entregue à gestão ou ao orientador.');
     } catch (e) {
         if (!e.status) throw e;

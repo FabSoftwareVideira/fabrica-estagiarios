@@ -6,6 +6,7 @@ const alunosModel = require('../models/alunos');
 const desligamentosModel = require('../models/desligamentos');
 const rascunhosEstagioModel = require('../models/estagiosRascunhos');
 const usuariosModel = require('../models/usuarios');
+const notificacoes = require('../services/notificacoes');
 const { estagioStatus } = require('../config/status');
 const { papeisDoPerfil, temAlunosProprios, veTodosOsEstagios } = require('../config/papeis');
 
@@ -88,6 +89,11 @@ async function attachUser(req, res, next) {
     // destaque dos estágios enviados pelos estudantes, para quem aprova todos
     const aprovaTodos = req.session.user && req.session.user.tipo === 'professor' && veTodosOsEstagios(req.session.user);
     res.locals.estagiosParaAprovar = aprovaTodos && req.method === 'GET' ? await rascunhosEstagioModel.contarSolicitacoes() : 0;
+
+    // sino: só para quem já usa o sistema (não para quem aguarda aprovação)
+    const usaSino = req.session.user && req.method === 'GET' && !res.locals.estudantePendente
+        && !(req.session.user.cargo === 'supervisor' && !req.session.user.supervisorAprovado);
+    res.locals.notificacoes = usaSino ? await notificacoes.resumo(req.session.user) : null;
 
     next();
 }

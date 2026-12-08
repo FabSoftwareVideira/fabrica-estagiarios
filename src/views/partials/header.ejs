@@ -97,5 +97,20 @@
                 </div>
             <% } %>
         </nav>
+
+        <% if (locals.notificacoes) { %>
+            <% const { naoLidas, recentes } = notificacoes; %>
+            <details class="sino" data-sino>
+                <summary class="sino-botao" aria-label="Notificações<%= naoLidas ? `: ${naoLidas} não ${naoLidas === 1 ? 'lida' : 'lidas'}` : '' %>" title="Notificações">
+                    <%- icone('sino') %>
+                    <% if (naoLidas) { %><span class="sino-contagem" aria-hidden="true"><%= naoLidas > 99 ? '99+' : naoLidas %></span><% } %>
+                </summary>
+                <div class="sino-painel">
+                    <strong class="sino-titulo">Notificações</strong>
+                    <%- include('notificacoes_lista', { lista: recentes }) %>
+                    <a href="/notificacoes" class="sino-todas">Ver todas</a>
+                </div>
+            </details>
+        <% } %>
     </div>
 </header>

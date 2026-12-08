@@ -74,6 +74,18 @@ document.addEventListener('DOMContentLoaded', () => {
         ajustarModo();
     });
 
+    // sino de notificações: fecha ao clicar fora ou com Esc
+    document.querySelectorAll('[data-sino]').forEach((sino) => {
+        document.addEventListener('click', (evento) => {
+            if (!sino.contains(evento.target)) sino.open = false;
+        });
+        document.addEventListener('keydown', (evento) => {
+            if (evento.key !== 'Escape' || !sino.open) return;
+            sino.open = false;
+            sino.querySelector('summary').focus();
+        });
+    });
+
     document.querySelectorAll('[data-dashboard-tabs]').forEach((tabContainer) => {
         const tabs = Array.from(tabContainer.querySelectorAll('[role="tab"]'));
 

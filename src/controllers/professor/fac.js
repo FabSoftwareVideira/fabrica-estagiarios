@@ -1,5 +1,6 @@
 // FAC: avaliação feita pelo supervisor.
 const { setFlash } = require('../../middleware/auth');
+const { avisar, resolver } = require('../../services/notificacoes');
 const alunos = require('../../models/alunos');
 const atividades = require('../../models/atividades');
 const facs = require('../../models/facs');
@@ -86,6 +87,7 @@ async function salvar(req, res) {
     }
     const { valores, erros } = lerFac(req.body, req.aluno.curso);
     if (erros.length) return renderizar(req, res.status(422), valores, erros);
+    const primeira = !await facs.buscarPorAluno(req.aluno.usuario_id);
     try {
         if (!await facs.salvar(req.aluno.usuario_id, req.session.user, valores, contexto)) {
             return res.status(409).send('O estágio foi alterado. Atualize a página antes de continuar.');
@@ -94,6 +96,8 @@ async function salvar(req, res) {
         if (!e.status) throw e;
         return res.status(e.status).send(e.message);
     }
+    await resolver('preencher_fac', req.aluno.usuario_id);
+    if (primeira) await avisar('fac_preenchida', req.aluno.usuario_id, [req.aluno.usuario_id, req.aluno.orientador_id], { autor: req.session.user.id });
     setFlash(req, 'success', 'Avaliação do supervisor salva. A média será utilizada na ata da banca.');
     res.redirect(`/professor/aluno/${req.aluno.usuario_id}/fac`);
 }

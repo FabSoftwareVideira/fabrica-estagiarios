@@ -71,6 +71,7 @@ const MANTIDAS = {
     facs: ['curso', 'periodo', 'notas'],
     fares: ['periodo', 'resultado'],
     fichas_rascunhos: ['tipo'],
+    notificacoes: ['tipo', 'detalhe'],
     professores: ['cargo'],
     relatorios: ['formato', 'situacao'],
 };

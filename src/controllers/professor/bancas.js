@@ -3,6 +3,7 @@ const bancas = require('../../models/bancas');
 const alunos = require('../../models/alunos');
 const usuarios = require('../../models/usuarios');
 const { setFlash } = require('../../middleware/auth');
+const { avisar } = require('../../services/notificacoes');
 const { dataIsoValida, formatarDataBr } = require('../../utils/datas');
 const { agoraBrasilia, lerAgendamento, SITUACOES_BANCA } = require('../../utils/bancas');
 const { notificarBanca, participantesDaBanca } = require('../../services/conviteBanca');
@@ -85,6 +86,10 @@ function formulario(req, res) {
     return renderizar(req, res);
 }
 
+// Sino: estudante, avaliadores e o supervisor, se convidado. Quem marcou (o orientador) já sabe.
+const integrantes = (aluno, banca) => [aluno.usuario_id, aluno.orientador_id, banca.avaliador_1_id, banca.avaliador_2_id,
+    banca.convidar_supervisor ? aluno.supervisor_id : null].filter(Boolean).map(Number);
+
 async function salvar(req, res) {
     if (Number(req.aluno.orientador_id) !== Number(req.session.user.id)) {
         return res.status(403).send('Apenas o orientador do estagiário pode gerenciar esta banca.');
@@ -103,6 +108,12 @@ async function salvar(req, res) {
             || CAMPOS_DO_CONVITE.some((campo) => String(antes[campo] ?? '') !== String(banca[campo] ?? ''));
         if (mudou) {
             const novos = !antes || antes.situacao === 'cancelada';
+            const atuaisNoSino = integrantes(req.aluno, banca);
+            await avisar('banca', req.aluno.usuario_id, atuaisNoSino, { detalhe: novos ? 'agendada' : 'remarcada', autor: req.session.user.id });
+            if (!novos) {
+                const sairam = integrantes(req.aluno, antes).filter((id) => !atuaisNoSino.includes(id));
+                await avisar('banca', req.aluno.usuario_id, sairam, { detalhe: 'removido', autor: req.session.user.id });
+            }
             const envio = await notificarBanca(banca, novos ? 'agendada' : 'remarcada');
             // quem saiu da banca recebe o cancelamento do evento antigo
             if (antes && !novos) {
@@ -127,7 +138,9 @@ async function definirSituacao(req, res) {
         await bancas.definirSituacao(req.aluno.usuario_id, req.session.user, Number(req.body.versao), req.body.situacao);
         let mensagem = req.body.situacao === 'cancelada' ? 'Banca cancelada. Sala e participantes liberados neste horário.' : 'Banca marcada como realizada. O encerramento do estágio continua sendo feito pela ata.';
         if (req.body.situacao === 'cancelada') {
-            const envio = await notificarBanca(await bancas.buscarPorAluno(req.aluno.usuario_id), 'cancelada');
+            const banca = await bancas.buscarPorAluno(req.aluno.usuario_id);
+            await avisar('banca', req.aluno.usuario_id, integrantes(req.aluno, banca), { detalhe: 'cancelada', autor: req.session.user.id });
+            const envio = await notificarBanca(banca, 'cancelada');
             mensagem += envio.desativado ? AVISO_DESATIVADO : envio.ok ? ' Os participantes foram avisados por e-mail.' : AVISO_SEM_EMAIL;
         }
         setFlash(req, 'success', mensagem);

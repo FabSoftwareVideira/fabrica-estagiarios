@@ -2,6 +2,7 @@
 // Depois de cumprir as horas, o estudante envia o relatório ao orientador:
 // o PDF do modelo do curso ou, nos cursos que permitem, escrito no sistema.
 const { setFlash } = require('../../middleware/auth');
+const { avisar } = require('../../services/notificacoes');
 const express = require('express');
 const relatoriosModel = require('../../models/relatorios');
 const { pdfDoRelatorio } = require('../../services/relatorioPdf');
@@ -85,6 +86,7 @@ async function salvar(req, res) {
         return res.redirect('/aluno/relatorio?etapa=revisao');
     }
     await relatoriosModel.enviar(req.aluno.usuario_id, req.aluno.versao_estagio, req.aluno.nome);
+    await avisar('relatorio_enviado', req.aluno.usuario_id, req.aluno.orientador_id);
     const aviso = await avisarRelatorio('enviado', req.aluno.usuario_id);
     setFlash(req, 'success', 'Relatório enviado ao orientador para avaliação.' + textoDoAvisoRelatorio(aviso));
     res.redirect('/aluno/relatorio');
@@ -128,6 +130,7 @@ async function enviar(req, res) {
         setFlash(req, 'error', 'Envie o PDF do relatório antes de mandar ao orientador.');
         return res.redirect('/aluno/relatorio?etapa=pdf');
     }
+    await avisar('relatorio_enviado', req.aluno.usuario_id, req.aluno.orientador_id);
     const aviso = await avisarRelatorio('enviado', req.aluno.usuario_id);
     setFlash(req, 'success', 'Relatório enviado ao orientador para avaliação.' + textoDoAvisoRelatorio(aviso));
     res.redirect('/aluno/relatorio');

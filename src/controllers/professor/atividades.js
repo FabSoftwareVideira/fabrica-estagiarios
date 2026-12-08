@@ -1,5 +1,6 @@
 // Validação das horas pelo supervisor do estagiário.
 const { setFlash } = require('../../middleware/auth');
+const { avisar, resolver } = require('../../services/notificacoes');
 const alunosModel = require('../../models/alunos');
 const atividadesModel = require('../../models/atividades');
 const { avisarConclusaoDasHoras, textoDoAviso } = require('../../services/avisoConclusao');
@@ -38,6 +39,8 @@ async function alterarValidacao(req, res, status) {
         return res.redirect('/professor/aluno/' + req.params.id);
     }
 
+    await resolver('atividades_novas', aluno.usuario_id);
+    await avisar(`atividade_${status}`, aluno.usuario_id, aluno.usuario_id);
     if (status === 'validada') {
         if (resultado.status === 'concluido' && aluno.status !== 'concluido') {
             const aviso = await avisarConclusaoDasHoras(aluno.usuario_id);

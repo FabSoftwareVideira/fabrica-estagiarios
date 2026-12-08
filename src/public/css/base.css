@@ -227,6 +227,39 @@ html.alto-contraste .brand-text { color: #ffd700; }
 .nav-user-caret svg { width: 16px; height: 16px; }
 .nav-user-toggle[aria-expanded="true"] .nav-user-caret { transform: rotate(180deg); }
 
+/* Sino de notificações */
+.sino { position: relative; flex: none; }
+.sino-botao {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  border-radius: 50%; color: var(--azul-800); cursor: pointer; list-style: none;
+}
+.sino-botao::-webkit-details-marker { display: none; }
+.sino-botao svg { width: 22px; height: 22px; }
+.sino-botao:hover, .sino[open] .sino-botao { background: var(--azul-100); }
+.sino-contagem {
+  position: absolute; top: 2px; right: 0; min-width: 20px; padding: 4px 5px; border-radius: 999px;
+  background: #b3261e; color: #fff; font-size: 12px; font-weight: 700; line-height: 1; text-align: center;
+}
+.sino-painel {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 120; width: 360px; max-height: 70vh; overflow-y: auto; padding: 8px;
+  background: var(--superficie); border: 1px solid var(--borda-suave); border-radius: 12px; box-shadow: var(--sombra-alta);
+}
+.sino-titulo { display: block; padding: 8px 12px; color: var(--azul-900); }
+.sino-todas { display: block; margin-top: 4px; padding: 12px; border-top: 1px solid var(--borda-suave); text-align: center; font-weight: 600; }
+.notificacoes { list-style: none; margin: 0; padding: 0; }
+.notificacao { display: flex; gap: 12px; padding: 12px; border-radius: 8px; color: var(--texto); text-decoration: none; font-size: 15px; line-height: 1.4; }
+.notificacao:hover { background: var(--azul-100); }
+.notificacao svg { width: 20px; height: 20px; flex: none; margin-top: 1px; color: var(--azul-700); }
+.notificacao small { display: block; color: var(--texto-suave); font-weight: 400; }
+.notificacao.nao-lida { background: var(--azul-50); font-weight: 600; box-shadow: inset 4px 0 0 var(--azul-700); }
+.notificacoes li + li { margin-top: 4px; }
+.notificacoes-vazio { padding: 12px; color: var(--texto-suave); }
+html.alto-contraste .sino-botao, html.alto-contraste .notificacao svg { color: #ffd700; }
+html.alto-contraste .sino-painel { background: #111; border-color: #444; }
+html.alto-contraste .sino-titulo, html.alto-contraste .notificacao { color: #fff; }
+html.alto-contraste .notificacao.nao-lida { background: #222; box-shadow: inset 4px 0 0 #ffd700; }
+html.alto-contraste .sino-botao:hover, html.alto-contraste .sino[open] .sino-botao, html.alto-contraste .notificacao:hover { background: #333; }
+
 /* Dropdown do perfil: perfil, administração e sair */
 .nav-user-dropdown {
   position: absolute; right: 0; top: calc(100% - 4px); z-index: 120;

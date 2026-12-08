@@ -6,6 +6,7 @@
 // Cada estágio gera um único aviso (alunos.aviso_conclusao_versao).
 const { pool } = require('../config/database');
 const { emailAtivo } = require('../models/configuracoesEmail');
+const { avisarHorasConcluidas } = require('./notificacoes');
 const { obterConfiguracaoEmail, escaparHtml, rodapeEmailHtml, RODAPE_EMAIL_TEXTO } = require('./email');
 
 let configurarEmail = obterConfiguracaoEmail;
@@ -129,6 +130,7 @@ async function enviarMensagens(alunoId) {
 // { enviado: true, ok, papeis } depois de tentar o envio. Se o envio falhar,
 // a reserva é desfeita para que o próximo gatilho tente de novo.
 async function avisarConclusaoDasHoras(alunoId) {
+    await avisarHorasConcluidas(alunoId); // sino: não depende do e-mail
     let reserva = null;
     try {
         // desligado na tela "E-mails automáticos": não reserva, para avisar se for religado

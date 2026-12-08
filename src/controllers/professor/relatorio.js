@@ -1,5 +1,6 @@
 // Relatório de estágio visto pelo orientador e pela gestão.
 const { setFlash } = require('../../middleware/auth');
+const { avisar, resolver } = require('../../services/notificacoes');
 const bancasModel = require('../../models/bancas');
 const relatoriosModel = require('../../models/relatorios');
 const { pdfDoRelatorio } = require('../../services/relatorioPdf');
@@ -53,6 +54,8 @@ async function avaliar(req, res) {
         setFlash(req, 'error', 'Este relatório não está aguardando avaliação.');
         return res.redirect(voltar);
     }
+    await resolver('relatorio_enviado', aluno.usuario_id);
+    await avisar('relatorio_avaliado', aluno.usuario_id, aluno.usuario_id, { detalhe: avaliado.situacao });
     const aviso = await avisarRelatorio(avaliado.situacao, aluno.usuario_id, { parecer });
     let textoAviso = aviso.desativado ? '' : (aviso.ok ? ' O estudante foi avisado por e-mail.' : ' Não foi possível avisar o estudante por e-mail.');
     let textoBanca = ' Ele será anexado ao convite da banca.';

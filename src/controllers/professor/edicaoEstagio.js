@@ -1,5 +1,6 @@
 // Edição de um estágio já aprovado.
 const { setFlash } = require('../../middleware/auth');
+const { avisarResponsaveis } = require('../../services/notificacoes');
 const alunosModel = require('../../models/alunos');
 const dadosEstagio = require('../../utils/dadosEstagio');
 const professoresModel = require('../../models/professores');
@@ -117,6 +118,8 @@ async function atualizar(req, res) {
     if (complemento.valores.supervisorCpf) {
         await professoresModel.definirCpf(supervisor_id, complemento.valores.supervisorCpf, { substituir: veTodosOsEstagios(req.session.user) });
     }
+
+    await avisarResponsaveis(aluno.usuario_id, { supervisorId: supervisor_id, orientadorId: orientador_id }, aluno, req.session.user.id);
 
     // se a nova carga horária já foi cumprida, o estágio conclui agora
     const aviso = await avisarConclusaoDasHoras(aluno.usuario_id);

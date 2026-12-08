@@ -1,5 +1,6 @@
 // Aprovação de cadastros da lista de espera e novo estágio depois de um desligamento.
 const { setFlash } = require('../../middleware/auth');
+const { avisar, resolver, avisarResponsaveis } = require('../../services/notificacoes');
 const alunosModel = require('../../models/alunos');
 const desligamentosModel = require('../../models/desligamentos');
 const concedentesModel = require('../../models/concedentes');
@@ -141,6 +142,9 @@ async function aprovar(req, res) {
     }
     // a solicitação do estudante, se houver, foi atendida
     await rascunhosModel.excluirDoAluno(aluno.usuario_id);
+    await resolver('estagio_solicitado', aluno.usuario_id);
+    await avisar('estagio_aprovado', aluno.usuario_id, aluno.usuario_id);
+    await avisarResponsaveis(aluno.usuario_id, { supervisorId: supervisor_id, orientadorId: orientador_id }, {}, req.session.user.id);
 
     // horas aproveitadas de um estágio anterior podem já cumprir a carga
     const aviso = await avisarConclusaoDasHoras(aluno.usuario_id);

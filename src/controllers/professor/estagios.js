@@ -5,6 +5,7 @@
 // enviadas pelos estudantes também chegam aqui: o setor revisa e conclui, e o
 // orientador escolhido pelo estudante pode revisar e concluir só a dele.
 const { setFlash } = require('../../middleware/auth');
+const { avisar, resolver, avisarResponsaveis } = require('../../services/notificacoes');
 const alunosModel = require('../../models/alunos');
 const usuariosModel = require('../../models/usuarios');
 const rascunhosModel = require('../../models/estagiosRascunhos');
@@ -78,6 +79,7 @@ async function excluirRascunho(req, res) {
     const id = idValido(req.params.id);
     const rascunho = id ? await rascunhosModel.buscarDoSetor(id) : null;
     const excluido = rascunho ? await rascunhosModel.excluir(id) : false;
+    if (excluido && rascunho.aluno_id) await resolver('estagio_solicitado', rascunho.aluno_id);
     setFlash(req, excluido ? 'success' : 'error', !excluido ? 'Rascunho não encontrado.'
         : (rascunho.aluno_id ? 'Solicitação excluída. O estudante pode preencher e enviar outra.' : 'Rascunho excluído.'));
     res.redirect('/professor/estagios');
@@ -128,6 +130,9 @@ async function concluir(req, res) {
     if (rascunhoId) await rascunhosModel.excluir(rascunhoId);
     // a solicitação do estudante, se houver, foi atendida
     await rascunhosModel.excluirDoAluno(alunoId);
+    await resolver('estagio_solicitado', alunoId);
+    await avisar('estagio_aprovado', alunoId, alunoId);
+    await avisarResponsaveis(alunoId, { supervisorId: dados.supervisor_id, orientadorId: dados.orientador_id }, {}, req.session.user.id);
     const aviso = await avisarConclusaoDasHoras(alunoId);
     setFlash(req, 'success', (dados.modo === 'novo'
         ? 'Estágio incluído e conta do estudante criada. O estudante entra com a conta Google deste e-mail e já pode registrar atividades.'

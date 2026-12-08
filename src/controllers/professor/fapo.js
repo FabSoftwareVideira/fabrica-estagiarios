@@ -1,5 +1,6 @@
 // FAPO: avaliação feita pelo orientador.
 const { setFlash } = require('../../middleware/auth');
+const { avisar } = require('../../services/notificacoes');
 const faposModel = require('../../models/fapos');
 const fichasRascunhosModel = require('../../models/fichasRascunhos');
 const { gerarFapoPdf } = require('../../services/fapoPdf');
@@ -58,6 +59,7 @@ async function salvar(req, res) {
     }
 
     try {
+        const primeira = !await faposModel.buscarPorAluno(req.params.id);
         await faposModel.salvar({
             alunoId: req.params.id,
             nota,
@@ -65,6 +67,7 @@ async function salvar(req, res) {
             dataAssinatura,
             contexto,
         });
+        if (primeira) await avisar('fapo_preenchida', req.params.id, req.params.id);
     } catch (err) {
         console.error('[professor/fapo] erro ao salvar ficha:', err.message);
         setFlash(req, 'error', 'Não foi possível salvar a FAPO. Tente novamente.');

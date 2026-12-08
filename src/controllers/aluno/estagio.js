@@ -9,6 +9,7 @@ const usuariosModel = require('../../models/usuarios');
 const concedentesModel = require('../../models/concedentes');
 const inclusaoEstagio = require('../../utils/inclusaoEstagio');
 const { avisarOrientador } = require('../../services/avisoSolicitacao');
+const { avisar, resolver } = require('../../services/notificacoes');
 
 async function telaDoEstudante(req, res, { dados, erros = [], status = 200 } = {}) {
     const pedido = await rascunhosEstagioModel.buscarDoAluno(req.aluno.usuario_id);
@@ -41,8 +42,12 @@ async function enviar(req, res) {
 
     await rascunhosEstagioModel.salvarDoAluno(req.aluno.usuario_id, dados, true);
     const reenvio = Boolean(pedido && pedido.enviado_em);
-    // reenvio para o mesmo orientador não repete o e-mail
-    if (!reenvio || String(pedido.dados.orientador_id) !== dados.orientador_id) await avisarOrientador(req.aluno.usuario_id);
+    // reenvio para o mesmo orientador não repete o aviso
+    if (!reenvio || String(pedido.dados.orientador_id) !== dados.orientador_id) {
+        await resolver('estagio_solicitado', req.aluno.usuario_id);
+        await avisar('estagio_solicitado', req.aluno.usuario_id, dados.orientador_id, { setor: true });
+        await avisarOrientador(req.aluno.usuario_id);
+    }
     setFlash(req, 'success', reenvio ? 'Alterações enviadas. Aguarde a aprovação.' : 'Solicitação enviada! Agora é só aguardar a aprovação.');
     return res.redirect(pendente ? '/aluno/aguardando' : '/aluno/dashboard');
 }

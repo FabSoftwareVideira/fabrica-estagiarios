@@ -3,7 +3,9 @@
 =========================== */
 
 @media (max-width: 960px) {
-  .nav-toggle { display: inline-flex; }
+  .nav-toggle { display: inline-flex; order: 2; }
+  .sino { order: 1; margin-left: auto; position: static; }
+  .sino-painel { left: 4%; right: 4%; top: 100%; width: auto; }
   .nav-toggle-text { display: none; }
   .main-nav {
     display: none; position: absolute; left: 0; right: 0; top: 100%; flex-direction: column; align-items: stretch; gap: 0;
@@ -115,4 +117,10 @@
 @media print {
   .utility-bar, .site-header, .site-footer, .fab, .nav-toggle, .barra-mobile { display: none !important; }
   body { background: #fff; }
+}
+
+/* Telas médias: só o logo, para o menu e o sino caberem numa linha */
+@media (min-width: 961px) and (max-width: 1180px) {
+  .brand-text { display: none; }
+  .nav-user-name { max-width: 90px; }
 }
