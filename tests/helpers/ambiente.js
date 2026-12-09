@@ -102,7 +102,10 @@ INSERT INTO atividades (aluno_id, data, hora_inicio, hora_fim, horas, descricao,
   (204, '2026-10-06', '08:00', '12:00', 4, 'Inventário do estoque', 'validada', 13);
 `;
 
-async function criarAmbiente({ antesDasRotas } = {}) {
+// navegador: para os testes no navegador (tests/e2e), monta também o que só o
+// navegador usa: arquivos estáticos, a Driver.js e os cabeçalhos de segurança e a
+// verificação de origem de src/app.js. porta: fixa, em vez de uma livre.
+async function criarAmbiente({ antesDasRotas, navegador = false, porta = 0 } = {}) {
     const db = await criarBanco();
     ligarPool(db);
     if (antesDasRotas) await antesDasRotas();
@@ -134,7 +137,12 @@ async function criarAmbiente({ antesDasRotas } = {}) {
     app.locals.mcpEquipeHabilitado = require('../../src/mcp/config').mcpEquipeHabilitado();
     app.locals.mcpPodeConectar = mcp ? (user) => Boolean(require('../../src/mcp/config').escopoDoUsuario(user)) : null;
     app.locals.mcpConexao = mcp ? require('../../src/mcp/config').linksDeConexao(mcp.recurso) : null;
+    if (navegador) app.use(require('../../src/middleware/seguranca').cabecalhosSeguranca());
     if (mcp) app.use(rotasMcp.rotasProtocolo(mcp, { limites: false }));
+    if (navegador) {
+        app.use(express.static(path.join(RAIZ, 'src/public')));
+        app.use('/vendor/driver', express.static(path.join(RAIZ, 'node_modules/driver.js/dist'), { index: false }));
+    }
     app.use(require('../../src/middleware/seguranca').lerJson);
     app.use(require('../../src/middleware/seguranca').lerFormulario);
     app.use(require('../../src/middleware/seguranca').normalizarCorpo);
@@ -144,6 +152,7 @@ async function criarAmbiente({ antesDasRotas } = {}) {
         req.session = sessaoDe(chave, usuarioId);
         next();
     });
+    if (navegador) app.use(require('../../src/middleware/origem').verificarOrigem);
     app.use(require('../../src/middleware/auth').attachUser);
     app.use('/', require('../../src/routes/index'));
     app.use('/', require('../../src/routes/auth'));
@@ -157,7 +166,7 @@ async function criarAmbiente({ antesDasRotas } = {}) {
     // eslint-disable-next-line no-unused-vars
     app.use((err, req, res, next) => res.status(500).send(`erro: ${err.message}`));
 
-    const server = app.listen(0, '127.0.0.1');
+    const server = app.listen(porta, '127.0.0.1');
     await new Promise((resolve) => server.once('listening', resolve));
     const url = `http://127.0.0.1:${server.address().port}`;
 

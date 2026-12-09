@@ -2,3 +2,5 @@ node_modules
 .env
 /tmp/
 /dev-backups/
+/test-results/
+/playwright-report/

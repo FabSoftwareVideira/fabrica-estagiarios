@@ -59,6 +59,8 @@ As variáveis de ambiente estão explicadas no próprio [.env.sample](.env.sampl
 
    Sem Docker, com o Node.js 25 instalado: `npm ci` e depois `npm test`.
 
+   Mexeu em tela ou em JavaScript do navegador? Rode também os [testes no navegador](docs/testes-navegador.md) (`npm run test:e2e`), que conferem o comportamento das telas e a acessibilidade.
+
 5. Abra um pull request para a `main`. O GitHub roda os testes e exige cobertura mínima (`npm run test:coverage`).
 
 Nunca envie ao repositório senhas, o arquivo `.env` ou dados reais de estudantes. Os arquivos `.env.sample*` são só exemplos.

@@ -14,7 +14,8 @@
     "email:reminders:dry-run": "node src/scripts/lembretesAtividadesJob.js --simular",
     "demo": "node src/scripts/demo.js",
     "test": "node --test --test-concurrency=4",
-    "test:coverage": "node --test --test-concurrency=4 --experimental-test-coverage --test-coverage-exclude=\"tests/**\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90"
+    "test:coverage": "node --test --test-concurrency=4 --experimental-test-coverage --test-coverage-exclude=\"tests/**\" --test-coverage-exclude=\"**/*.test.js\" --test-coverage-lines=90 --test-coverage-branches=80 --test-coverage-functions=90",
+    "test:e2e": "playwright test"
   },
   "keywords": [],
   "author": "",
@@ -34,7 +35,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.5.15",
+    "@playwright/test": "^1.65.2",
     "nodemon": "^3.1.14"
   },
   "engines": {

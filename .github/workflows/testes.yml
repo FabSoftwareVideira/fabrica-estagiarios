@@ -4,6 +4,7 @@ name: Testes
 # antes de publicar no Dokploy e roda sozinho em pull
 # requests, para mostrar o resultado antes de juntar na main.
 # Os testes não precisam de banco instalado: usam um PostgreSQL em memória (PGlite).
+# O job "navegador" roda os testes no Chromium (Playwright) e a varredura de acessibilidade (axe-core).
 
 on:
   pull_request:
@@ -34,3 +35,37 @@ jobs:
       # roda os testes e falha se a cobertura cair abaixo dos limites do package.json
       - name: 🧪 Rodar os testes com cobertura
         run: npm run test:coverage
+
+  navegador:
+    name: 🌐 Testes no navegador e acessibilidade
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 📂 Checkout do código
+        uses: actions/checkout@v4
+
+      - name: 🟢 Node.js (mesma versão da imagem de produção)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "25"
+          cache: npm
+
+      - name: 📦 Instalar dependências
+        run: npm ci
+
+      - name: 🌐 Instalar o Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+
+      # tour, assistentes de IA e acessibilidade (axe-core, WCAG 2.1 AA) num navegador de verdade
+      - name: 🧪 Rodar os testes no navegador
+        run: npm run test:e2e
+
+      - name: 📎 Guardar o relatório quando falhar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-playwright
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
