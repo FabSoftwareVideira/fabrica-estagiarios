@@ -212,6 +212,9 @@ function importar(entrada, { limite = LIMITE_IMPORTACAO } = {}) {
         const arquivo = path.join(dir, nome);
         const parcial = `${arquivo}.parcial`;
         let total = 0;
+        // aberto já aqui (síncrono): se o envio falhar logo no começo, o arquivo existe
+        // e é apagado abaixo, em vez de ser criado depois pela abertura assíncrona
+        const destino = fs.createWriteStream(null, { fd: fs.openSync(parcial, 'w', 0o660) });
         try {
             await pipeline(entrada, async function* contar(partes) {
                 for await (const parte of partes) {
@@ -219,13 +222,16 @@ function importar(entrada, { limite = LIMITE_IMPORTACAO } = {}) {
                     if (total > limite) throw erro(`O arquivo passa de ${formatarTamanho(limite)}.`, 'invalido');
                     yield parte;
                 }
-            }, fs.createWriteStream(parcial, { mode: 0o660 }));
+            }, destino);
             if (!total) throw erro('O arquivo está vazio (0 bytes).', 'invalido');
             await executar('pg_restore', ['--list', parcial]).catch((e) => {
                 throw e.codigo === 'sem_ferramenta' ? e : erro('Este arquivo não é um backup .dump válido.', 'invalido');
             });
             fs.renameSync(parcial, arquivo);
         } catch (e) {
+            // espera o arquivo fechar antes de apagar (no Windows, aberto não se apaga).
+            // Só o 'close': o stream destruído com erro também emite 'error'.
+            if (!destino.closed) await new Promise((fechou) => destino.once('close', fechou));
             fs.rmSync(parcial, { force: true });
             throw e;
         }
