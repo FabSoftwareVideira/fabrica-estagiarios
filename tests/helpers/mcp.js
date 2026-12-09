@@ -49,13 +49,22 @@ function criarAssistente(amb) {
 
     const camposDe = (local) => Object.fromEntries(new URL(local, 'http://x').searchParams);
 
+    // Depois do "Permitir" ou "Negar", a tela leva de volta ao assistente por uma
+    // página (meta refresh e botão), não por 302: devolve o destino dela.
+    async function destinoDe(resposta) {
+        const html = await resposta.text();
+        const [, destino] = html.match(/data-destino="([^"]+)"/) || [];
+        if (!destino) throw new Error(`sem destino de volta ao assistente (status ${resposta.status})`);
+        return new URL(destino.replace(/&amp;/g, '&').replace(/&#34;/g, '"').replace(/&#39;/g, "'"));
+    }
+
     // Fluxo completo até os tokens, autorizando como a pessoa informada.
     async function conectar(como, cliente) {
         const assistente = cliente || await registrar();
         const { verificador, desafio } = pkce();
         const { local } = await pedirAutorizacao(assistente, { desafio });
         const resposta = await amb.pedir('/oauth/consentimento', { como, corpo: { ...camposDe(local), decisao: 'permitir' } });
-        const destino = new URL(resposta.local);
+        const destino = await destinoDe(resposta);
         const { status, dados } = await json('/token', {
             form: { grant_type: 'authorization_code', code: destino.searchParams.get('code'), code_verifier: verificador,
                 client_id: assistente.client_id, redirect_uri: REDIRECT, resource: RECURSO },
@@ -79,7 +88,7 @@ function criarAssistente(amb) {
         return JSON.parse(dados.result.content[0].text);
     }
 
-    return { json, registrar, pedirAutorizacao, camposDe, conectar, rpc, ferramenta, pkce };
+    return { json, registrar, pedirAutorizacao, camposDe, destinoDe, conectar, rpc, ferramenta, pkce };
 }
 
 module.exports = { criarAssistente, RECURSO, REDIRECT, pkce };

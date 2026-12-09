@@ -83,8 +83,17 @@ test('/authorize leva à tela de consentimento; sem login, passa pelo Google e v
     const html = await tela.text();
     assert.match(html, /Conectar Assistente de Teste ao seu estágio\?/);
     assert.match(html, /value="permitir"/);
-    // o formulário volta ao assistente por redirecionamento: a CSP precisa permitir esse destino
-    assert.match(tela.headers.get('content-security-policy'), /form-action 'self' https:\/\/assistente\.test/);
+    // o formulário só posta para o próprio sistema: a volta ao assistente é por navegação
+    // (meta refresh), que não passa pela form-action, nem quando o retorno repassa a outro domínio
+    assert.doesNotMatch(tela.headers.get('content-security-policy') || '', /assistente\.test/);
+    const aoPermitir = await amb.pedir('/oauth/consentimento', { como: ana, corpo: { ...ia.camposDe(local), decisao: 'permitir' } });
+    assert.equal(aoPermitir.status, 200);
+    const pagina = await aoPermitir.clone().text();
+    assert.match(pagina, /<meta http-equiv="refresh" content="0;url=https:\/\/assistente\.test\/callback\?code=/);
+    assert.match(pagina, /<meta name="referrer" content="no-referrer">/);
+    const destino = await ia.destinoDe(aoPermitir);
+    assert.ok(destino.searchParams.get('code'));
+    assert.equal(destino.searchParams.get('state'), 'estado-1');
 });
 
 test('pedido com redirect_uri, recurso ou PKCE estranhos é recusado', async () => {
@@ -106,7 +115,9 @@ test('negar devolve access_denied ao assistente, com o state', async () => {
     const cliente = await ia.registrar();
     const { local } = await ia.pedirAutorizacao(cliente, { desafio: pkce().desafio, state: 'abc' });
     const r = await amb.pedir('/oauth/consentimento', { como: ana, corpo: { ...ia.camposDe(local), decisao: 'negar' } });
-    const destino = new URL(r.local);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('cache-control'), 'no-store');
+    const destino = await ia.destinoDe(r);
     assert.equal(destino.origin + destino.pathname, REDIRECT);
     assert.equal(destino.searchParams.get('error'), 'access_denied');
     assert.equal(destino.searchParams.get('state'), 'abc');
@@ -119,7 +130,7 @@ test('professor vê que a consulta é só para estudantes e não consegue autori
     const tela = await amb.pedir(local, { como: orientadora });
     assert.match(await tela.text(), /Disponível só para estudantes/);
     const r = await amb.pedir('/oauth/consentimento', { como: orientadora, corpo: { ...ia.camposDe(local), decisao: 'permitir' } });
-    assert.equal(new URL(r.local).searchParams.get('error'), 'access_denied');
+    assert.equal((await ia.destinoDe(r)).searchParams.get('error'), 'access_denied');
     assert.equal((await amb.sql('SELECT * FROM mcp_conexoes')).length, 0);
 });
 
@@ -128,7 +139,7 @@ test('PKCE errado não troca o código; código reutilizado revoga a conexão', 
     const { verificador, desafio } = pkce();
     const { local } = await ia.pedirAutorizacao(cliente, { desafio });
     const r = await amb.pedir('/oauth/consentimento', { como: ana, corpo: { ...ia.camposDe(local), decisao: 'permitir' } });
-    const codigo = new URL(r.local).searchParams.get('code');
+    const codigo = (await ia.destinoDe(r)).searchParams.get('code');
     const trocar = (v) => ia.json('/token', { form: { grant_type: 'authorization_code', code: codigo, code_verifier: v, client_id: cliente.client_id, redirect_uri: REDIRECT } });
 
     const errado = await trocar(pkce().verificador);

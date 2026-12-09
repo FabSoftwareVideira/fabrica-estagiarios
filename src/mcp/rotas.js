@@ -17,7 +17,6 @@ const { redirectUriMatches } = require('@modelcontextprotocol/sdk/server/auth/ha
 const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/streamableHttp.js');
 const oauth = require('../models/mcpOauth');
 const usuariosModel = require('../models/usuarios');
-const { CSP } = require('../middleware/seguranca');
 const { setFlash, usuarioDoAcesso } = require('../middleware/auth');
 const { criarProvedor } = require('./provedorOauth');
 const { criarServidorMcp } = require('./ferramentas');
@@ -108,15 +107,13 @@ function voltarAoAssistente(res, pedido, parametros) {
     const destino = new URL(pedido.redirectUri);
     for (const [chave, valor] of Object.entries(parametros)) destino.searchParams.set(chave, valor);
     if (pedido.state) destino.searchParams.set('state', pedido.state);
-    res.redirect(302, destino.href);
-}
-
-// O formulário volta para o assistente por redirecionamento: a CSP precisa
-// permitir esse destino em form-action, senão o navegador bloqueia.
-function permitirDestinoDoFormulario(res, redirectUri) {
-    const destino = new URL(redirectUri);
-    const fonte = ['http:', 'https:'].includes(destino.protocol) ? destino.origin : destino.protocol;
-    res.setHeader('Content-Security-Policy', CSP.replace("form-action 'self'", `form-action 'self' ${fonte}`));
+    // Uma página que navega até o assistente, em vez de um 302 em resposta ao
+    // formulário: o navegador aplica a CSP form-action a cada salto do 302, e o
+    // retorno do Gemini repassa para outro domínio do Google, o que deixava a
+    // tela parada depois do "Permitir".
+    res.set('Cache-Control', 'no-store');
+    res.set('Referrer-Policy', 'no-referrer');
+    res.render('mcp_voltar', { destino: destino.href, negado: Boolean(parametros.error) });
 }
 
 const nomeDoAssistente = (cliente) => String(cliente.client_name || '').trim().slice(0, 80) || 'Assistente sem nome';
@@ -136,7 +133,6 @@ function rotasTelas({ recurso }, { entrarComGoogle }) {
         // entra com o Google e volta para esta mesma tela, com o mesmo pedido
         if (!req.session.user) return entrarComGoogle(req, res, req.originalUrl);
 
-        permitirDestinoDoFormulario(res, pedido.redirectUri);
         res.render('mcp_consentimento', {
             pedido,
             motivo: motivoDaRecusa(req.session.user),

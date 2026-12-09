@@ -13,7 +13,7 @@ test('em HTTPS público, o botão do Claude abre o conector já preenchido', () 
     assert.equal(claude.searchParams.get('connectorUrl'), 'https://estagios.ifc.edu.br/mcp');
     assert.match(links.claude, /connectorUrl=https%3A%2F%2Festagios\.ifc\.edu\.br%2Fmcp/);
     assert.equal(links.chatgpt, 'https://chatgpt.com/settings/connectors');
-    assert.equal(links.gemini, 'https://gemini.google.com/app');
+    assert.equal(links.gemini, 'https://gemini.google.com/apps');
     assert.equal(links.comandoGeminiCli, 'gemini mcp add --transport http estagio https://estagios.ifc.edu.br/mcp');
     assert.equal(links.comandoClaudeCode, 'claude mcp add --transport http estagio https://estagios.ifc.edu.br/mcp');
 });

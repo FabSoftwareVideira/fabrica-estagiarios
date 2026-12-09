@@ -47,7 +47,7 @@ test('supervisor externo não conecta, nem com token criado direto no banco', as
     const { local } = await ia.pedirAutorizacao(cliente, { desafio: ia.pkce().desafio });
     assert.match(await (await amb.pedir(local, { como: externo })).text(), /Indisponível para supervisores externos/);
     const r = await amb.pedir('/oauth/consentimento', { como: externo, corpo: { ...ia.camposDe(local), decisao: 'permitir' } });
-    assert.equal(new URL(r.local).searchParams.get('error'), 'access_denied');
+    assert.equal((await ia.destinoDe(r)).searchParams.get('error'), 'access_denied');
 
     const codigo = await oauth.autorizar({ clientId: cliente.client_id, usuarioId: externo, escopos: ['estagios:equipe'],
         recurso: 'http://localhost/mcp', codeChallenge: 'x'.repeat(43), redirectUri: 'https://assistente.test/callback' });

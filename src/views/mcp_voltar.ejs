@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <%# Volta ao assistente por navegação, não por redirecionamento do formulário:
+        a CSP (form-action) confere todos os saltos de um formulário, e o retorno de
+        alguns assistentes (Gemini) repassa para outro domínio, o que travava a tela. %>
+    <meta http-equiv="refresh" content="0;url=<%= destino %>">
+    <meta name="referrer" content="no-referrer">
+    <title>Voltando ao assistente · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <%- include('partials/estilos') %>
+</head>
+<body>
+    <%- include('partials/header') %>
+
+    <main id="conteudo" class="container">
+        <%- include('partials/breadcrumb', { itens: [
+            locals.raizNav ? locals.raizNav(locals.user || null) : { texto: 'Início', href: '/' },
+            { texto: 'Conectar assistente de IA' }
+        ] }) %>
+        <section class="card" aria-labelledby="titulo-voltar">
+            <h1 id="titulo-voltar"><%= negado ? 'Conexão recusada' : 'Conexão autorizada' %></h1>
+            <p><%= negado ? 'Voltando ao assistente de IA, sem conectar…' : 'Voltando ao assistente de IA para terminar a conexão…' %></p>
+            <p>Se nada acontecer em alguns segundos, clique no botão.</p>
+            <a href="<%= destino %>" class="btn btn-success" data-destino="<%= destino %>">Voltar ao assistente</a>
+        </section>
+    </main>
+
+    <%- include('partials/footer') %>
+</body>
+</html>
