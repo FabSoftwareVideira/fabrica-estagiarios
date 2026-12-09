@@ -50,6 +50,22 @@ test('painel: conquistas e previsão de término no estágio em andamento; arqui
     assert.doesNotMatch(arquivado, /por volta de/);
 });
 
+test('registrar atividade: horário da escala e descrições recentes já vêm na tela', async () => {
+    const tarde = { inicio: '13:00', fim: '17:00' };
+    await amb.sql('UPDATE alunos SET horario_trabalho = $2 WHERE usuario_id = $1', [ana, JSON.stringify({ 1: tarde })]);
+    const abrir = async (data) => (await amb.pedir(`/aluno/nova-atividade?data=${data}`, { como: ana })).text();
+    const segunda = await abrir('2026-11-09');
+    assert.match(segunda, /name="hora_inicio" required value="13:00"/);
+    assert.match(segunda, /name="hora_fim" required value="17:00"/);
+    assert.match(await abrir('2026-11-10'), /name="hora_inicio" required value=""/); // fora da escala
+
+    await amb.sql(`INSERT INTO atividades (aluno_id, data, hora_inicio, hora_fim, horas, descricao)
+        VALUES ($1, '2026-11-09', '13:00', '15:00', 2, 'Poda das "videiras"')`, [ana]);
+    const ocupada = await abrir('2026-11-09');
+    assert.match(ocupada, /name="hora_inicio" required value=""/);
+    assert.match(ocupada, /data-descricao="Poda das &#34;videiras&#34;"/);
+});
+
 test('conta desativada perde a sessão no próximo acesso', async () => {
     await amb.sql('UPDATE usuarios SET ativo = false WHERE id = $1', [ana]);
     const resposta = await amb.pedir('/aluno/dashboard', { como: ana });

@@ -1,5 +1,6 @@
 // Registro das atividades do estágio pelo estudante.
 const { setFlash } = require('../../middleware/auth');
+const { diaSugerido, horarioSugerido, descricoesRecentes } = require('../../utils/sugestaoAtividade');
 const { avisar } = require('../../services/notificacoes');
 const atividadesModel = require('../../models/atividades');
 const { dataLocalIso, dataIsoValida, dataParaInput } = require('../../utils/datas');
@@ -29,7 +30,8 @@ function obterFormData(body) {
 
 // Só acessível enquanto o estágio puder receber alterações.
 async function nova(req, res) {
-    const formData = req.session.novaAtividadeForm || {};
+    const devolvido = req.session.novaAtividadeForm; // envio com erro: volta como foi digitado
+    const formData = devolvido || {};
     delete req.session.novaAtividadeForm;
 
     // ?data=AAAA-MM-DD (vindo do calendário do dashboard) pré-seleciona o dia
@@ -38,10 +40,22 @@ async function nova(req, res) {
     }
 
     const atividades = await atividadesModel.listarPorAluno(req.session.user.id);
+    const horariosTrabalho = req.aluno.horario_trabalho || {};
+    let horarioAutomatico = false;
+    if (!devolvido) {
+        formData.data ||= diaSugerido(horariosTrabalho, atividades);
+        const horario = formData.data && horarioSugerido(formData.data, horariosTrabalho, atividades);
+        if (horario) {
+            Object.assign(formData, horario);
+            horarioAutomatico = true;
+        }
+    }
     res.render('aluno_nova_atividade', {
         formData,
+        horarioAutomatico,
+        descricoesRecentes: descricoesRecentes(atividades),
         calendario: dadosCalendario(atividades),
-        horariosTrabalho: req.aluno.horario_trabalho || {},
+        horariosTrabalho,
         diasTrabalho: DIAS_TRABALHO,
         hoje: dataLocalIso(),
         modoEdicao: false,

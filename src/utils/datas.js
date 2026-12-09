@@ -2,7 +2,13 @@
 // O driver do Postgres devolve colunas DATE como Date no fuso local do
 // servidor, por isso tudo aqui trabalha com o calendário local.
 
-function dataLocalIso(data = new Date()) {
+// O relógio de Brasília, mesmo com o servidor em UTC (o padrão nos containers):
+// sem isso, "hoje" já seria amanhã a partir das 21h.
+function agoraEmBrasilia(instante = new Date()) {
+    return new Date(instante.toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+}
+
+function dataLocalIso(data = agoraEmBrasilia()) {
     const ano = data.getFullYear();
     const mes = String(data.getMonth() + 1).padStart(2, '0');
     const dia = String(data.getDate()).padStart(2, '0');
@@ -63,6 +69,7 @@ function periodoDasAtividades(atividades) {
 }
 
 module.exports = {
+    agoraEmBrasilia,
     dataLocalIso,
     dataIsoValida,
     dataParaInput,

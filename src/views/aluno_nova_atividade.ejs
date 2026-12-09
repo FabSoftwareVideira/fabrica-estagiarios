@@ -59,7 +59,7 @@
                 <% } else { %>
                     <p class="text-muted">A escala de trabalho ainda não foi informada. Você pode registrar em qualquer dia de segunda a sábado, até 6 horas no total por dia.</p>
                 <% } %>
-                <form action="<%= modoEdicao ? `/aluno/atividade/${atividadeId}/editar` : '/aluno/nova-atividade' %>" method="POST">
+                <form action="<%= modoEdicao ? `/aluno/atividade/${atividadeId}/editar` : '/aluno/nova-atividade' %>" method="POST" <%- modoEdicao ? '' : 'data-nova-atividade' %> <%- locals.horarioAutomatico ? 'data-horario-automatico' : '' %>>
                     <input type="hidden" name="versao_estagio" value="<%= versaoEstagio %>">
                     <label for="data">Dia</label>
                     <input type="date" id="data" name="data" required value="<%= formData.data || '' %>">
@@ -75,6 +75,10 @@
                         </div>
                     </div>
 
+                    <% if (!modoEdicao) { %>
+                        <p class="horario-sugerido" id="horario-sugerido" role="status" <%- horarioAutomatico ? '' : 'hidden' %>>Horário da sua escala. Confira o dia e ajuste se foi diferente.</p>
+                    <% } %>
+
                     <label for="horas">Duração</label>
                     <input type="number" id="horas" name="horas" min="0.01" max="6" step="0.01" placeholder="Calculada pelos horários" readonly>
                     <small class="text-muted">Calculada sozinha a partir da entrada e da saída.</small>
@@ -82,6 +86,14 @@
                     <label for="descricao">O que você fez?</label>
                     <input type="text" id="descricao" name="descricao" maxlength="140" placeholder="Descreva de forma objetiva a atividade realizada" required value="<%= formData.descricao || '' %>">
                     <small id="descricao-contador" class="text-muted" aria-live="polite">0/140 caracteres</small>
+                    <% if (!modoEdicao && descricoesRecentes.length) { %>
+                        <div class="descricoes-recentes" role="group" aria-labelledby="titulo-recentes">
+                            <span id="titulo-recentes">Fez algo parecido? Toque para usar e ajuste o texto:</span>
+                            <% descricoesRecentes.forEach((texto) => { %>
+                                <button type="button" data-descricao="<%= texto %>" title="<%= texto %>"><%= texto %></button>
+                            <% }) %>
+                        </div>
+                    <% } %>
 
                     <div class="form-note">
                         <strong>Antes de salvar</strong>

@@ -287,3 +287,13 @@ html.alto-contraste .wizard-etapa.feito .wizard-etapa-numero { color: #000; }
 .horario-trabalho-dia .form-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
 .horario-trabalho-dia label:not(.horario-trabalho-selecao) { font-size: 13px; }
 .horario-trabalho-dia input[type="time"] { min-width: 0; padding: 8px; }
+
+/* Registrar atividade: horário sugerido pela escala e descrições recentes */
+.horario-sugerido { margin: 8px 0 0; color: var(--verde-700); font-size: 14px; font-weight: 600; }
+.descricoes-recentes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.descricoes-recentes span { flex-basis: 100%; color: var(--texto-suave); font-size: 14px; }
+.descricoes-recentes button {
+  max-width: 100%; min-height: 36px; padding: 6px 14px; overflow: hidden; border: 1px solid var(--borda); border-radius: var(--raio-chip);
+  background: var(--superficie); color: var(--azul-700); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap;
+}
+.descricoes-recentes button:hover { background: var(--azul-50); }
