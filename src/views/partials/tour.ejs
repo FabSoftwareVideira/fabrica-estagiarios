@@ -1,0 +1,9 @@
+<%# Tour guiado (Driver.js): só carrega quando vai abrir — sozinho na primeira vez
+    ou pelo "Fazer o tour" do menu da conta. Os passos vêm de src/utils/tour.js. %>
+<% const tour = locals.user && locals.tourDaPagina ? tourDaPagina() : null; %>
+<% if (tour && tour.automatico) { %>
+    <link rel="stylesheet" href="/vendor/driver/driver.css">
+    <script type="application/json" id="tour-dados"><%- JSON.stringify(tour).replace(/</g, '\\u003c') %></script>
+    <script src="/vendor/driver/driver.js.iife.js" defer></script>
+    <script src="/js/tour.js" defer></script>
+<% } %>

@@ -56,6 +56,8 @@ app.use(normalizarCorpo);
 
 // Arquivos estáticos
 app.use(express.static(path.join(__dirname, 'public')));
+// Driver.js (tour guiado), servida do próprio domínio: nada vem de CDN e a CSP não muda
+app.use('/vendor/driver', express.static(path.join(__dirname, '..', 'node_modules', 'driver.js', 'dist'), { index: false }));
 
 // Sessão persistida no Postgres (mesmo banco da aplicação) em vez do
 // MemoryStore padrão do express-session. O MemoryStore some a cada restart

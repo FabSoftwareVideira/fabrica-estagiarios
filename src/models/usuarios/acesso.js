@@ -19,7 +19,7 @@ async function buscarPorId(id) {
 async function buscarAcessoPorId(id) {
     const { rows } = await pool.query(
         `SELECT u.id, u.nome, u.email, u.tipo, u.ativo,
-                p.cargo, p.aprovado AS supervisor_aprovado, u.avatar_emoji,
+                p.cargo, p.aprovado AS supervisor_aprovado, u.avatar_emoji, u.tour_versao,
                 p.papel_servidor, p.papel_orientador, p.papel_supervisor
          FROM usuarios u
          LEFT JOIN professores p ON p.usuario_id = u.id
@@ -83,6 +83,12 @@ async function atualizarAvatar(usuarioId, avatarEmoji) {
     return rows[0];
 }
 
+// Tour guiado visto (ou pulado) até esta versão; nunca volta para trás.
+async function marcarTourVisto(id, versao) {
+    await pool.query('UPDATE usuarios SET tour_versao = GREATEST(tour_versao, $2) WHERE id = $1', [id, versao]);
+}
+
 module.exports = {
+    marcarTourVisto,
     buscarPorEmail, buscarPorGoogleId, buscarPorId, buscarAcessoPorId, criar, vincularGoogleId, confirmarNome, atualizarPerfil, atualizarAvatar, definirPreferenciasEmail,
 };

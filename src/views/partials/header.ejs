@@ -91,6 +91,10 @@
                         <% if (locals.mcpPodeConectar && mcpPodeConectar(user)) { %>
                             <a href="/conta/assistentes" class="nav-user-item"><%- icone('assistente') %> Assistentes de IA</a>
                         <% } %>
+                        <%# tour guiado: o do estudante passa pelo painel; o da equipe, pela página atual %>
+                        <% if (!(user.cargo === 'supervisor' && !user.supervisorAprovado)) { %>
+                            <a href="<%= user.tipo === 'aluno' ? raizNav(user).href : currentPath %>?tour=1" class="nav-user-item" data-fazer-tour><%- icone('info') %> Fazer o tour</a>
+                        <% } %>
                         <%# administrador e setor de estágios: configurações ficam na Administração %>
                         <% if (user.cargo === 'admin' || (user.papeis && user.papeis.servidor && user.cargo !== 'supervisor')) { %>
                             <a href="/professor/administracao" class="nav-user-item"><%- icone('escudo') %> Administração</a>

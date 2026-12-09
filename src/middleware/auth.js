@@ -9,6 +9,7 @@ const usuariosModel = require('../models/usuarios');
 const notificacoes = require('../services/notificacoes');
 const { estagioStatus } = require('../config/status');
 const { etapasDoEstagio } = require('../utils/etapasEstagio');
+const { montarTour } = require('../utils/tour');
 const { versao } = require('../utils/versao');
 const { papeisDoPerfil, temAlunosProprios, veTodosOsEstagios } = require('../config/papeis');
 
@@ -30,6 +31,8 @@ function usuarioDoAcesso(acesso) {
         papeis: papeisDoPerfil(acesso),
         supervisorAprovado: acesso.supervisor_aprovado ?? true,
         avatarEmoji: acesso.avatar_emoji || null,
+        // versão do tour guiado já vista (src/utils/tour.js)
+        tourVersao: Number.isInteger(acesso.tour_versao) ? acesso.tour_versao : null,
     };
 }
 
@@ -74,6 +77,14 @@ async function attachUser(req, res, next) {
         if (temAlunosProprios(usuario)) return { texto: 'Estagiários', href: '/professor/dashboard' };
         return { texto: 'Acompanhamento', href: '/professor/acompanhamento' };
     };
+    // tour guiado: montado na hora de desenhar o rodapé, quando já se sabe se o
+    // estudante aguarda aprovação (estudantePendente é calculado mais abaixo)
+    res.locals.tourDaPagina = () => montarTour(req.session.user, {
+        estudantePendente: res.locals.estudantePendente,
+        assistentes: Boolean(req.app.locals.mcpPodeConectar && req.app.locals.mcpPodeConectar(req.session.user)),
+        caminho: req.path,
+        pedido: req.query.tour === '1',
+    });
     res.locals.estagioStatus = estagioStatus;
     res.locals.etapasDoEstagio = etapasDoEstagio;
     // Desligamento ainda pendente: cancela quem desligou, o administrador ou o setor de estágios.

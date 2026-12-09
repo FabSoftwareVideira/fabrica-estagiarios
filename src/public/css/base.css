@@ -283,3 +283,20 @@ html.alto-contraste .nav-user-dropdown { background: #111; border-color: #444; }
 html.alto-contraste .nav-user-item:hover { background: #333; color: #fff; }
 html.alto-contraste .nav-user-item-danger { color: #ff9a8a; }
 html.alto-contraste .nav-user-item-danger:hover { background: #4a1d16; color: #ffd0c8; }
+
+/* Tour guiado (Driver.js): cores do sistema, no tema claro e no alto contraste */
+.driver-popover.tour-popover { background: var(--superficie); color: var(--texto); border: 1px solid var(--borda-suave); border-radius: var(--raio-cartao); box-shadow: var(--sombra-alta); max-width: 340px; font-family: inherit; }
+.driver-popover.tour-popover .driver-popover-title { font-size: 18px; font-weight: 700; color: var(--azul-900); }
+.driver-popover.tour-popover .driver-popover-description { font-size: 15px; line-height: 1.5; color: var(--texto); }
+.driver-popover.tour-popover .driver-popover-progress-text { color: var(--texto-suave); font-size: 13px; }
+.driver-popover.tour-popover .driver-popover-footer button {
+  font: inherit; font-size: 14px; font-weight: 600; text-shadow: none; border-radius: var(--raio-botao); padding: 6px 14px;
+  background: transparent; color: var(--azul-700); border: 1px solid var(--azul-700); min-height: 0;
+}
+.driver-popover.tour-popover .driver-popover-footer .driver-popover-next-btn { background: var(--azul-700); color: var(--texto-botao, #fff); }
+.driver-popover.tour-popover .driver-popover-close-btn { color: var(--texto-suave); border: 0; background: transparent; min-height: 0; padding: 0; width: 32px; height: 32px; }
+.driver-popover.tour-popover .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: var(--superficie); }
+.driver-popover.tour-popover .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--superficie); }
+.driver-popover.tour-popover .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: var(--superficie); }
+.driver-popover.tour-popover .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--superficie); }
+.driver-popover.tour-popover kbd { font-family: inherit; font-size: 13px; padding: 1px 6px; border: 1px solid var(--borda-suave); border-radius: 4px; }

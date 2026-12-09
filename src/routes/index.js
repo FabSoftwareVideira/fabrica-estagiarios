@@ -1,6 +1,8 @@
 const router = require('express').Router();
 const { requireAuth } = require('../middleware/auth');
 const notificacoes = require('../controllers/conta/notificacoes');
+const usuarios = require('../models/usuarios');
+const { TOUR_VERSAO } = require('../utils/tour');
 
 router.get('/', (req, res) => {
     if (req.session.user) {
@@ -16,5 +18,12 @@ router.get('/privacidade', (req, res) => res.render('privacidade'));
 router.get('/notificacoes', requireAuth, notificacoes.listar);
 router.post('/notificacoes/lidas', requireAuth, notificacoes.marcarTodas);
 router.get('/notificacoes/:id', requireAuth, notificacoes.abrir);
+
+// Tour guiado: o script avisa quando a pessoa termina ou fecha, e ele não abre mais sozinho
+router.post('/conta/tour', requireAuth, async (req, res) => {
+    await usuarios.marcarTourVisto(req.session.user.id, TOUR_VERSAO);
+    req.session.user.tourVersao = TOUR_VERSAO;
+    res.status(204).end();
+});
 
 module.exports = router;
