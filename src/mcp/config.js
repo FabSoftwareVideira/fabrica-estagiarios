@@ -54,7 +54,7 @@ const CONECTORES_CHATGPT = 'https://chatgpt.com/settings/connectors';
 const CONECTORES_CLAUDE = 'https://claude.ai/customize/connectors';
 // O Gemini aceita MCP remoto como "app personalizado" (web), também sem link que
 // preencha: o botão abre o Gemini e a pessoa adiciona nas Configurações.
-const GEMINI = 'https://gemini.google.com/app';
+const GEMINI = 'https://gemini.google.com/apps';
 const NOME_CONECTOR = 'Estágio IFC Videira';
 
 function linksDeConexao(recurso) {
