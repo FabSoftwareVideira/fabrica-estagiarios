@@ -1,0 +1,41 @@
+# IA do "Falar a atividade" em desenvolvimento. Use junto com o docker-compose.dev.yml:
+#   docker compose -f docker-compose.dev.yml -f docker-compose.dev.voz.yml up -d
+#
+# O Whisper usa o mesmo modelo da VPS, mas na CPU: a imagem de GPU ocupa quase 30 GB. O Ollama usa a GPU NVIDIA.
+services:
+  estagiarios-web:
+    environment:
+      WHISPER_URL: http://whisper:9000
+      OLLAMA_URL: http://ollama:11434
+
+  whisper:
+    image: onerahmet/openai-whisper-asr-webservice:v1.9.1
+    environment:
+      ASR_ENGINE: faster_whisper
+      ASR_MODEL: ${DEV_WHISPER_MODELO:-large-v3-turbo}
+      ASR_DEVICE: cpu
+      ASR_QUANTIZATION: int8
+    volumes:
+      - whisper-modelos:/root/.cache
+    networks:
+      - fabrica-network
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama-modelos:/root/.ollama
+    networks:
+      - fabrica-network
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  whisper-modelos:
+  # o mesmo volume do fabrica-planos, para não baixar o modelo de novo
+  ollama-modelos:
+    name: ${DEV_OLLAMA_VOLUME:-validador-planos_ollama-data}

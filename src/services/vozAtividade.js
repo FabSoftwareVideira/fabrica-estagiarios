@@ -5,7 +5,8 @@ const { dataLocalIso } = require('../utils/datas');
 const { diaFalado } = require('../utils/diaFalado');
 
 const LIMITE_DESCRICAO = 140;
-const ESPERA_WHISPER = 60_000;
+const ESPERA_WHISPER = 120_000;
+const ESPERA_CARREGAR = 300_000;
 const ESPERA_OLLAMA = 45_000; // a fila é dividida com o fabrica-planos
 const SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 
@@ -34,13 +35,13 @@ const MODELO = () => ({
     num_ctx: Number(process.env.OLLAMA_NUM_CTX) || 8192,
 });
 
-function conversar(pedido, options = {}) {
+function conversar(pedido, options = {}, espera = ESPERA_OLLAMA) {
     const { model, num_ctx } = MODELO();
     return fetch(`${enderecos().ollama}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model, stream: false, options: { num_ctx, ...options }, ...pedido }),
-        signal: AbortSignal.timeout(ESPERA_OLLAMA),
+        signal: AbortSignal.timeout(espera),
     });
 }
 
@@ -105,9 +106,18 @@ async function interpretar(texto, { hoje = dataLocalIso(), escala = {} } = {}) {
     };
 }
 
+// O Ollama descarrega o modelo quando fica parado: ele já vai carregando durante a
+// transcrição. A espera é longa porque desistir no meio cancela o carregamento.
+let carregando = null;
+function carregarModelo() {
+    carregando ||= conversar({ messages: [] }, {}, ESPERA_CARREGAR)
+        .then((resposta) => resposta.text())
+        .catch(() => {})
+        .finally(() => { carregando = null; });
+}
+
 async function preencherPelaFala(audio, tipo, opcoes) {
-    // o Ollama descarrega o modelo quando fica parado: já vai carregando durante a transcrição
-    conversar({ messages: [] }).catch(() => {});
+    carregarModelo();
     const texto = await transcrever(audio, tipo);
     return texto ? { texto, ...await interpretar(texto, opcoes) } : { texto };
 }
