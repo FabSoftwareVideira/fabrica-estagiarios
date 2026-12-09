@@ -11,8 +11,6 @@ A produção e a homologação rodam na mesma VPS, com [Dokploy](https://dokploy
 
 O GitHub Actions roda os testes e, se passarem, pede o deploy ao Dokploy. As migrações do banco são aplicadas antes de o sistema subir; se falharem, ele não sobe.
 
-Os dois usam a rede `ollama-shared`, criada pelo projeto do Ollama do fabrica-planos. Ela precisa existir antes do deploy, mesmo sem usar o [registro por voz](voz.md).
-
 Mudou um serviço no `docker-compose.yml`? Veja se a mudança também vale para a homologação.
 
 ## Produção

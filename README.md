@@ -67,6 +67,5 @@ Nunca envie ao repositório senhas, o arquivo `.env` ou dados reais de estudante
 
 - [Como o sistema funciona](docs/funcionamento.md): papéis, etapas do estágio, fichas, banca e e-mails
 - [Deploy](docs/deploy.md): produção e homologação no Dokploy
-- [Falar a atividade](docs/voz.md): registro por voz com a IA do campus
 - [Backup e restauração](docs/backup.md)
 - [Lembretes de atividades](docs/lembretes.md): diagnóstico do envio de e-mails

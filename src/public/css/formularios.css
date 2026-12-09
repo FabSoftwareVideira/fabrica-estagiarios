@@ -297,14 +297,3 @@ html.alto-contraste .wizard-etapa.feito .wizard-etapa-numero { color: #000; }
   background: var(--superficie); color: var(--azul-700); font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap;
 }
 .descricoes-recentes button:hover { background: var(--azul-50); }
-
-/* Falar a atividade (js/voz.js) */
-.voz { display: grid; gap: 8px; margin-bottom: 16px; padding: 14px; border: 1px solid var(--borda); border-radius: var(--raio-cartao); }
-.voz[hidden], .voz [hidden] { display: none; }
-.voz p { margin: 0; font-size: 14px; }
-.voz-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.voz-cancelar { min-height: 40px; padding: 0 8px; border: 0; background: none; color: var(--azul-700); font-weight: 600; text-decoration: underline; }
-.voz .voz-aviso { font-weight: 600; overflow-wrap: anywhere; }
-.voz .voz-aviso:empty { display: none; }
-.voz[data-estado="gravando"] { border-color: #c5221f; }
-.voz[data-estado="gravando"] svg { color: #c5221f; }

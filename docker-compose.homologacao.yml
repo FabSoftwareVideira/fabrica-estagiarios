@@ -99,7 +99,6 @@ services:
     networks:
       - default
       - dokploy-network
-      - ollama-shared # IA do "Falar a atividade" (docs/voz.md)
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health"]
@@ -204,7 +203,4 @@ volumes:
 networks:
   # Rede do Traefik do Dokploy (criada na instalação do Dokploy)
   dokploy-network:
-    external: true
-  # Rede do Ollama (projeto do fabrica-planos) e do Whisper (ia/docker-compose.yml)
-  ollama-shared:
     external: true

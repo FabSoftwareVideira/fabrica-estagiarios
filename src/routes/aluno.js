@@ -9,7 +9,6 @@ const faa = require('../controllers/aluno/faa');
 const fichas = require('../controllers/aluno/fichas');
 const relatorio = require('../controllers/aluno/relatorio');
 const atividades = require('../controllers/aluno/atividades');
-const voz = require('../controllers/aluno/voz');
 
 router.use(requireRole('aluno'));
 router.use(requireAlunoCompleto);
@@ -43,7 +42,6 @@ router.get('/relatorio/pdf', requireRelatorio, relatorio.pdf);
 router.get('/atividades', (req, res) => res.redirect('/aluno/dashboard?aba=atividades'));
 router.get('/nova-atividade', requireEmAndamento, atividades.nova);
 router.post('/nova-atividade', requireEmAndamento, atividades.criar);
-router.post('/nova-atividade/voz', requireEmAndamento, voz.preencher);
 router.get('/atividade/:id/editar', requireEmAndamento, carregarAtividadeDoEstudante, atividades.editar);
 router.post('/atividade/:id/editar', requireEmAndamento, carregarAtividadeDoEstudante, atividades.atualizar);
 router.post('/atividade/:id/excluir', requireEmAndamento, carregarAtividadeDoEstudante, atividades.excluir);
