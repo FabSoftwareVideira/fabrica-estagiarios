@@ -127,6 +127,11 @@ async function criarAmbiente({ antesDasRotas } = {}) {
     app.locals.icone = require('../../src/utils/icones').icone;
     app.locals.dataIso = require('../../src/utils/datas').dataParaInput;
     app.locals.dataBr = require('../../src/utils/datas').formatarDataBr;
+    // assistentes de IA: só quando o teste liga MCP_HABILITADO (ver tests/mcp-*.test.js)
+    const mcp = require('../../src/mcp/config').configuracaoMcp();
+    const rotasMcp = require('../../src/mcp/rotas');
+    app.locals.mcpHabilitado = Boolean(mcp);
+    if (mcp) app.use(rotasMcp.rotasProtocolo(mcp, { limites: false }));
     app.use(require('../../src/middleware/seguranca').lerJson);
     app.use(require('../../src/middleware/seguranca').lerFormulario);
     app.use(require('../../src/middleware/seguranca').normalizarCorpo);
@@ -144,6 +149,7 @@ async function criarAmbiente({ antesDasRotas } = {}) {
     app.use('/auth/dev', require('../../src/routes/dev-login'));
     app.use('/aluno', require('../../src/routes/aluno'));
     app.use('/professor', require('../../src/routes/professor'));
+    if (mcp) app.use(rotasMcp.rotasTelas(mcp, { entrarComGoogle: require('../../src/controllers/conta/google').entrarPara }));
     app.use((req, res) => res.status(404).render('404'));
     // eslint-disable-next-line no-unused-vars
     app.use((err, req, res, next) => res.status(500).send(`erro: ${err.message}`));

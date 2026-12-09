@@ -74,6 +74,14 @@
                 <%- include('partials/avatar-picker', { avatares, selectedAvatar: usuario.avatar_emoji || '' }) %>
             </section>
 
+            <% if (usuario.tipo === 'aluno' && locals.mcpHabilitado) { %>
+                <section class="card" aria-labelledby="titulo-assistentes">
+                    <h2 id="titulo-assistentes">Assistentes de IA</h2>
+                    <p>Consulte o seu estágio pelo ChatGPT ou pelo Claude e veja quais assistentes estão conectados.</p>
+                    <a href="/conta/assistentes" class="btn btn-secondary">Assistentes conectados</a>
+                </section>
+            <% } %>
+
             <div class="perfil-acoes">
                 <button type="submit" class="btn-success">Salvar alterações</button>
                 <a href="<%= usuario.tipo === 'professor' ? '/professor/dashboard' : '/aluno/dashboard' %>" class="btn btn-secondary">Cancelar</a>

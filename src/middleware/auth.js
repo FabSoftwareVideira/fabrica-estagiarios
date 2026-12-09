@@ -8,6 +8,7 @@ const rascunhosEstagioModel = require('../models/estagiosRascunhos');
 const usuariosModel = require('../models/usuarios');
 const notificacoes = require('../services/notificacoes');
 const { estagioStatus } = require('../config/status');
+const { etapasDoEstagio } = require('../utils/etapasEstagio');
 const { versao } = require('../utils/versao');
 const { papeisDoPerfil, temAlunosProprios, veTodosOsEstagios } = require('../config/papeis');
 
@@ -63,6 +64,7 @@ async function attachUser(req, res, next) {
         return { texto: 'Acompanhamento', href: '/professor/acompanhamento' };
     };
     res.locals.estagioStatus = estagioStatus;
+    res.locals.etapasDoEstagio = etapasDoEstagio;
     // Desligamento ainda pendente: cancela quem desligou, o administrador ou o setor de estágios.
     // Quem só supervisionava deixa de ver a ficha do estudante depois do desligamento.
     res.locals.podeCancelarDesligamento = (usuario, aluno) => Boolean(usuario && aluno && aluno.desligamento_id)

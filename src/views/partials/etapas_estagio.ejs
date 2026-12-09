@@ -9,82 +9,49 @@
     const aprovado = aluno.status !== 'lista_espera' || encerrado;
     const horasCumpridas = aluno.status === 'concluido' || encerrado;
     const bancaAtiva = banca && banca.situacao !== 'cancelada' ? banca : null;
-    const bancaRealizada = (bancaAtiva && bancaAtiva.situacao === 'realizada') || encerrado;
-    const nota = (n) => Number(n).toFixed(1).replace('.', ',');
     const relatorio = typeof locals.relatorio !== 'undefined' ? locals.relatorio : null;
     const gestorEtapas = typeof locals.gestor !== 'undefined' ? Boolean(locals.gestor) : false;
 
-    const etapas = [
-        {
-            titulo: 'Cadastro aprovado', quem: 'Setor de estágios', feito: aprovado,
-            detalhe: aprovado ? 'Estágio definido' : 'Aguardando aprovação',
-        },
-        {
-            titulo: 'Horas de estágio', quem: 'Estudante e supervisor', feito: horasCumpridas,
-            detalhe: `${horasRealizadas}h de ${cargaHoraria}h validadas`,
-            links: aprovado ? [{ href: `${base}/ficha-acompanhamento`, rotulo: 'Ficha de acompanhamento', pdf: true }] : [],
-        },
-        {
-            titulo: 'FAC', quem: 'Supervisor', voce: ehSupervisor, feito: Boolean(fac),
-            detalhe: fac ? `Média ${nota(fac.nota)}` : (horasCumpridas ? 'Aguardando o supervisor' : 'Depois das horas cumpridas'),
+    // o que cada etapa é vem de src/utils/etapasEstagio.js; aqui entram os links e o "você"
+    const etapas = etapasDoEstagio({ aluno, encerrado, horasRealizadas, cargaHoraria, fac, faa, fapo, fare, banca, relatorio, externo });
+    const extras = {
+        horas: { links: aprovado ? [{ href: `${base}/ficha-acompanhamento`, rotulo: 'Ficha de acompanhamento', pdf: true }] : [] },
+        fac: {
+            voce: ehSupervisor,
             links: [
                 ...(fac ? [{ href: `${base}/fac/pdf`, rotulo: 'FAC', pdf: true }] : []),
                 ...(ehSupervisor && horasCumpridas && !encerrado && !aluno.arquivado ? [{ href: `${base}/fac`, rotulo: fac ? 'Revisar' : 'Preencher' }] : []),
             ],
         },
-    ];
-    if (!externo) {
-        etapas.push(
-            {
-                titulo: 'FAA', quem: 'Estudante', feito: Boolean(faa),
-                detalhe: faa ? 'Autoavaliação preenchida' : (horasCumpridas ? 'Aguardando o estudante' : 'Depois das horas cumpridas'),
-                links: faa ? [{ href: `${base}/faa/pdf`, rotulo: 'FAA', pdf: true }] : [],
-            },
-            {
-                titulo: 'Relatório', quem: 'Estudante e orientador', voce: Boolean(ehOrientador && relatorio && relatorio.situacao === 'enviado'),
-                feito: Boolean(relatorio && relatorio.situacao === 'aprovado'),
-                detalhe: !relatorio ? (horasCumpridas ? (encerrado ? 'Não enviado pelo sistema' : 'Aguardando o estudante') : 'Depois das horas cumpridas')
-                    : ({ rascunho: 'Estudante preenchendo', enviado: 'Aguardando o orientador', aprovado: 'Aprovado pelo orientador', devolvido: 'Devolvido para ajustes' })[relatorio.situacao],
-                links: relatorio && relatorio.situacao !== 'rascunho'
-                    ? [{ href: `${base}/relatorio/pdf`, rotulo: 'Relatório', pdf: true },
-                        { href: `${base}/relatorio`, rotulo: ehOrientador && relatorio.situacao === 'enviado' && !encerrado ? 'Avaliar' : 'Consultar' }] : [],
-            },
-            {
-                titulo: 'FAPO', quem: 'Orientador', voce: ehOrientador, feito: Boolean(fapo),
-                detalhe: fapo ? `Nota ${nota(fapo.nota)}` : (horasCumpridas ? 'Aguardando o orientador' : 'Depois das horas cumpridas'),
-                links: [
-                    ...(fapo && ehOrientador ? [{ href: `${base}/fapo/pdf`, rotulo: 'FAPO', pdf: true }] : []),
-                    ...(ehOrientador && horasCumpridas && !encerrado ? [{ href: `${base}/fapo`, rotulo: fapo ? 'Editar' : 'Preencher' }] : []),
-                ],
-            },
-            {
-                titulo: 'Banca', quem: 'Orientador', voce: ehOrientador, feito: bancaRealizada,
-                detalhe: bancaRealizada ? (bancaAtiva ? `Realizada em ${dataBr(bancaAtiva.data)}` : 'Realizada')
-                    : (bancaAtiva ? `Marcada para ${dataBr(bancaAtiva.data)} às ${bancaAtiva.hora_inicio}`
-                        : (!horasCumpridas ? 'Depois das horas cumpridas'
-                            : (relatorio && relatorio.situacao === 'aprovado' ? 'Não agendada' : 'Depois do relatório aprovado'))),
-                links: horasCumpridas && (ehOrientador || bancaAtiva)
-                    ? [{ href: `${base}/banca`, rotulo: ehOrientador && !encerrado ? (bancaAtiva ? 'Ver / remarcar' : 'Agendar') : 'Consultar' }] : [],
-            },
-            {
-                titulo: 'Ata da banca', quem: 'Orientador', voce: ehOrientador && !encerrado, feito: encerrado,
-                detalhe: encerrado ? `Concluída em ${dataBr(aluno.encerrado_em)}` : (fare ? 'Ata em rascunho' : 'Depois da banca'),
-                links: [
-                    ...(fare && ehOrientador ? [{ href: `${base}/fare/pdf`, rotulo: 'Ata', pdf: true }] : []),
-                    ...(ehOrientador && horasCumpridas && !encerrado ? [{ href: `${base}/fare`, rotulo: fare ? 'Continuar' : 'Preencher' }] : []),
-                ],
-            },
-        );
-        etapas.push({
-            titulo: 'Ata no SIPAC', quem: 'Orientador e setor de estágios',
-            voce: encerrado && !aluno.ata_sipac_em && (ehOrientador || gestorEtapas),
-            feito: Boolean(encerrado && aluno.ata_sipac_em),
-            detalhe: !encerrado ? 'Depois da ata concluída'
-                : (aluno.ata_sipac_em ? `Recebida em ${dataBr(aluno.ata_sipac_em)}` : 'Orientador envia a ata assinada; setor registra o recebimento'),
-        });
-    } else {
-        etapas.push({ titulo: 'Estágio encerrado', quem: 'Orientador', feito: encerrado, detalhe: encerrado ? `Em ${dataBr(aluno.encerrado_em)}` : 'Depois da avaliação final' });
-    }
+        faa: { links: faa ? [{ href: `${base}/faa/pdf`, rotulo: 'FAA', pdf: true }] : [] },
+        relatorio: {
+            voce: Boolean(ehOrientador && relatorio && relatorio.situacao === 'enviado'),
+            links: relatorio && relatorio.situacao !== 'rascunho'
+                ? [{ href: `${base}/relatorio/pdf`, rotulo: 'Relatório', pdf: true },
+                    { href: `${base}/relatorio`, rotulo: ehOrientador && relatorio.situacao === 'enviado' && !encerrado ? 'Avaliar' : 'Consultar' }] : [],
+        },
+        fapo: {
+            voce: ehOrientador,
+            links: [
+                ...(fapo && ehOrientador ? [{ href: `${base}/fapo/pdf`, rotulo: 'FAPO', pdf: true }] : []),
+                ...(ehOrientador && horasCumpridas && !encerrado ? [{ href: `${base}/fapo`, rotulo: fapo ? 'Editar' : 'Preencher' }] : []),
+            ],
+        },
+        banca: {
+            voce: ehOrientador,
+            links: horasCumpridas && (ehOrientador || bancaAtiva)
+                ? [{ href: `${base}/banca`, rotulo: ehOrientador && !encerrado ? (bancaAtiva ? 'Ver / remarcar' : 'Agendar') : 'Consultar' }] : [],
+        },
+        ata: {
+            voce: ehOrientador && !encerrado,
+            links: [
+                ...(fare && ehOrientador ? [{ href: `${base}/fare/pdf`, rotulo: 'Ata', pdf: true }] : []),
+                ...(ehOrientador && horasCumpridas && !encerrado ? [{ href: `${base}/fare`, rotulo: fare ? 'Continuar' : 'Preencher' }] : []),
+            ],
+        },
+        sipac: { voce: encerrado && !aluno.ata_sipac_em && (ehOrientador || gestorEtapas) },
+    };
+    etapas.forEach((e) => Object.assign(e, extras[e.chave]));
     // a etapa atual é a primeira que falta
     const atual = etapas.findIndex((e) => !e.feito);
     const feitas = etapas.filter((e) => e.feito).length;

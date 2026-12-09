@@ -8,6 +8,8 @@ const { verificarOrigem } = require('./middleware/origem');
 const { cabecalhosSeguranca, normalizarCorpo, lerJson, lerFormulario, tratarErro } = require('./middleware/seguranca');
 const { icone } = require('./utils/icones');
 const { dataParaInput, formatarDataBr } = require('./utils/datas');
+const { configuracaoMcp } = require('./mcp/config');
+const rotasMcp = require('./mcp/rotas');
 
 const app = express();
 
@@ -36,6 +38,13 @@ app.locals.dataBr = formatarDataBr;
 
 app.disable('x-powered-by');
 app.use(cabecalhosSeguranca({ https: isProd }));
+
+// Assistentes de IA (MCP + OAuth), ligado por MCP_HABILITADO. As chamadas vêm dos
+// servidores do ChatGPT/Claude, sem cookie nem página de origem: ficam antes dos
+// leitores de corpo, da sessão e da verificação de origem. Ver docs/mcp.md.
+const mcp = configuracaoMcp();
+app.locals.mcpHabilitado = Boolean(mcp);
+if (mcp) app.use(rotasMcp.rotasProtocolo(mcp));
 
 app.use(lerJson);
 app.use(lerFormulario);
@@ -78,6 +87,7 @@ app.use('/supervisor', require('./routes/supervisor'));
 app.use('/auth/dev', require('./routes/dev-login'));
 app.use('/aluno', require('./routes/aluno'));
 app.use('/professor', require('./routes/professor'));
+if (mcp) app.use(rotasMcp.rotasTelas(mcp, { entrarComGoogle: require('./controllers/conta/google').entrarPara }));
 
 // Health check
 app.get('/health', async (req, res) => {

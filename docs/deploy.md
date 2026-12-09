@@ -28,6 +28,8 @@ Configuração, feita uma vez:
 
 Sem os secrets, o workflow só valida o compose.
 
+Para os estudantes consultarem o estágio pelo Claude ou pelo ChatGPT, acrescente `MCP_HABILITADO=true` na aba **Environment** e confira se `APP_URL` é o endereço com HTTPS, sem barra no fim. Veja [Assistentes de IA (MCP)](mcp.md).
+
 Alterou a aba **Environment** ou **Domains**? Faça um novo **Deploy**: as mudanças só valem quando os containers são recriados.
 
 ## Homologação

@@ -8,7 +8,7 @@ const path = require('node:path');
 const { Readable } = require('node:stream');
 const { criarAmbiente, PESSOAS } = require('./helpers/ambiente');
 const backups = require('../src/services/backups');
-const { REGRAS, MANTIDAS, sqlAnonimizacao } = require('../src/services/anonimizacao');
+const { REGRAS, MANTIDAS, APAGADAS, sqlAnonimizacao } = require('../src/services/anonimizacao');
 const { obterConfiguracaoEmail } = require('../src/services/email');
 const { cabecalhosSeguranca } = require('../src/middleware/seguranca');
 
@@ -48,7 +48,7 @@ test('toda coluna de texto, JSON ou arquivo está classificada na anonimização
     const colunas = await amb.sql(`SELECT table_name AS t, column_name AS c FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name NOT IN ('session', 'schema_migrations')
           AND data_type IN ('text', 'character varying', 'character', 'json', 'jsonb', 'bytea', 'ARRAY')`);
-    const faltam = colunas.filter(({ t, c }) => !(REGRAS[t] && c in REGRAS[t]) && !(MANTIDAS[t] || []).includes(c));
+    const faltam = colunas.filter(({ t, c }) => !APAGADAS.includes(t) && !(REGRAS[t] && c in REGRAS[t]) && !(MANTIDAS[t] || []).includes(c));
     assert.deepEqual(faltam, []);
 });
 

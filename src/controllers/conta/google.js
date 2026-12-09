@@ -40,6 +40,15 @@ function iniciarEstagio(req, res) {
     irParaGoogle(req, res, { destino: DESTINO_ESTAGIO, escolherConta: true });
 }
 
+// Assistente de IA pedindo autorização (src/mcp/rotas.js): entra e volta à tela de consentimento.
+const CONSENTIMENTO_MCP = '/oauth/consentimento?';
+const destinoPermitido = (destino) => destino === DESTINO_ESTAGIO
+    || (typeof destino === 'string' && destino.startsWith(CONSENTIMENTO_MCP));
+
+function entrarPara(req, res, destino) {
+    irParaGoogle(req, res, { destino, escolherConta: false });
+}
+
 // "Entre com outra conta": o Google mostra a lista de contas em vez de repetir a última
 function entrar(req, res) {
     irParaGoogle(req, res, { escolherConta: Boolean(req.query.trocar) });
@@ -184,7 +193,7 @@ async function retorno(req, res) {
         }
 
         // a sessão é trocada no login: guarda antes para onde o estudante queria ir
-        const depoisDoLogin = req.session.depoisDoLogin === DESTINO_ESTAGIO ? DESTINO_ESTAGIO : null;
+        const depoisDoLogin = destinoPermitido(req.session.depoisDoLogin) ? req.session.depoisDoLogin : null;
         await iniciarSessao(req, {
             id: usuario.id,
             nome: usuario.nome,
@@ -199,7 +208,7 @@ async function retorno(req, res) {
             if (cargo === 'supervisor' && !supervisorAprovado) {
                 return res.redirect('/supervisor/pendente');
             }
-            return res.redirect('/professor/inicio');
+            return res.redirect(depoisDoLogin && depoisDoLogin !== DESTINO_ESTAGIO ? depoisDoLogin : '/professor/inicio');
         }
         // sem estágio aprovado, /aluno/dashboard leva ao cadastro em análise
         res.redirect(depoisDoLogin || '/aluno/dashboard');
@@ -214,4 +223,4 @@ function sair(req, res) {
     req.session.destroy(() => res.redirect('/login'));
 }
 
-module.exports = { login, iniciarEstagio, entrar, retorno, sair };
+module.exports = { login, iniciarEstagio, entrar, entrarPara, retorno, sair };

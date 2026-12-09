@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conectar assistente de IA · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <%- include('partials/estilos') %>
+</head>
+<body>
+
+    <%- include('partials/header') %>
+
+    <main id="conteudo" class="container">
+        <%- include('partials/breadcrumb', { itens: [
+            locals.raizNav ? locals.raizNav(locals.user || null) : { texto: 'Início', href: '/' },
+            { texto: 'Conectar assistente de IA' }
+        ] }) %>
+        <section class="card" aria-labelledby="titulo-consentimento">
+            <% if (!pedido) { %>
+                <h1 id="titulo-consentimento">Pedido de conexão inválido</h1>
+                <p>O pedido do assistente de IA está incompleto ou expirou. Volte ao ChatGPT ou ao Claude e tente conectar de novo.</p>
+                <a href="/" class="btn btn-secondary">Ir para o início</a>
+            <% } else if (motivo === 'so_estudantes') { %>
+                <h1 id="titulo-consentimento">Disponível só para estudantes</h1>
+                <p>Por enquanto, a consulta pelo assistente de IA mostra apenas o estágio do próprio estudante.
+                    A sua conta (<strong><%= user.email %></strong>) não é de estudante.</p>
+                <form method="POST" action="/oauth/consentimento">
+                    <% for (const [nome, valor] of Object.entries(campos)) { %><input type="hidden" name="<%= nome %>" value="<%= valor %>"><% } %>
+                    <button type="submit" name="decisao" value="negar" class="btn btn-secondary">Voltar ao assistente</button>
+                </form>
+            <% } else { %>
+                <h1 id="titulo-consentimento">Conectar <%= nomeAssistente %> ao seu estágio?</h1>
+                <p>Você entrou como <strong><%= user.nome %></strong> (<%= user.email %>).
+                    Ao permitir, o assistente vai poder <strong>consultar</strong>, sempre que você perguntar:</p>
+                <ul>
+                    <li>a situação do seu estágio, a concedente, o supervisor, o orientador e a banca;</li>
+                    <li>as horas validadas, as que aguardam validação e quanto falta;</li>
+                    <li>as etapas pendentes (FAA, FAC, relatório, FAPO, banca e ata).</li>
+                </ul>
+                <p>Ele <strong>não</strong> consegue registrar atividades, alterar dados nem ver outros estudantes.
+                    Essas informações passam a ser enviadas ao serviço do assistente (<%= destino %>), conforme a política de privacidade dele.
+                    Você pode desconectar quando quiser em <a href="/conta/assistentes">Assistentes conectados</a>.</p>
+                <form method="POST" action="/oauth/consentimento" class="form-acoes">
+                    <% for (const [nome, valor] of Object.entries(campos)) { %><input type="hidden" name="<%= nome %>" value="<%= valor %>"><% } %>
+                    <button type="submit" name="decisao" value="permitir" class="btn btn-success">Permitir</button>
+                    <button type="submit" name="decisao" value="negar" class="btn btn-secondary">Negar</button>
+                </form>
+            <% } %>
+        </section>
+    </main>
+
+    <%- include('partials/footer') %>
+</body>
+</html>
