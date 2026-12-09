@@ -62,8 +62,12 @@ A pessoa (estudante ou equipe) faz isso uma vez, a partir de **Meu perfil → As
   pelo [link de conector não listado](https://claude.com/docs/connectors/custom/add-unlisted). A pessoa confirma no
   Claude e clica em **Permitir** na tela do sistema. O botão só aparece quando `APP_URL` é HTTPS, sem porta e fora
   de `localhost`, porque o claude.ai não alcança outros endereços. Também aparece no card do perfil.
-- **ChatGPT**: a OpenAI não tem link de instalação. A tela mostra os passos e um botão **Copiar endereço**.
-- **Outros assistentes**: o endereço e o comando do Claude Code, com botões de copiar.
+- **ChatGPT**: a OpenAI não tem link que preencha o conector. A tela mostra os passos, um botão **Copiar endereço** e
+  um botão **Abrir o ChatGPT**, que leva aos conectores (`https://chatgpt.com/settings/connectors`).
+- **Gemini**: aceita MCP remoto como app personalizado no Gemini pela web (Configurações → Apps conectados), com o
+  mesmo OAuth com registro dinâmico. Também sem link que preencha: botões **Copiar endereço** e **Abrir o Gemini**.
+  Ainda não está disponível em todas as contas e regiões.
+- **Outros assistentes**: o endereço e os comandos do Claude Code e do Gemini CLI, com botões de copiar.
 
 Os links são montados por `linksDeConexao` (`src/mcp/config.js`) a partir de `APP_URL`, então cada ambiente gera os
 seus.
@@ -104,7 +108,10 @@ claude mcp add --transport http estagio https://<domínio>/mcp
 
 ### Desconectar
 
-Em **Meu perfil → Assistentes conectados → Desconectar**, ou removendo o conector no próprio assistente. A conexão
+Em **Meu perfil → Assistentes conectados → Desconectar**, ou removendo o conector no próprio assistente.
+**Desconectar** no sistema revoga os tokens e corta o acesso na hora, mas não apaga o conector da conta da pessoa no
+Claude ou no ChatGPT: ele continua listado lá, sem funcionar, até ser removido no próprio assistente. A tela avisa e
+traz os links para os conectores de cada um. A conexão
 também cai sozinha quando a conta é desativada no sistema.
 
 ## Variáveis na aba Environment do Dokploy

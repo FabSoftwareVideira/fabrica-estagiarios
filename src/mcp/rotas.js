@@ -177,7 +177,7 @@ function rotasTelas({ recurso }, { entrarComGoogle }) {
         const id = Number(req.params.id);
         const revogada = Number.isInteger(id) && await oauth.revogarConexao(req.session.user.id, id);
         setFlash(req, revogada ? 'success' : 'error', revogada
-            ? 'Conexão removida. O assistente não consegue mais consultar os dados de estágio.'
+            ? 'Acesso cortado: o assistente não consegue mais consultar os dados de estágio. Para tirá-lo da lista do Claude ou do ChatGPT, remova o conector lá também (Claude, ChatGPT ou Gemini).'
             : 'Conexão não encontrada.');
         res.redirect('/conta/assistentes');
     });

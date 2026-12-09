@@ -48,7 +48,13 @@ function configuracaoMcp() {
 // O claude.ai abre o "Adicionar conector personalizado" já preenchido por este
 // link (https://claude.com/docs/connectors/custom/add-unlisted). Ele só alcança
 // endereços públicos, sem porta: em localhost o botão não aparece.
-// O ChatGPT não tem link de instalação: a tela mostra o endereço para copiar.
+// O ChatGPT não tem link de instalação: o botão abre a tela de conectores dele e
+// a pessoa cola o endereço copiado.
+const CONECTORES_CHATGPT = 'https://chatgpt.com/settings/connectors';
+const CONECTORES_CLAUDE = 'https://claude.ai/customize/connectors';
+// O Gemini aceita MCP remoto como "app personalizado" (web), também sem link que
+// preencha: o botão abre o Gemini e a pessoa adiciona nas Configurações.
+const GEMINI = 'https://gemini.google.com/app';
 const NOME_CONECTOR = 'Estágio IFC Videira';
 
 function linksDeConexao(recurso) {
@@ -63,7 +69,13 @@ function linksDeConexao(recurso) {
         nome: NOME_CONECTOR,
         endereco,
         claude: claudeAlcanca ? claude.href : null,
+        chatgpt: CONECTORES_CHATGPT,
+        // para remover o conector no assistente: o sistema só corta o acesso, não apaga
+        // o conector da conta da pessoa no Claude ou no ChatGPT
+        conectoresClaude: CONECTORES_CLAUDE,
+        gemini: GEMINI,
         comandoClaudeCode: `claude mcp add --transport http estagio ${endereco}`,
+        comandoGeminiCli: `gemini mcp add --transport http estagio ${endereco}`,
     };
 }
 

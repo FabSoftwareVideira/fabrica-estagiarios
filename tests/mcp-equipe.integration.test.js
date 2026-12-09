@@ -194,7 +194,7 @@ test('desligar MCP_EQUIPE_HABILITADO corta na hora quem já estava conectado', a
 
 test('o professor vê e desconecta os próprios assistentes no perfil', async () => {
     await tokenDe(orientadora);
-    assert.match(await (await amb.pedir('/perfil', { como: orientadora })).text(), /Conectar e ver assistentes/);
+    assert.match(await (await amb.pedir('/perfil', { como: orientadora })).text(), /Conectar e ver\s+assistentes/);
     const tela = await (await amb.pedir('/conta/assistentes', { como: orientadora })).text();
     assert.match(tela, /os estágios que você acompanha/);
     assert.match(tela, /Assistente de Teste/);

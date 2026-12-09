@@ -180,12 +180,17 @@ test('o estudante vê e desconecta os assistentes; o assistente também pode rev
     assert.equal(tela.status, 200);
     const html = await tela.text();
     assert.match(html, /Assistente de Teste/);
+    assert.match(html, /continua na lista do assistente/);
+    assert.match(html, /href="https:\/\/claude\.ai\/customize\/connectors"/);
     assert.match(html, /data-copiar="http:\/\/localhost\/mcp"/);
     assert.match(html, /Modo desenvolvedor/);
+    assert.match(html, /Abrir o Gemini/);
+    assert.match(html, /gemini mcp add --transport http estagio http:\/\/localhost\/mcp/);
+    assert.match(html, /href="https:\/\/chatgpt\.com\/settings\/connectors"/);
     // em localhost o claude.ai não alcança o servidor: sem o botão
-    assert.doesNotMatch(html, /claude\.ai\/customize/);
+    assert.doesNotMatch(html, /add-custom-connector/);
     assert.match(html, /claude mcp add --transport http estagio http:\/\/localhost\/mcp/);
-    assert.match(await (await amb.pedir('/perfil', { como: ana })).text(), /Conectar e ver assistentes/);
+    assert.match(await (await amb.pedir('/perfil', { como: ana })).text(), /Conectar e ver\s+assistentes/);
 
     const [{ id }] = await amb.sql('SELECT id FROM mcp_conexoes WHERE usuario_id = $1', [ana]);
     // outra pessoa não revoga a conexão de Ana

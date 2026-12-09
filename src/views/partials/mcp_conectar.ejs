@@ -1,33 +1,67 @@
 <%# Botões para vincular um assistente de IA. Recebe conexao (app.locals.mcpConexao) e equipe. %>
-<div class="conectar-ia">
-    <div class="conectar-ia-opcao">
-        <h3>Claude</h3>
-        <% if (conexao.claude) { %>
-            <p>Abre o Claude com o conector já preenchido. Confirme lá e, de volta aqui, clique em <strong>Permitir</strong>.</p>
-            <a href="<%= conexao.claude %>" class="btn btn-success" target="_blank" rel="noopener" data-conectar="claude">Adicionar ao Claude <%- icone('externo') %></a>
-        <% } else { %>
-            <p class="text-muted">O botão do Claude só aparece com o sistema publicado em HTTPS. Use o endereço abaixo no Claude Code ou no MCP Inspector.</p>
-        <% } %>
+    <div class="conectar-ia">
+        <div class="conectar-ia-opcao">
+            <h3>Claude</h3>
+            <% if (conexao.claude) { %>
+                <p>Abre o Claude com o conector já preenchido. Confirme lá e, de volta aqui, clique em
+                    <strong>Permitir</strong>.</p>
+                <a href="<%= conexao.claude %>" class="btn btn-success" target="_blank" rel="noopener"
+                    data-conectar="claude">Adicionar ao Claude <%- icone('externo') %></a>
+                <% } else { %>
+                    <p class="text-muted">O botão do Claude só aparece com o sistema publicado em HTTPS. Use o endereço
+                        abaixo no Claude Code ou no MCP Inspector.</p>
+                    <% } %>
+        </div>
+        <div class="conectar-ia-opcao">
+            <h3>ChatGPT</h3>
+            <p>O ChatGPT não preenche o conector sozinho. São três passos:</p>
+            <ol>
+                <li>copie o endereço;</li>
+                <li>abra os conectores do ChatGPT, ligue o <strong>Modo desenvolvedor</strong> (em
+                    <strong>Configurações avançadas</strong>), clique em <strong>Criar</strong>, dê o nome
+                    <strong><%= conexao.nome %></strong>, cole o endereço e escolha <strong>OAuth</strong>;</li>
+                <li>entre com a sua conta Google e clique em <strong>Permitir</strong>.</li>
+            </ol>
+            <button type="button" class="btn btn-secondary" data-copiar="<%= conexao.endereco %>">1. Copiar
+                endereço</button>
+            <a href="<%= conexao.chatgpt %>" class="btn btn-success" target="_blank" rel="noopener"
+                data-conectar="chatgpt">2. Abrir o ChatGPT <%- icone('externo') %></a>
+        </div>
+        <div class="conectar-ia-opcao">
+            <h3>Gemini</h3>
+            <p>O Gemini também não preenche o conector sozinho. No Gemini pelo navegador:</p>
+            <ol>
+                <li>copie o endereço;</li>
+                <li>abra o Gemini e, nas <strong>Configurações</strong>, em <strong>Apps conectados</strong>, adicione um
+                    app <strong>personalizado</strong> com o nome <strong><%= conexao.nome %></strong> e o endereço copiado;</li>
+                <li>entre com a sua conta Google e clique em <strong>Permitir</strong>.</li>
+            </ol>
+            <button type="button" class="btn btn-secondary" data-copiar="<%= conexao.endereco %>">1. Copiar
+                endereço</button>
+            <a href="<%= conexao.gemini %>" class="btn btn-success" target="_blank" rel="noopener"
+                data-conectar="gemini">2. Abrir o Gemini <%- icone('externo') %></a>
+            <p class="text-muted"><small>Ainda não disponível em todas as contas e regiões; no celular, adicione pelo navegador.</small></p>
+        </div>
+        <div class="conectar-ia-opcao">
+            <h3>Outros assistentes</h3>
+            <p>Qualquer assistente compatível com MCP: adicione um conector com este endereço.</p>
+            <p><code><%= conexao.endereco %></code></p>
+            <button type="button" class="btn btn-secondary" data-copiar="<%= conexao.endereco %>">Copiar
+                endereço</button>
+            <p class="text-muted"><small>No Claude Code: <code><%= conexao.comandoClaudeCode %></code></small>
+                <button type="button" class="btn btn-secondary btn-pequeno"
+                    data-copiar="<%= conexao.comandoClaudeCode %>">Copiar comando</button>
+            </p>
+            <p class="text-muted"><small>No Gemini CLI: <code><%= conexao.comandoGeminiCli %></code></small>
+                <button type="button" class="btn btn-secondary btn-pequeno"
+                    data-copiar="<%= conexao.comandoGeminiCli %>">Copiar comando</button>
+            </p>
+        </div>
     </div>
-    <div class="conectar-ia-opcao">
-        <h3>ChatGPT</h3>
-        <p>O ChatGPT não tem botão de instalação. Copie o endereço e:</p>
-        <ol>
-            <li>em <strong>Configurações → Apps e conectores → Configurações avançadas</strong>, ligue o <strong>Modo desenvolvedor</strong>;</li>
-            <li>clique em <strong>Criar</strong>, dê o nome <strong><%= conexao.nome %></strong>, cole o endereço e escolha a autenticação <strong>OAuth</strong>;</li>
-            <li>entre com a sua conta Google e clique em <strong>Permitir</strong>.</li>
-        </ol>
-        <button type="button" class="btn btn-secondary" data-copiar="<%= conexao.endereco %>">Copiar endereço</button>
-        <p class="text-muted"><small>Depende do plano da conta do ChatGPT.</small></p>
-    </div>
-    <div class="conectar-ia-opcao">
-        <h3>Outros assistentes</h3>
-        <p>Qualquer assistente compatível com MCP: adicione um conector com este endereço.</p>
-        <p><code><%= conexao.endereco %></code></p>
-        <button type="button" class="btn btn-secondary" data-copiar="<%= conexao.endereco %>">Copiar endereço</button>
-        <p class="text-muted"><small>No Claude Code: <code><%= conexao.comandoClaudeCode %></code></small>
-            <button type="button" class="btn btn-secondary btn-pequeno" data-copiar="<%= conexao.comandoClaudeCode %>">Copiar comando</button></p>
-    </div>
-</div>
-<p class="text-muted"><%= equipe ? 'Depois, pergunte, por exemplo: “Quais estagiários têm pendências?” ou “O que eu preciso fazer esta semana?”.' : 'Depois, pergunte, por exemplo: “Quantas horas faltam no meu estágio?” ou “O que falta para eu concluir?”.' %></p>
-<script src="/js/copiar.js" defer></script>
+    <p class="text-muted">
+        <%= equipe
+            ? 'Depois, pergunte, por exemplo: “Quais estagiários têm pendências?” ou “O que eu preciso fazer esta semana?”.'
+            : 'Depois, pergunte, por exemplo: “Quantas horas faltam no meu estágio?” ou “O que falta para eu concluir?”.'
+            %>
+    </p>
+    <script src="/js/copiar.js" defer></script>
