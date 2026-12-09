@@ -6,8 +6,8 @@ const path = require('node:path');
 const views = path.join(__dirname, '../src/views');
 const telas = () => fs.readdirSync(views).filter((nome) => nome.endsWith('.ejs'));
 
-test('toda tela tem navegação por breadcrumb', () => {
-    const semBreadcrumb = telas().filter((nome) => !fs.readFileSync(path.join(views, nome), 'utf8').includes('partials/breadcrumb'));
+test('toda tela, menos a inicial pública, tem navegação por breadcrumb', () => {
+    const semBreadcrumb = telas().filter((nome) => nome !== 'login.ejs' && !fs.readFileSync(path.join(views, nome), 'utf8').includes('partials/breadcrumb'));
     assert.deepEqual(semBreadcrumb, [], `telas sem breadcrumb: ${semBreadcrumb.join(', ') || '(nenhuma)'}`);
 });
 

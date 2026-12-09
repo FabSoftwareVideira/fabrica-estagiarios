@@ -16,16 +16,9 @@
         <main id="conteudo" class="public-home">
             <div class="public-container">
                 <%- include('partials/flash') %>
-                    <%- include('partials/breadcrumb', { itens: [{ texto: 'Início' }] }) %>
 
                         <section class="public-hero" id="acesso" aria-labelledby="titulo-inicio">
-                            <div class="public-hero-copy">
-                                <span class="public-eyebrow">Estágios dos cursos do IFC Campus Videira</span>
-                                <h1 id="titulo-inicio">Seu estágio, acompanhado de perto.</h1>
-                                <p class="public-lead">Encontre o seu perfil e veja como entrar. O acesso é sempre com
-                                    uma conta Google, sem criar outra senha.</p>
-                            </div>
-
+                            <h1 id="titulo-inicio">Acompanhe o estágio em cada etapa</h1>
                             <%# os botões "Entrar" levam ao mesmo login; trocar=1 deixa a pessoa escolher a conta certa %>
                             <div class="public-acessos">
                                 <section class="public-acesso public-acesso-estudante" aria-labelledby="acesso-estudante">
@@ -69,7 +62,9 @@
                                     <%- include('partials/botao_google', { texto: 'Entrar como servidor' }) %>
                                 </section>
                             </div>
+                        </section>
 
+                        <div class="public-apos-acesso">
                             <p class="public-acesso-ajuda">Não sabe qual conta usar ou não conseguiu entrar? Escreva para o
                                 setor de estágios: <a href="mailto:estagios.videira@ifc.edu.br">estagios.videira@ifc.edu.br</a>.</p>
 
@@ -89,7 +84,7 @@
                                     </div>
                                 </details>
                                 <% } %>
-                        </section>
+                        </div>
 
                         <section class="public-features" id="como-funciona" aria-labelledby="titulo-funcionalidades">
                             <div class="public-section-heading">
