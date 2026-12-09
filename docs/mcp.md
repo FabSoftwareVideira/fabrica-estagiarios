@@ -1,16 +1,26 @@
 # Assistentes de IA (MCP)
 
-O estudante pode consultar o próprio estágio pelo **Claude** ou pelo **ChatGPT**. O sistema expõe um servidor
-[MCP](https://modelcontextprotocol.io) em `https://<domínio>/mcp`. O assistente se conecta a ele depois que o
-estudante entra com o Google e autoriza a conexão.
-
-Nesta primeira versão:
+O estudante pode consultar o próprio estágio pelo **Claude** ou pelo **ChatGPT**. Com `MCP_EQUIPE_HABILITADO`, a
+equipe do IFC também pode consultar os estágios que acompanha. O sistema expõe um servidor
+[MCP](https://modelcontextprotocol.io) em `https://<domínio>/mcp`. O assistente se conecta a ele depois que a
+pessoa entra com o Google e autoriza a conexão.
 
 - **Só leitura.** Nada é registrado, alterado ou enviado pelo assistente.
-- **Só o próprio estágio do estudante.** Orientador, supervisor e setor de estágios não conectam. Uma conta de
-  professor que tente autorizar vê a mensagem "Disponível só para estudantes".
+- **Cada um vê o que vê nas telas.** O estudante vê só o próprio estágio. Orientador e supervisor do IFC veem os
+  estudantes do próprio painel. Setor de estágios e administrador veem todos.
+- **Supervisor externo (de empresa) não conecta.** A tela de consentimento mostra "Indisponível para supervisores
+  externos", e um token dele é recusado no `/mcp`.
 
-## O que o assistente consegue consultar
+| Quem | Escopo OAuth | Variável que libera |
+|---|---|---|
+| Estudante | `estagio:leitura` | `MCP_HABILITADO=true` |
+| Orientador, supervisor do IFC, setor de estágios, administrador | `estagios:equipe` | `MCP_HABILITADO=true` **e** `MCP_EQUIPE_HABILITADO=true` |
+
+O escopo não depende do que o assistente pede: vale o do papel de quem autoriza. Os papéis são conferidos de novo a
+cada chamada, então quem perde um papel, tem a conta desativada ou deixa de ser liberado pela variável perde o acesso
+na hora.
+
+## O que o estudante consulta
 
 | Ferramenta | O que devolve |
 |---|---|
@@ -26,9 +36,26 @@ não são enviadas ao assistente. Os dados vêm das mesmas regras das telas:
 - horas: `alunosModel.buscarPorUsuarioId`;
 - quem ainda espera a aprovação: `aguardandoAprovacao`.
 
-## Como o estudante conecta
+## O que a equipe consulta
 
-O estudante faz isso uma vez. O endereço também aparece em **Meu perfil → Assistentes conectados**.
+| Ferramenta | Quem tem | O que devolve |
+|---|---|---|
+| `meus_estagiarios` | Equipe | Os estudantes da pessoa: a mesma lista do painel (`alunosModel.listar`) ou, para o setor e o administrador, a do Acompanhamento. Traz situação, concedente, responsáveis, horas, banca, pendências e o papel da pessoa em cada estágio. Aceita filtros por situação, curso, nome e "só com pendências", e é paginada de 25 em 25 |
+| `estagio_do_estudante` | Equipe | O detalhe de um estudante, pelo id, matrícula ou parte do nome: o mesmo que o estudante vê, com horas e etapas. Passa por `podeVerAluno`, a guarda da tela do estudante, que inclui os avaliadores da banca. Com nomes repetidos, devolve a lista para escolher |
+| `minhas_tarefas` | Equipe | O que espera a pessoa. Supervisor: atividades a validar e FAC. Orientador: relatórios a avaliar, bancas a agendar, atas a concluir, prazos da banca e estágios a aprovar. Todos: próximas bancas. Setor: solicitações a aprovar, atas a registrar no SIPAC, prazos vencidos e supervisores aguardando aprovação |
+| `indicadores` | Setor e administrador | Totais por situação e por curso, com pendências e progresso médio, sem nomes |
+
+**Não vão para o assistente:** CPF, e-mail, telefone, endereço, as notas da FAC e da FAPO e o motivo do desligamento
+(aparece só "Desligado: aguarda novo estágio").
+
+**Registro de consultas:** cada chamada da equipe grava quem consultou, a ferramenta, o estudante (quando é um só),
+quantos estudantes vieram na resposta e quando. O registro fica na tabela `mcp_consultas` (migração 044). O
+administrador vê as 300 mais recentes em **Administração → Consultas por assistentes de IA**. Revogar a conexão não
+apaga o registro. As consultas do estudante ao próprio estágio não são registradas.
+
+## Como conectar
+
+A pessoa (estudante ou equipe) faz isso uma vez. O endereço também aparece em **Meu perfil → Assistentes conectados**.
 
 ### Claude (claude.ai, Claude Desktop e celular)
 
@@ -71,7 +98,8 @@ também cai sozinha quando a conta é desativada no sistema.
 
 | Variável | Valor | Para quê |
 |---|---|---|
-| `MCP_HABILITADO` | `true` | Liga o `/mcp`, o OAuth e as telas de consentimento e de assistentes conectados. Sem ela (ou com outro valor), essas rotas respondem 404 |
+| `MCP_HABILITADO` | `true` | Liga o `/mcp`, o OAuth e as telas de consentimento e de assistentes conectados, para estudantes. Sem ela (ou com outro valor), essas rotas respondem 404 |
+| `MCP_EQUIPE_HABILITADO` | `true` | Libera também a equipe interna. Sem ela, só estudantes conectam, e quem da equipe já estava conectado passa a ser recusado. Ligue depois do aval da instituição sobre a LGPD (veja Privacidade) |
 | `APP_URL` | `https://<domínio>` | Já existe (links dos e-mails). Precisa ser o endereço público com HTTPS e **sem caminho nem barra no fim**: vira o emissor do OAuth e o recurso `https://<domínio>/mcp` |
 
 Não é preciso credencial nova no Google: o consentimento usa o mesmo login do sistema (`GOOGLE_*`). Depois de mudar a
@@ -108,5 +136,10 @@ Assistente ──/.well-known/*──▶ descobre o servidor de autorização
 
 Ao autorizar, o estudante decide enviar os dados do próprio estágio ao serviço do assistente, que os trata conforme a
 política dele. A tela de consentimento diz isso antes do botão **Permitir**, e a página de privacidade do sistema
-menciona a conexão. Antes de abrir o recurso para orientadores ou para o setor de estágios, que veriam dados de outros
-estudantes, muitos menores de idade, a instituição precisa avaliar a LGPD.
+menciona a conexão.
+
+Com a equipe é diferente: quem autoriza envia dados de **outras pessoas**, muitas menores de idade, a um serviço de
+terceiros. Por isso o recurso tem uma variável própria (`MCP_EQUIPE_HABILITADO`), e o consentimento da equipe avisa
+isso e pede uso só para o acompanhamento dos estágios. As respostas levam só o necessário, sem documentos, contatos
+nem notas, e cada consulta fica registrada. Antes de ligar a variável, a instituição deve avaliar o uso com o
+encarregado de dados (LGPD), de preferência indicando quais assistentes podem ser usados.

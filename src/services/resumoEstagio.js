@@ -136,4 +136,4 @@ async function minhasPendencias(usuarioId) {
     };
 }
 
-module.exports = { meuEstagio, minhasHoras, minhasPendencias };
+module.exports = { meuEstagio, minhasHoras, minhasPendencias, situacaoDe };

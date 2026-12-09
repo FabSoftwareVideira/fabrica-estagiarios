@@ -6,6 +6,9 @@
 //   sessão, dos leitores de corpo e da verificação de origem (src/app.js).
 // rotasTelas: o que a pessoa vê no navegador, com a sessão do login Google:
 //   a tela de consentimento e a lista de assistentes conectados.
+//
+// Quem conecta e com que escopo vem de escopoDoUsuario (src/mcp/config.js):
+// estudante (o próprio estágio) e, com MCP_EQUIPE_HABILITADO, a equipe interna.
 const express = require('express');
 const cors = require('cors');
 const { mcpAuthRouter, getOAuthProtectedResourceMetadataUrl } = require('@modelcontextprotocol/sdk/server/auth/router.js');
@@ -15,51 +18,57 @@ const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/ser
 const oauth = require('../models/mcpOauth');
 const usuariosModel = require('../models/usuarios');
 const { CSP } = require('../middleware/seguranca');
-const { setFlash } = require('../middleware/auth');
-const { criarProvedor, escoposConcedidos } = require('./provedorOauth');
+const { setFlash, usuarioDoAcesso } = require('../middleware/auth');
+const { criarProvedor } = require('./provedorOauth');
 const { criarServidorMcp } = require('./ferramentas');
-const { ESCOPO_LEITURA, CAMINHO_MCP, CAMINHO_CONSENTIMENTO } = require('./config');
+const { criarServidorEquipe } = require('./ferramentasEquipe');
+const { ESCOPO_LEITURA, ESCOPO_EQUIPE, CAMINHO_MCP, CAMINHO_CONSENTIMENTO, escopoDoUsuario } = require('./config');
 
 // ── Protocolo ────────────────────────────────────────────────────────────
-function rotasProtocolo({ emissor, recurso }, { limites = true } = {}) {
+function rotasProtocolo({ emissor, recurso, escopos }, { limites = true } = {}) {
     const router = express.Router();
     const provedor = criarProvedor({ recurso });
     const semLimite = limites ? {} : { rateLimit: false };
+    const metadadosDoRecurso = getOAuthProtectedResourceMetadataUrl(recurso);
 
     router.use(mcpAuthRouter({
         provider: provedor,
         issuerUrl: emissor,
         resourceServerUrl: recurso,
         resourceName: 'Controle de Estágio · IFC Videira',
-        scopesSupported: [ESCOPO_LEITURA],
+        scopesSupported: escopos,
         authorizationOptions: semLimite,
         tokenOptions: semLimite,
         clientRegistrationOptions: semLimite,
         revocationOptions: semLimite,
     }));
 
-    const exigirToken = requireBearerAuth({
-        verifier: provedor,
-        requiredScopes: [ESCOPO_LEITURA],
-        resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(recurso),
-    });
+    // o escopo exigido depende de quem é a pessoa: conferido logo abaixo
+    const exigirToken = requireBearerAuth({ verifier: provedor, resourceMetadataUrl: metadadosDoRecurso });
+
+    function recusar(res, status, erro, descricao) {
+        res.set('WWW-Authenticate', `Bearer error="${erro}", error_description="${descricao}", resource_metadata="${metadadosDoRecurso}"`);
+        return res.status(status).json({ error: erro, error_description: descricao });
+    }
 
     router.use(CAMINHO_MCP, cors({ exposedHeaders: ['WWW-Authenticate', 'Mcp-Session-Id'] }));
     router.post(CAMINHO_MCP, exigirToken, express.json({ limit: '256kb' }), async (req, res, next) => {
         try {
+            const { usuarioId, conexaoId } = req.auth.extra;
             // a conta pode ter sido desativada depois da autorização, como no attachUser
-            const usuario = await usuariosModel.buscarAcessoPorId(req.auth.extra.usuarioId);
-            if (!usuario || !usuario.ativo) {
-                await oauth.revogarConexao(req.auth.extra.usuarioId, req.auth.extra.conexaoId);
-                res.set('WWW-Authenticate', 'Bearer error="invalid_token", error_description="Conta desativada"');
-                return res.status(401).json({ error: 'invalid_token', error_description: 'Conta desativada' });
+            const acesso = await usuariosModel.buscarAcessoPorId(usuarioId);
+            if (!acesso || !acesso.ativo) {
+                await oauth.revogarConexao(usuarioId, conexaoId);
+                return recusar(res, 401, 'invalid_token', 'Conta desativada');
             }
-            if (usuario.tipo !== 'aluno') {
-                return res.status(403).json({ error: 'insufficient_scope', error_description: 'Por enquanto só estudantes consultam o estágio pelo assistente.' });
-            }
+            // os papéis valem como estão agora, não como estavam na autorização
+            const user = usuarioDoAcesso(acesso);
+            const escopo = escopoDoUsuario(user);
+            if (!escopo) return recusar(res, 403, 'insufficient_scope', 'Esta conta não pode consultar estágios pelo assistente.');
+            if (!req.auth.scopes.includes(escopo)) return recusar(res, 403, 'insufficient_scope', 'Conecte o assistente de novo para atualizar a autorização.');
 
             // sem estado: um servidor e um transporte por requisição, respostas em JSON
-            const servidor = criarServidorMcp(usuario.id);
+            const servidor = escopo === ESCOPO_LEITURA ? criarServidorMcp(user.id) : criarServidorEquipe(user, { conexaoId });
             const transporte = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
             res.on('close', () => {
                 transporte.close();
@@ -86,8 +95,7 @@ function rotasProtocolo({ emissor, recurso }, { limites = true } = {}) {
 async function lerPedido(origem, recurso) {
     const texto = (campo) => (typeof origem[campo] === 'string' ? origem[campo] : '');
     const pedido = {
-        clientId: texto('client_id'), redirectUri: texto('redirect_uri'), codeChallenge: texto('code_challenge'),
-        state: texto('state'), escopos: escoposConcedidos(texto('scope').split(' ').filter(Boolean)),
+        clientId: texto('client_id'), redirectUri: texto('redirect_uri'), codeChallenge: texto('code_challenge'), state: texto('state'),
     };
     if (!pedido.clientId || !pedido.redirectUri || !/^[A-Za-z0-9_-]{43,128}$/.test(pedido.codeChallenge)) return null;
     if (texto('resource') && texto('resource').replace(/\/+$/, '') !== recurso.href.replace(/\/+$/, '')) return null;
@@ -113,6 +121,12 @@ function permitirDestinoDoFormulario(res, redirectUri) {
 
 const nomeDoAssistente = (cliente) => String(cliente.client_name || '').trim().slice(0, 80) || 'Assistente sem nome';
 
+// Por que a pessoa logada não pode autorizar (null quando pode).
+function motivoDaRecusa(user) {
+    if (escopoDoUsuario(user)) return null;
+    return user.tipo === 'professor' && user.cargo === 'supervisor' ? 'externo' : 'so_estudantes';
+}
+
 function rotasTelas({ recurso }, { entrarComGoogle }) {
     const router = express.Router();
 
@@ -125,12 +139,13 @@ function rotasTelas({ recurso }, { entrarComGoogle }) {
         permitirDestinoDoFormulario(res, pedido.redirectUri);
         res.render('mcp_consentimento', {
             pedido,
-            motivo: req.session.user.tipo === 'aluno' ? null : 'so_estudantes',
+            motivo: motivoDaRecusa(req.session.user),
+            equipe: escopoDoUsuario(req.session.user) === ESCOPO_EQUIPE,
             nomeAssistente: nomeDoAssistente(pedido.cliente),
             destino: new URL(pedido.redirectUri).host || pedido.redirectUri,
             campos: {
                 client_id: pedido.clientId, redirect_uri: pedido.redirectUri, code_challenge: pedido.codeChallenge,
-                state: pedido.state, scope: pedido.escopos.join(' '), resource: recurso.href,
+                state: pedido.state, resource: recurso.href,
             },
         });
     });
@@ -140,28 +155,30 @@ function rotasTelas({ recurso }, { entrarComGoogle }) {
         if (!pedido) return res.status(400).render('mcp_consentimento', { pedido: null, motivo: 'pedido_invalido' });
         const usuario = req.session.user;
         if (!usuario) return res.redirect('/login');
-        if (req.body.decisao !== 'permitir' || usuario.tipo !== 'aluno') {
+        const escopo = escopoDoUsuario(usuario);
+        if (req.body.decisao !== 'permitir' || !escopo) {
             return voltarAoAssistente(res, pedido, { error: 'access_denied', error_description: 'Autorização negada' });
         }
         const codigo = await oauth.autorizar({
-            clientId: pedido.clientId, usuarioId: usuario.id, escopos: pedido.escopos, recurso: recurso.href,
+            clientId: pedido.clientId, usuarioId: usuario.id, escopos: [escopo], recurso: recurso.href,
             codeChallenge: pedido.codeChallenge, redirectUri: pedido.redirectUri,
         });
         voltarAoAssistente(res, pedido, { code: codigo });
     });
 
-    router.get('/conta/assistentes', exigirEstudante, async (req, res) => {
+    router.get('/conta/assistentes', exigirQuemConecta, async (req, res) => {
         res.render('mcp_assistentes', {
             conexoes: await oauth.listarConexoes(req.session.user.id),
             enderecoMcp: recurso.href,
+            equipe: escopoDoUsuario(req.session.user) === ESCOPO_EQUIPE,
         });
     });
 
-    router.post('/conta/assistentes/:id/revogar', exigirEstudante, async (req, res) => {
+    router.post('/conta/assistentes/:id/revogar', exigirQuemConecta, async (req, res) => {
         const id = Number(req.params.id);
         const revogada = Number.isInteger(id) && await oauth.revogarConexao(req.session.user.id, id);
         setFlash(req, revogada ? 'success' : 'error', revogada
-            ? 'Conexão removida. O assistente não consegue mais consultar o seu estágio.'
+            ? 'Conexão removida. O assistente não consegue mais consultar os dados de estágio.'
             : 'Conexão não encontrada.');
         res.redirect('/conta/assistentes');
     });
@@ -169,9 +186,9 @@ function rotasTelas({ recurso }, { entrarComGoogle }) {
     return router;
 }
 
-function exigirEstudante(req, res, next) {
+function exigirQuemConecta(req, res, next) {
     if (!req.session.user) return res.redirect('/login');
-    if (req.session.user.tipo !== 'aluno') return res.status(404).render('404');
+    if (!escopoDoUsuario(req.session.user)) return res.status(404).render('404');
     next();
 }
 

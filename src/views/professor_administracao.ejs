@@ -68,6 +68,13 @@
                     <p>Veja os backups do banco, gere um backup agora, baixe ou restaure um backup anterior.</p>
                     <span class="btn btn-secondary">Gerenciar backups</span>
                 </a>
+                <% if (locals.mcpEquipeHabilitado) { %>
+                    <a href="/professor/administracao/consultas-ia" class="action-card">
+                        <h3><%- icone('olho') %> Consultas por assistentes de IA</h3>
+                        <p>Veja quem da equipe consultou dados de estudantes pelo ChatGPT, Claude ou outro assistente conectado, e quando.</p>
+                        <span class="btn btn-secondary">Ver consultas</span>
+                    </a>
+                <% } %>
             <% } %>
             <% if (process.env.HOMOLOGACAO === '1') { %>
                 <a href="/professor/administracao/mailpit/" class="action-card" target="_blank" rel="noopener">

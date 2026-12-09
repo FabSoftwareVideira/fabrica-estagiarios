@@ -131,6 +131,7 @@ async function criarAmbiente({ antesDasRotas } = {}) {
     const mcp = require('../../src/mcp/config').configuracaoMcp();
     const rotasMcp = require('../../src/mcp/rotas');
     app.locals.mcpHabilitado = Boolean(mcp);
+    app.locals.mcpEquipeHabilitado = require('../../src/mcp/config').mcpEquipeHabilitado();
     if (mcp) app.use(rotasMcp.rotasProtocolo(mcp, { limites: false }));
     app.use(require('../../src/middleware/seguranca').lerJson);
     app.use(require('../../src/middleware/seguranca').lerFormulario);

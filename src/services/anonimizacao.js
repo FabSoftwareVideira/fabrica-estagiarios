@@ -77,8 +77,9 @@ const MANTIDAS = {
 };
 
 // Tabelas esvaziadas: as conexões com assistentes de IA (MCP) da produção não
-// valem na homologação. Apagar o cliente apaga conexões, códigos e tokens.
-const APAGADAS = ['mcp_clientes', 'mcp_conexoes', 'mcp_codigos', 'mcp_tokens'];
+// valem na homologação, nem o registro de consultas da equipe. Apagar o
+// cliente apaga conexões, códigos e tokens.
+const APAGADAS = ['mcp_clientes', 'mcp_conexoes', 'mcp_codigos', 'mcp_tokens', 'mcp_consultas'];
 
 // Nos JSON, todo texto é trocado, menos datas, horários, números curtos e as
 // opções de múltipla escolha (uma palavra minúscula, como "otimo").
@@ -117,6 +118,7 @@ BEGIN
     END LOOP;
     -- sessões abertas na produção não valem na homologação
     IF to_regclass('public.session') IS NOT NULL THEN DELETE FROM public.session; END IF;
+    IF to_regclass('public.mcp_consultas') IS NOT NULL THEN DELETE FROM public.mcp_consultas; END IF;
     IF to_regclass('public.mcp_clientes') IS NOT NULL THEN DELETE FROM public.mcp_clientes; END IF;
 END
 $anonimizar$;

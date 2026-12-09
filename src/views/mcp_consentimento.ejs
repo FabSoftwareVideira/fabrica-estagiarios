@@ -21,13 +21,39 @@
                 <h1 id="titulo-consentimento">Pedido de conexão inválido</h1>
                 <p>O pedido do assistente de IA está incompleto ou expirou. Volte ao ChatGPT ou ao Claude e tente conectar de novo.</p>
                 <a href="/" class="btn btn-secondary">Ir para o início</a>
-            <% } else if (motivo === 'so_estudantes') { %>
-                <h1 id="titulo-consentimento">Disponível só para estudantes</h1>
-                <p>Por enquanto, a consulta pelo assistente de IA mostra apenas o estágio do próprio estudante.
-                    A sua conta (<strong><%= user.email %></strong>) não é de estudante.</p>
+            <% } else if (motivo) { %>
+                <% if (motivo === 'externo') { %>
+                    <h1 id="titulo-consentimento">Indisponível para supervisores externos</h1>
+                    <p>A consulta pelo assistente de IA está liberada para estudantes e para a equipe do IFC.
+                        Contas de supervisores de empresas (<strong><%= user.email %></strong>) não podem conectar assistentes.</p>
+                <% } else { %>
+                    <h1 id="titulo-consentimento">Disponível só para estudantes</h1>
+                    <p>Por enquanto, a consulta pelo assistente de IA mostra apenas o estágio do próprio estudante.
+                        A sua conta (<strong><%= user.email %></strong>) não é de estudante.</p>
+                <% } %>
                 <form method="POST" action="/oauth/consentimento">
                     <% for (const [nome, valor] of Object.entries(campos)) { %><input type="hidden" name="<%= nome %>" value="<%= valor %>"><% } %>
                     <button type="submit" name="decisao" value="negar" class="btn btn-secondary">Voltar ao assistente</button>
+                </form>
+            <% } else if (equipe) { %>
+                <h1 id="titulo-consentimento">Conectar <%= nomeAssistente %> aos estágios que você acompanha?</h1>
+                <p>Você entrou como <strong><%= user.nome %></strong> (<%= user.email %>).
+                    Ao permitir, o assistente vai poder <strong>consultar</strong>, sempre que você perguntar:</p>
+                <ul>
+                    <li>a lista dos estudantes que você orienta ou supervisiona<% if (user.papeis && (user.papeis.servidor || user.cargo === 'admin')) { %> e, pelo setor de estágios, de todos os estudantes<% } %>;</li>
+                    <li>a situação, as horas, as etapas e as pendências de cada estágio;</li>
+                    <li>as suas tarefas: atividades a validar, fichas, relatórios, bancas e atas<% if (user.papeis && (user.papeis.servidor || user.cargo === 'admin')) { %>, e os indicadores gerais<% } %>.</li>
+                </ul>
+                <p><strong>Atenção:</strong> são dados de estudantes, muitos deles menores de idade. Eles passam a ser enviados ao serviço do
+                    assistente (<%= destino %>), conforme a política de privacidade dele. Use a conexão só para o acompanhamento dos estágios.
+                    Não são enviados CPF, e-mail, telefone, endereço nem as notas das fichas.</p>
+                <p>O assistente <strong>não</strong> consegue validar atividades, preencher fichas nem alterar dados. Cada consulta fica
+                    registrada no sistema, e a administração pode consultar esse registro. Você pode desconectar quando quiser em
+                    <a href="/conta/assistentes">Assistentes conectados</a>.</p>
+                <form method="POST" action="/oauth/consentimento" class="form-acoes">
+                    <% for (const [nome, valor] of Object.entries(campos)) { %><input type="hidden" name="<%= nome %>" value="<%= valor %>"><% } %>
+                    <button type="submit" name="decisao" value="permitir" class="btn btn-success">Permitir</button>
+                    <button type="submit" name="decisao" value="negar" class="btn btn-secondary">Negar</button>
                 </form>
             <% } else { %>
                 <h1 id="titulo-consentimento">Conectar <%= nomeAssistente %> ao seu estágio?</h1>

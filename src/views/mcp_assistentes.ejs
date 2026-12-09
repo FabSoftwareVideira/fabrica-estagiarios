@@ -17,7 +17,7 @@
 
         <section class="card" aria-labelledby="titulo-assistentes">
             <h1 id="titulo-assistentes">Assistentes conectados</h1>
-            <p>Assistentes de IA, como o ChatGPT e o Claude, que você autorizou a consultar o seu estágio (só leitura).</p>
+            <p>Assistentes de IA, como o ChatGPT e o Claude, que você autorizou a consultar <%= equipe ? 'os estágios que você acompanha' : 'o seu estágio' %> (só leitura).</p>
 
             <% if (!conexoes.length) { %>
                 <p class="text-muted">Nenhum assistente conectado.</p>
@@ -40,7 +40,7 @@
             <h2 id="titulo-como-conectar">Como conectar</h2>
             <p>No Claude ou no ChatGPT, adicione um conector personalizado com o endereço abaixo e entre com a sua conta Google quando ele pedir.</p>
             <p><code><%= enderecoMcp %></code></p>
-            <p class="text-muted">Depois, pergunte, por exemplo: “Quantas horas faltam no meu estágio?” ou “O que falta para eu concluir?”.</p>
+            <p class="text-muted"><%= equipe ? 'Depois, pergunte, por exemplo: “Quais estagiários têm pendências?” ou “O que eu preciso fazer esta semana?”.' : 'Depois, pergunte, por exemplo: “Quantas horas faltam no meu estágio?” ou “O que falta para eu concluir?”.' %></p>
         </section>
     </main>
 

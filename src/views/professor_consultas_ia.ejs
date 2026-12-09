@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consultas por assistentes de IA · Administração · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <%- include('partials/estilos') %>
+</head>
+<body>
+    <%- include('partials/header') %>
+    <%
+        const quando = (d) => new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    %>
+    <main id="conteudo" class="container">
+        <%- include('partials/flash') %>
+        <%- include('partials/breadcrumb', { itens: [{ texto: 'Administração', href: '/professor/administracao' }, { texto: 'Consultas por assistentes de IA' }] }) %>
+
+        <div class="page-head">
+            <div>
+                <h1>Consultas por assistentes de IA</h1>
+                <p>Cada consulta que orientadores, supervisores do IFC, o setor de estágios e a administração fizeram pelo ChatGPT, Claude
+                    ou outro assistente conectado: quem consultou, o quê, de qual estudante e quando. Mostra as 300 mais recentes.
+                    As consultas do estudante ao próprio estágio não entram aqui.</p>
+            </div>
+        </div>
+
+        <section class="card">
+            <% if (!consultas.length) { %>
+                <p class="text-muted">Nenhuma consulta registrada.</p>
+            <% } else { %>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Quando</th><th>Quem</th><th>Assistente</th><th>Consulta</th><th>Estudante</th></tr></thead>
+                        <tbody>
+                            <% consultas.forEach((c) => { %>
+                                <tr>
+                                    <td><%= quando(c.criada_em) %></td>
+                                    <td><%= c.usuario_nome %> <small class="text-muted"><%= c.usuario_email %></small></td>
+                                    <td><%= c.nome_cliente || '—' %></td>
+                                    <td><%= nomesFerramentas[c.ferramenta] || c.ferramenta %></td>
+                                    <td><%= c.aluno_nome || (c.quantidade != null ? `${c.quantidade} estudante(s) na resposta` : '—') %></td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+        </section>
+    </main>
+
+    <%- include('partials/footer') %>
+</body>
+</html>

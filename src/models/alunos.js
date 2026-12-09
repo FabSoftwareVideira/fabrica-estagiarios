@@ -50,6 +50,20 @@ async function buscarPorMatricula(matricula) {
     return rows[0] || null;
 }
 
+// Estudantes cujo nome contém o termo ou cuja matrícula é o termo (consulta pelo
+// assistente de IA). Quem pode ver cada um é conferido depois, com podeVerAluno.
+async function buscarIdsPorNomeOuMatricula(termo, limite = 20) {
+    const texto = String(termo || '').trim().slice(0, 100);
+    if (!texto) return [];
+    const { rows } = await pool.query(
+        `SELECT a.usuario_id FROM alunos a JOIN usuarios u ON u.id = a.usuario_id
+         WHERE u.ativo AND (u.nome ILIKE $1 OR a.matricula = $2)
+         ORDER BY u.nome LIMIT $3`,
+        [`%${texto.replace(/[\\%_]/g, (c) => `\\${c}`)}%`, texto, limite]
+    );
+    return rows.map((r) => r.usuario_id);
+}
+
 async function atualizarMatricula(usuarioId, matricula) {
     const { rows } = await pool.query(
         `UPDATE alunos SET matricula = $2 WHERE usuario_id = $1 RETURNING *`,
@@ -270,6 +284,7 @@ module.exports = {
     buscarPorUsuarioId,
     criar,
     buscarPorMatricula,
+    buscarIdsPorNomeOuMatricula,
     atualizarMatricula,
     atualizarCurso,
     listar,

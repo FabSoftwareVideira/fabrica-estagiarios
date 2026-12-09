@@ -180,7 +180,33 @@ async function revogarConexao(usuarioId, conexaoId) {
     return rowCount > 0;
 }
 
+// ── Registro das consultas da equipe ─────────────────────────────────────
+async function registrarConsulta({ usuarioId, conexaoId, ferramenta, alunoId = null, quantidade = null }) {
+    await pool.query(
+        'INSERT INTO mcp_consultas (usuario_id, conexao_id, ferramenta, aluno_id, quantidade) VALUES ($1, $2, $3, $4, $5)',
+        [usuarioId, conexaoId || null, ferramenta, alunoId, quantidade]
+    );
+}
+
+async function listarConsultas({ limite = 200 } = {}) {
+    const { rows } = await pool.query(
+        `SELECT q.id, q.ferramenta, q.quantidade, q.criada_em, q.aluno_id,
+                quem.nome AS usuario_nome, quem.email AS usuario_email, est.nome AS aluno_nome,
+                c.metadados->>'client_name' AS nome_cliente
+         FROM mcp_consultas q
+         JOIN usuarios quem ON quem.id = q.usuario_id
+         LEFT JOIN usuarios est ON est.id = q.aluno_id
+         LEFT JOIN mcp_conexoes x ON x.id = q.conexao_id
+         LEFT JOIN mcp_clientes c ON c.client_id = x.client_id
+         ORDER BY q.criada_em DESC, q.id DESC
+         LIMIT $1`,
+        [limite]
+    );
+    return rows;
+}
+
 module.exports = {
+    registrarConsulta, listarConsultas,
     buscarCliente, registrarCliente, autorizar, buscarCodigo, gastarCodigo, emitirTokens, renovar,
     verificarAcesso, revogarPorToken, listarConexoes, revogarConexao, hash,
 };

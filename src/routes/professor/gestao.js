@@ -10,6 +10,7 @@ const emails = require('../../controllers/professor/emails');
 const relatorioSemanal = require('../../controllers/professor/relatorioSemanal');
 const backups = require('../../controllers/professor/backups');
 const mailpit = require('../../controllers/professor/mailpit');
+const consultasIa = require('../../controllers/professor/consultasIa');
 
 router.get('/administracao', requireVisaoGeral, painel.administracao);
 router.get('/acompanhamento', requireVisaoGeral, acompanhamento.listar);
@@ -28,6 +29,8 @@ router.post('/administracao/backups/importar', requireAdmin, backups.importar);
 router.get('/administracao/backups/:nome', requireAdmin, backups.baixar);
 router.post('/administracao/backups/:nome/restaurar', requireAdmin, backups.restaurar);
 router.post('/administracao/backups/:nome/excluir', requireAdmin, backups.excluir);
+
+router.get('/administracao/consultas-ia', requireAdmin, consultasIa.listar);
 
 router.use('/administracao/mailpit', requireVisaoGeral, mailpit.repassar);
 

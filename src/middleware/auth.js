@@ -18,6 +18,21 @@ async function aguardandoAprovacao(aluno) {
     return aluno.status === 'lista_espera' && (await desligamentosModel.listar(aluno.usuario_id)).length === 0;
 }
 
+// Usuário com papéis, a partir de usuariosModel.buscarAcessoPorId. É o mesmo
+// objeto das telas (req.session.user) e do servidor MCP (src/mcp/rotas.js).
+function usuarioDoAcesso(acesso) {
+    return {
+        id: acesso.id,
+        tipo: acesso.tipo,
+        nome: acesso.nome,
+        email: acesso.email,
+        cargo: acesso.cargo || null,
+        papeis: papeisDoPerfil(acesso),
+        supervisorAprovado: acesso.supervisor_aprovado ?? true,
+        avatarEmoji: acesso.avatar_emoji || null,
+    };
+}
+
 async function attachUser(req, res, next) {
     res.locals.versaoSistema = versao; // rodapé
     if (req.session.user) {
@@ -30,13 +45,9 @@ async function attachUser(req, res, next) {
                 });
             }
 
-            req.session.user.tipo = acesso.tipo;
-            req.session.user.nome = acesso.nome;
-            req.session.user.email = acesso.email;
-            req.session.user.cargo = acesso.cargo || null;
-            req.session.user.papeis = papeisDoPerfil(acesso);
-            req.session.user.supervisorAprovado = acesso.supervisor_aprovado ?? true;
-            req.session.user.avatarEmoji = acesso.avatar_emoji || null;
+            // o id da sessão não muda: só os dados e os papéis são recarregados
+            const { id: _id, ...dados } = usuarioDoAcesso(acesso);
+            Object.assign(req.session.user, dados);
         } catch (erro) {
             return next(erro);
         }
@@ -211,6 +222,7 @@ function setFlash(req, type, message) {
 
 module.exports = {
     attachUser,
+    usuarioDoAcesso,
     requireAuth,
     requireRole,
     requireAdmin,

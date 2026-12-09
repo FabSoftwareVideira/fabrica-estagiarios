@@ -3,13 +3,7 @@
 // consentimento (src/mcp/rotas.js), que exige o login Google do sistema.
 const { InvalidGrantError, InvalidTokenError, InvalidTargetError } = require('@modelcontextprotocol/sdk/server/auth/errors.js');
 const oauth = require('../models/mcpOauth');
-const { ESCOPOS, ESCOPO_LEITURA, CAMINHO_CONSENTIMENTO } = require('./config');
-
-// Escopos pedidos que o sistema conhece; sem nenhum, o de leitura.
-function escoposConcedidos(pedidos) {
-    const conhecidos = (pedidos || []).filter((e) => ESCOPOS.includes(e));
-    return conhecidos.length ? [...new Set(conhecidos)] : [ESCOPO_LEITURA];
-}
+const { CAMINHO_CONSENTIMENTO } = require('./config');
 
 const mesmoRecurso = (a, b) => a.href.replace(/\/+$/, '') === b.href.replace(/\/+$/, '');
 
@@ -22,6 +16,7 @@ function criarProvedor({ recurso }) {
 
         // Pedido já validado pelo SDK (cliente, redirect_uri, PKCE S256): segue para a
         // tela de consentimento com os parâmetros na URL, que sobrevivem ao login.
+        // O escopo pedido é ignorado: vale o do papel de quem autoriza (escopoDoUsuario).
         async authorize(client, params, res) {
             if (params.resource && !mesmoRecurso(params.resource, recurso)) {
                 throw new InvalidTargetError('Este servidor de autorização só emite tokens para ' + recurso.href);
@@ -30,7 +25,6 @@ function criarProvedor({ recurso }) {
                 client_id: client.client_id,
                 redirect_uri: params.redirectUri,
                 code_challenge: params.codeChallenge,
-                scope: escoposConcedidos(params.scopes).join(' '),
                 resource: recurso.href,
             });
             if (params.state) consulta.set('state', params.state);
@@ -77,4 +71,4 @@ function criarProvedor({ recurso }) {
     };
 }
 
-module.exports = { criarProvedor, escoposConcedidos };
+module.exports = { criarProvedor };

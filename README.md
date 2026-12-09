@@ -68,5 +68,5 @@ Nunca envie ao repositório senhas, o arquivo `.env` ou dados reais de estudante
 - [Como o sistema funciona](docs/funcionamento.md): papéis, etapas do estágio, fichas, banca e e-mails
 - [Deploy](docs/deploy.md): produção e homologação no Dokploy
 - [Backup e restauração](docs/backup.md)
-- [Assistentes de IA (MCP)](docs/mcp.md): consulta do estágio pelo Claude e pelo ChatGPT
+- [Assistentes de IA (MCP)](docs/mcp.md): consulta dos estágios pelo Claude e pelo ChatGPT, por estudantes e pela equipe
 - [Lembretes de atividades](docs/lembretes.md): diagnóstico do envio de e-mails

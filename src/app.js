@@ -44,6 +44,7 @@ app.use(cabecalhosSeguranca({ https: isProd }));
 // leitores de corpo, da sessão e da verificação de origem. Ver docs/mcp.md.
 const mcp = configuracaoMcp();
 app.locals.mcpHabilitado = Boolean(mcp);
+app.locals.mcpEquipeHabilitado = require('./mcp/config').mcpEquipeHabilitado();
 if (mcp) app.use(rotasMcp.rotasProtocolo(mcp));
 
 app.use(lerJson);
