@@ -1,5 +1,6 @@
 // Registro das atividades do estágio pelo estudante.
 const { setFlash } = require('../../middleware/auth');
+const { vozAtiva } = require('../../services/vozAtividade');
 const { diaSugerido, horarioSugerido, descricoesRecentes } = require('../../utils/sugestaoAtividade');
 const { avisar } = require('../../services/notificacoes');
 const atividadesModel = require('../../models/atividades');
@@ -50,8 +51,11 @@ async function nova(req, res) {
             horarioAutomatico = true;
         }
     }
+    // o microfone fica bloqueado em todo o sistema, menos nesta tela
+    if (vozAtiva()) res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
     res.render('aluno_nova_atividade', {
         formData,
+        voz: vozAtiva(),
         horarioAutomatico,
         descricoesRecentes: descricoesRecentes(atividades),
         calendario: dadosCalendario(atividades),

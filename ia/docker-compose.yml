@@ -1,0 +1,47 @@
+# Whisper (fala em texto) na GPU, para o botão "Falar a atividade". É um projeto
+# separado no Dokploy: não reinicia a cada deploy do sistema e atende a produção e a
+# homologação. Passo a passo em docs/voz.md.
+#
+# Usa a rede "ollama-shared", criada pelo projeto do Ollama do fabrica-planos.
+# Sem "ports": só os containers dessa rede alcançam o serviço (whisper:9000).
+#
+name: fabrica-estagiarios-ia
+
+services:
+  whisper:
+    image: onerahmet/openai-whisper-asr-webservice:v1.9.1-gpu
+    restart: unless-stopped
+    environment:
+      ASR_ENGINE: faster_whisper
+      ASR_MODEL: ${WHISPER_MODELO:-large-v3-turbo}
+      ASR_DEVICE: cuda
+      ASR_QUANTIZATION: ${WHISPER_PRECISAO:-float16}
+    volumes:
+      # modelo baixado na primeira subida
+      - whisper-modelos:/root/.cache
+    networks:
+      - ollama-shared
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "${WHISPER_CPUS:-2}"
+          memory: ${WHISPER_MEMORIA:-6g}
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  whisper-modelos:
+
+networks:
+  ollama-shared:
+    external: true

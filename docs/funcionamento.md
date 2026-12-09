@@ -35,6 +35,7 @@ Aprovam o estágio o orientador escolhido, o setor de estágios e o administrado
 ## Atividades
 
 - O estudante registra atividades em qualquer dia, exceto domingo, até 6 horas por dia. A escala de horários é só uma referência.
+- A tela já sugere o próximo dia e o horário da escala. Com a IA ativada, ele também pode [falar a atividade](voz.md). Ele sempre confere e salva.
 - O supervisor valida ou invalida cada atividade. Só as validadas contam.
 - Ao completar a carga horária, o estágio passa para a etapa final: fichas, relatório e banca.
 

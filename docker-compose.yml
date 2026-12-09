@@ -114,6 +114,7 @@ services:
     networks:
       - default
       - dokploy-network
+      - ollama-shared # IA do "Falar a atividade" (docs/voz.md)
     restart: unless-stopped
     # /health confere o app e a conexão com o banco (a imagem alpine tem o wget do busybox)
     healthcheck:
@@ -229,4 +230,7 @@ volumes:
 networks:
   # Rede do Traefik do Dokploy (criada na instalação do Dokploy)
   dokploy-network:
+    external: true
+  # Rede do Ollama (projeto do fabrica-planos) e do Whisper (ia/docker-compose.yml)
+  ollama-shared:
     external: true

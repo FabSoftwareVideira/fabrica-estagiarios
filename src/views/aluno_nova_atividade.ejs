@@ -61,6 +61,17 @@
                 <% } %>
                 <form action="<%= modoEdicao ? `/aluno/atividade/${atividadeId}/editar` : '/aluno/nova-atividade' %>" method="POST" <%- modoEdicao ? '' : 'data-nova-atividade' %> <%- locals.horarioAutomatico ? 'data-horario-automatico' : '' %>>
                     <input type="hidden" name="versao_estagio" value="<%= versaoEstagio %>">
+                    <% if (locals.voz) { %>
+                        <div class="voz" data-voz hidden>
+                            <div class="voz-acoes">
+                                <button type="button" class="btn btn-secondary" data-voz-botao><%- icone('microfone') %> <span data-voz-rotulo>Falar a atividade</span></button>
+                                <button type="button" class="voz-cancelar" data-voz-cancelar hidden>Cancelar</button>
+                                <span class="text-muted" data-voz-tempo hidden></span>
+                            </div>
+                            <p class="text-muted">Exemplo: “Ontem, das 8 ao meio-dia, formatei três computadores.” O áudio é processado no servidor do campus e não fica guardado.</p>
+                            <p class="voz-aviso" data-voz-aviso role="status"></p>
+                        </div>
+                    <% } %>
                     <label for="data">Dia</label>
                     <input type="date" id="data" name="data" required value="<%= formData.data || '' %>">
 
@@ -114,5 +125,6 @@
     </main>
 
     <%- include('partials/footer') %>
+    <% if (locals.voz) { %><script src="/js/voz.js" defer></script><% } %>
 </body>
 </html>
