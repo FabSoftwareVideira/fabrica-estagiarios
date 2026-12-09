@@ -6,6 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Acompanhe atividades, horas e etapas do estágio em um só lugar.">
     <title>Controle de Estágio · IFC Campus Videira</title>
+    <% if (enderecoPublico) { %>
+        <%# prévia ao enviar o link no WhatsApp e em outros aplicativos: exige endereços completos %>
+        <meta property="og:type" content="website">
+        <meta property="og:locale" content="pt_BR">
+        <meta property="og:site_name" content="IFC Campus Videira">
+        <meta property="og:title" content="Controle de Estágio · IFC Campus Videira">
+        <meta property="og:description" content="Acompanhe atividades, horas e etapas do estágio em um só lugar.">
+        <meta property="og:url" content="<%= enderecoPublico %>/">
+        <meta property="og:image" content="<%= enderecoPublico %>/img/previa-link.png">
+        <meta property="og:image:type" content="image/png">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta property="og:image:alt" content="Controle de Estágio do IFC Campus Videira">
+        <meta name="twitter:card" content="summary_large_image">
+    <% } %>
     <script src="/js/theme.js"></script>
     <%- include('partials/estilos') %>
 </head>
@@ -165,6 +180,7 @@
         </main>
 
         <%- include('partials/footer') %>
+        <script src="/js/inicio.js" defer></script>
 </body>
 
 </html>

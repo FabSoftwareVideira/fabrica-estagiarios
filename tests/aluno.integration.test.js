@@ -35,6 +35,21 @@ test('só estudantes entram na área /aluno; quem não entrou vai para o login',
     assert.equal((await amb.pedir('/aluno/atividades', { como: ana })).local, '/aluno/dashboard?aba=atividades');
 });
 
+test('painel: conquistas e previsão de término no estágio em andamento; arquivado não tem previsão', async () => {
+    await amb.sql(`INSERT INTO atividades (aluno_id, data, hora_inicio, hora_fim, horas, descricao, status_validacao, avaliado_por)
+        SELECT $1, CURRENT_DATE - 7 * n, '08:00', '14:00', 6, 'Manejo', 'validada', 13 FROM generate_series(1, 5) n`, [ana]);
+    const painel = await (await amb.pedir('/aluno/dashboard', { como: ana })).text();
+    assert.match(painel, /você completa as horas por volta de <strong>\d+ de /);
+    assert.match(painel, /Você já cumpriu um quarto das horas/);
+    assert.equal(painel.match(/\(alcançada\)/g).length, 2);
+
+    const concluido = await (await amb.pedir('/aluno/dashboard', { como: bruno })).text();
+    assert.match(concluido, /você completou as horas do estágio/);
+    assert.doesNotMatch(concluido, /por volta de/);
+    const arquivado = await (await amb.pedir('/aluno/dashboard', { como: eva })).text();
+    assert.doesNotMatch(arquivado, /por volta de/);
+});
+
 test('conta desativada perde a sessão no próximo acesso', async () => {
     await amb.sql('UPDATE usuarios SET ativo = false WHERE id = $1', [ana]);
     const resposta = await amb.pedir('/aluno/dashboard', { como: ana });

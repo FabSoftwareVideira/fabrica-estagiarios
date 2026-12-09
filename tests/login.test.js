@@ -41,6 +41,21 @@ for (const ambiente of ['production', 'development']) {
     });
 }
 
+test('prévia do link: usa o endereço público de APP_URL e some quando ele não é válido', async (t) => {
+    const original = process.env.APP_URL;
+    t.after(() => { if (original === undefined) delete process.env.APP_URL; else process.env.APP_URL = original; });
+    process.env.APP_URL = 'https://estagios.example.test/';
+    const pagina = await (await fetch(`${url}/`)).text();
+    assert.match(pagina, /property="og:image" content="https:\/\/estagios\.example\.test\/img\/previa-link\.png"/);
+    assert.match(pagina, /property="og:url" content="https:\/\/estagios\.example\.test\/"/);
+    assert.ok(require('node:fs').existsSync(path.join(__dirname, '../src/public/img/previa-link.png')));
+
+    for (const invalido of ['', 'estagios']) {
+        process.env.APP_URL = invalido;
+        assert.doesNotMatch(await (await fetch(`${url}/`)).text(), /og:image/);
+    }
+});
+
 test('aviso de privacidade e cookies: público, com link discreto no rodapé', async () => {
     const aviso = await fetch(`${url}/privacidade`);
     assert.equal(aviso.status, 200);

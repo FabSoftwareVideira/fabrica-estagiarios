@@ -83,6 +83,18 @@ html.alto-contraste .horas-grandes { color: #ffd700; }
 .proximo-passo .btn:hover { background: #95d219; border-color: #95d219; color: #0b2300; }
 html.alto-contraste .proximo-passo { background: #000; border-color: #ffd700; }
 
+/* Previsão de término e conquistas, no painel do estudante */
+.previsao-termino { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; font-size: 15px; }
+.previsao-termino svg { flex: none; width: 18px; height: 18px; margin-top: 3px; color: var(--azul-700); }
+.conquistas { display: grid; gap: 8px; margin-top: 14px; font-size: 15px; }
+.conquistas ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.conquistas li {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 1px dashed var(--borda);
+  border-radius: var(--raio-chip); color: var(--texto-suave); font-size: 13px; font-weight: 600;
+}
+.conquistas li.feito { border: 1px solid var(--verde-600); background: var(--verde-100); color: var(--verde-700); }
+.conquistas li svg { width: 14px; height: 14px; }
+
 /* Trilha do estágio */
 .trilha { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 18px 0 4px; counter-reset: etapa; }
 .trilha li { position: relative; text-align: center; font-size: 13px; font-weight: 600; color: var(--texto-suave); padding-top: 38px; }

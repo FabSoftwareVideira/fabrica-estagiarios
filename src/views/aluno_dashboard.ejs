@@ -86,6 +86,21 @@
                     <span><i></i> Faltam: <%= horasRestantes %>h</span>
                 </div>
 
+                <% if (previsaoTermino) { %>
+                    <p class="previsao-termino"><%- icone('calendario') %> <span>No ritmo das últimas semanas, você completa as horas por volta de <strong><%= previsaoTermino %></strong>.</span></p>
+                <% } %>
+
+                <% if (conquistas && !encerrado) { %>
+                    <div class="conquistas">
+                        <% if (conquistas.mensagem) { %><p><strong><%= conquistas.mensagem %></strong></p><% } %>
+                        <ul aria-label="Conquistas do estágio">
+                            <% conquistas.marcos.forEach((marco) => { %>
+                                <li class="<%= marco.feito ? 'feito' : '' %>"><% if (marco.feito) { %><%- icone('check') %><% } %><%= marco.nome %><span class="sr-only"><%= marco.feito ? ' (alcançada)' : ' (ainda não)' %></span></li>
+                            <% }) %>
+                        </ul>
+                    </div>
+                <% } %>
+
                 <ol class="trilha" aria-label="Etapas do estágio">
                     <% etapas.forEach((nome, i) => { %>
                         <li class="<%= i < etapa ? 'feita' : (i === etapa ? 'atual' : '') %>" <%- i === etapa ? 'aria-current="step"' : '' %>><%= nome %></li>

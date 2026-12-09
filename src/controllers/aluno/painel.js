@@ -10,6 +10,7 @@ const bancasModel = require('../../models/bancas');
 const { SITUACOES_BANCA } = require('../../utils/bancas');
 const faresModel = require('../../models/fares');
 const { dataLocalIso } = require('../../utils/datas');
+const { conquistas, previsaoTermino } = require('../../utils/progressoEstagio');
 const { DIAS_TRABALHO } = require('../../utils/horarioTrabalho');
 const relatoriosModel = require('../../models/relatorios');
 const { SITUACOES_RELATORIO } = require('../../config/relatorio');
@@ -28,6 +29,8 @@ async function dashboard(req, res) {
     const cargaHoraria = aluno.carga_horaria;
     const percentual = cargaHoraria > 0 ? Math.min(100, Math.round((horasRealizadas / cargaHoraria) * 100)) : 0;
 
+    const progresso = { horasRealizadas, horasPendentes, cargaHoraria, atividades };
+
     res.render('aluno_dashboard', {
         aluno,
         // na lista de espera, o estudante cadastra o próprio estágio para o setor aprovar
@@ -45,6 +48,8 @@ async function dashboard(req, res) {
         cargaHoraria,
         horasRestantes: Math.max(0, cargaHoraria - horasRealizadas),
         percentual,
+        conquistas: aluno.status === 'lista_espera' ? null : conquistas(progresso),
+        previsaoTermino: aluno.status === 'em_andamento' && !aluno.arquivado ? previsaoTermino(progresso) : null,
         encerrado: Boolean(aluno.encerrado_em),
         fareSalva: aluno.encerrado_em ? await faresModel.buscarPorAluno(req.session.user.id) : null,
         calendario: dadosCalendario(atividades),

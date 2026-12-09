@@ -6,7 +6,8 @@ router.get('/', (req, res) => {
     if (req.session.user) {
         return res.redirect(req.session.user.tipo === 'professor' ? '/professor/dashboard' : '/aluno/dashboard');
     }
-    res.render('login');
+    const { APP_URL } = process.env;
+    res.render('login', { enderecoPublico: URL.canParse(APP_URL) ? new URL(APP_URL).origin : null });
 });
 
 // Aviso de privacidade e cookies (LGPD): público, inclusive para quem ainda não entrou
