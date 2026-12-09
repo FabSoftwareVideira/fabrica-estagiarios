@@ -33,11 +33,25 @@
                         </li>
                     <% }) %>
                 </ul>
-                <p class="text-muted"><small><strong>Desconectar</strong> corta o acesso na hora, mas o conector continua na lista do assistente
-                    (sem funcionar) até você removê-lo lá:
-                    <a href="<%= mcpConexao.conectoresClaude %>" target="_blank" rel="noopener">conectores do Claude</a> ·
-                    <a href="<%= mcpConexao.chatgpt %>" target="_blank" rel="noopener">conectores do ChatGPT</a> ·
-                    <a href="<%= mcpConexao.gemini %>" target="_blank" rel="noopener">Gemini</a> (Configurações → Apps conectados).</small></p>
+            <% } %>
+
+            <% if (desconectado) { %>
+                <div class="aviso aviso-info aviso-remover" role="status">
+                    <%- icone('info') %>
+                    <div>
+                        <strong>Acesso cortado. Falta remover o conector no assistente.</strong>
+                        <p>O assistente já não consegue consultar os dados de estágio, mas o conector continua na lista dele, sem
+                            funcionar. O sistema não consegue apagá-lo por você: remova-o lá.</p>
+                        <%- include('partials/mcp_remover', { conexao: mcpConexao }) %>
+                    </div>
+                </div>
+            <% } else if (conexoes.length) { %>
+                <details class="mcp-remover-ajuda">
+                    <summary>Desconectar também tira o conector do Claude, do ChatGPT ou do Gemini?</summary>
+                    <p>Não. Desconectar aqui corta o acesso na hora, mas o conector continua na lista do assistente, sem funcionar,
+                        até você removê-lo lá.</p>
+                    <%- include('partials/mcp_remover', { conexao: mcpConexao }) %>
+                </details>
             <% } %>
         </section>
 

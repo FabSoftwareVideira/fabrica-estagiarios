@@ -20,6 +20,7 @@ test('desligado: rotas do MCP e do OAuth não existem e o perfil não mostra o a
     }
     assert.equal((await amb.pedir('/mcp', { corpo: {} })).status, 404);
     assert.doesNotMatch(await (await amb.pedir('/perfil', { como: PESSOAS.ana })).text(), /Assistentes conectados/);
+    assert.doesNotMatch(await (await amb.pedir('/aluno/dashboard', { como: PESSOAS.ana })).text(), /conta\/assistentes/);
 });
 
 test('configuração: APP_URL precisa ser o endereço do site, sem caminho', () => {

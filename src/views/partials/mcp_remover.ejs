@@ -1,0 +1,7 @@
+<%# Onde remover o conector em cada assistente. Recebe conexao (app.locals.mcpConexao). %>
+<div class="mcp-remover-links">
+    <a href="<%= conexao.conectoresClaude %>" class="btn btn-secondary btn-pequeno" target="_blank" rel="noopener">Conectores do Claude <%- icone('externo') %></a>
+    <a href="<%= conexao.chatgpt %>" class="btn btn-secondary btn-pequeno" target="_blank" rel="noopener">Conectores do ChatGPT <%- icone('externo') %></a>
+    <a href="<%= conexao.gemini %>" class="btn btn-secondary btn-pequeno" target="_blank" rel="noopener">Gemini <%- icone('externo') %></a>
+</div>
+<p class="text-muted"><small>No Gemini, fica em Configurações → Apps conectados.</small></p>

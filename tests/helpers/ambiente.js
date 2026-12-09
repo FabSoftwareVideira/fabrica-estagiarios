@@ -132,6 +132,7 @@ async function criarAmbiente({ antesDasRotas } = {}) {
     const rotasMcp = require('../../src/mcp/rotas');
     app.locals.mcpHabilitado = Boolean(mcp);
     app.locals.mcpEquipeHabilitado = require('../../src/mcp/config').mcpEquipeHabilitado();
+    app.locals.mcpPodeConectar = mcp ? (user) => Boolean(require('../../src/mcp/config').escopoDoUsuario(user)) : null;
     app.locals.mcpConexao = mcp ? require('../../src/mcp/config').linksDeConexao(mcp.recurso) : null;
     if (mcp) app.use(rotasMcp.rotasProtocolo(mcp, { limites: false }));
     app.use(require('../../src/middleware/seguranca').lerJson);

@@ -87,6 +87,10 @@
                     </button>
                     <div class="nav-user-dropdown" id="menu-usuario" hidden>
                         <a href="/perfil" class="nav-user-item"><%- icone('usuario') %> Meu perfil</a>
+                        <%# assistentes de IA (MCP): só para quem pode conectar, conforme as variáveis %>
+                        <% if (locals.mcpPodeConectar && mcpPodeConectar(user)) { %>
+                            <a href="/conta/assistentes" class="nav-user-item"><%- icone('assistente') %> Assistentes de IA</a>
+                        <% } %>
                         <%# administrador e setor de estágios: configurações ficam na Administração %>
                         <% if (user.cargo === 'admin' || (user.papeis && user.papeis.servidor && user.cargo !== 'supervisor')) { %>
                             <a href="/professor/administracao" class="nav-user-item"><%- icone('escudo') %> Administração</a>

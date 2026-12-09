@@ -198,4 +198,8 @@ test('o professor vê e desconecta os próprios assistentes no perfil', async ()
     const tela = await (await amb.pedir('/conta/assistentes', { como: orientadora })).text();
     assert.match(tela, /os estágios que você acompanha/);
     assert.match(tela, /Assistente de Teste/);
+
+    const itemDoMenu = /href="\/conta\/assistentes" class="nav-user-item"/;
+    assert.match(await (await amb.pedir('/professor/dashboard', { como: orientadora })).text(), itemDoMenu);
+    assert.doesNotMatch(await (await amb.pedir('/professor/dashboard', { como: externo })).text(), itemDoMenu);
 });

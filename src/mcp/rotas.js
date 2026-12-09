@@ -169,6 +169,8 @@ function rotasTelas({ recurso }, { entrarComGoogle }) {
     router.get('/conta/assistentes', exigirQuemConecta, async (req, res) => {
         res.render('mcp_assistentes', {
             conexoes: await oauth.listarConexoes(req.session.user.id),
+            // depois de desconectar: lembra de remover o conector no próprio assistente
+            desconectado: req.query.desconectado === '1',
             equipe: escopoDoUsuario(req.session.user) === ESCOPO_EQUIPE,
         });
     });
@@ -176,10 +178,11 @@ function rotasTelas({ recurso }, { entrarComGoogle }) {
     router.post('/conta/assistentes/:id/revogar', exigirQuemConecta, async (req, res) => {
         const id = Number(req.params.id);
         const revogada = Number.isInteger(id) && await oauth.revogarConexao(req.session.user.id, id);
-        setFlash(req, revogada ? 'success' : 'error', revogada
-            ? 'Acesso cortado: o assistente não consegue mais consultar os dados de estágio. Para tirá-lo da lista do Claude ou do ChatGPT, remova o conector lá também (Claude, ChatGPT ou Gemini).'
-            : 'Conexão não encontrada.');
-        res.redirect('/conta/assistentes');
+        if (!revogada) {
+            setFlash(req, 'error', 'Conexão não encontrada.');
+            return res.redirect('/conta/assistentes');
+        }
+        res.redirect('/conta/assistentes?desconectado=1');
     });
 
     return router;

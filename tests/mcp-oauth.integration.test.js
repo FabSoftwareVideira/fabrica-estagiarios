@@ -180,8 +180,10 @@ test('o estudante vê e desconecta os assistentes; o assistente também pode rev
     assert.equal(tela.status, 200);
     const html = await tela.text();
     assert.match(html, /Assistente de Teste/);
-    assert.match(html, /continua na lista do assistente/);
+    // com conexão: a dúvida "desconectar tira do assistente?" fica à mão, recolhida
+    assert.match(html, /Desconectar também tira o conector/);
     assert.match(html, /href="https:\/\/claude\.ai\/customize\/connectors"/);
+    assert.match(html, /id="endereco-mcp" value="http:\/\/localhost\/mcp"/);
     assert.match(html, /data-copiar="http:\/\/localhost\/mcp"/);
     assert.match(html, /Modo desenvolvedor/);
     assert.match(html, /Abrir o Gemini/);
@@ -198,9 +200,14 @@ test('o estudante vê e desconecta os assistentes; o assistente também pode rev
     assert.equal((await ia.rpc(tokens.access_token, 'tools/list')).status, 200);
 
     const r = await amb.pedir(`/conta/assistentes/${id}/revogar`, { como: ana, corpo: {} });
-    assert.equal(r.local, '/conta/assistentes');
+    assert.equal(r.local, '/conta/assistentes?desconectado=1');
     assert.equal((await ia.rpc(tokens.access_token, 'tools/list')).status, 401);
-    assert.doesNotMatch(await (await amb.pedir('/conta/assistentes', { como: ana })).text(), /Assistente de Teste/);
+    // sem conexões, o aviso de remover no assistente continua aparecendo
+    const depois = await (await amb.pedir(r.local, { como: ana })).text();
+    assert.doesNotMatch(depois, /Assistente de Teste/);
+    assert.match(depois, /Falta remover o conector no assistente/);
+    assert.match(depois, /Conectores do ChatGPT/);
+    assert.doesNotMatch(await (await amb.pedir('/conta/assistentes', { como: ana })).text(), /Falta remover o conector/);
 
     const segunda = await ia.conectar(ana);
     const revogado = await ia.json('/revoke', { form: { token: segunda.tokens.refresh_token, client_id: segunda.cliente.client_id } });
@@ -211,4 +218,11 @@ test('o estudante vê e desconecta os assistentes; o assistente também pode rev
 test('professor não abre a tela de assistentes conectados', async () => {
     assert.equal((await amb.pedir('/conta/assistentes', { como: orientadora })).status, 404);
     assert.equal((await amb.pedir('/conta/assistentes')).local, '/login');
+});
+
+test('menu da conta leva aos assistentes de IA de qualquer tela, só para quem pode conectar', async () => {
+    const itemDoMenu = /href="\/conta\/assistentes" class="nav-user-item"/;
+    assert.match(await (await amb.pedir('/aluno/dashboard', { como: ana })).text(), itemDoMenu);
+    // equipe desligada neste arquivo: professor não vê o item
+    assert.doesNotMatch(await (await amb.pedir('/professor/dashboard', { como: orientadora })).text(), itemDoMenu);
 });
