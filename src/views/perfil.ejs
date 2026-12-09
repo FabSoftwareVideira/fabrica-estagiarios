@@ -78,7 +78,12 @@
                 <section class="card" aria-labelledby="titulo-assistentes">
                     <h2 id="titulo-assistentes">Assistentes de IA</h2>
                     <p>Consulte <%= usuario.tipo === 'aluno' ? 'o seu estágio' : 'os estágios que você acompanha' %> pelo ChatGPT ou pelo Claude e veja quais assistentes estão conectados.</p>
-                    <a href="/conta/assistentes" class="btn btn-secondary">Assistentes conectados</a>
+                    <div class="perfil-acoes perfil-acoes-esquerda">
+                        <% if (locals.mcpConexao && mcpConexao.claude) { %>
+                            <a href="<%= mcpConexao.claude %>" class="btn btn-success" target="_blank" rel="noopener">Adicionar ao Claude <%- icone('externo') %></a>
+                        <% } %>
+                        <a href="/conta/assistentes" class="btn btn-secondary">Conectar e ver assistentes</a>
+                    </div>
                 </section>
             <% } %>
 

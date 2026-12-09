@@ -169,7 +169,6 @@ function rotasTelas({ recurso }, { entrarComGoogle }) {
     router.get('/conta/assistentes', exigirQuemConecta, async (req, res) => {
         res.render('mcp_assistentes', {
             conexoes: await oauth.listarConexoes(req.session.user.id),
-            enderecoMcp: recurso.href,
             equipe: escopoDoUsuario(req.session.user) === ESCOPO_EQUIPE,
         });
     });

@@ -180,7 +180,12 @@ test('o estudante vê e desconecta os assistentes; o assistente também pode rev
     assert.equal(tela.status, 200);
     const html = await tela.text();
     assert.match(html, /Assistente de Teste/);
-    assert.match(html, /http:\/\/localhost\/mcp/);
+    assert.match(html, /data-copiar="http:\/\/localhost\/mcp"/);
+    assert.match(html, /Modo desenvolvedor/);
+    // em localhost o claude.ai não alcança o servidor: sem o botão
+    assert.doesNotMatch(html, /claude\.ai\/customize/);
+    assert.match(html, /claude mcp add --transport http estagio http:\/\/localhost\/mcp/);
+    assert.match(await (await amb.pedir('/perfil', { como: ana })).text(), /Conectar e ver assistentes/);
 
     const [{ id }] = await amb.sql('SELECT id FROM mcp_conexoes WHERE usuario_id = $1', [ana]);
     // outra pessoa não revoga a conexão de Ana

@@ -37,10 +37,8 @@
         </section>
 
         <section class="card" aria-labelledby="titulo-como-conectar">
-            <h2 id="titulo-como-conectar">Como conectar</h2>
-            <p>No Claude ou no ChatGPT, adicione um conector personalizado com o endereço abaixo e entre com a sua conta Google quando ele pedir.</p>
-            <p><code><%= enderecoMcp %></code></p>
-            <p class="text-muted"><%= equipe ? 'Depois, pergunte, por exemplo: “Quais estagiários têm pendências?” ou “O que eu preciso fazer esta semana?”.' : 'Depois, pergunte, por exemplo: “Quantas horas faltam no meu estágio?” ou “O que falta para eu concluir?”.' %></p>
+            <h2 id="titulo-como-conectar">Conectar um assistente</h2>
+            <%- include('partials/mcp_conectar', { conexao: mcpConexao, equipe }) %>
         </section>
     </main>
 

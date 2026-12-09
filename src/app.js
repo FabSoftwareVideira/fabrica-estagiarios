@@ -45,6 +45,7 @@ app.use(cabecalhosSeguranca({ https: isProd }));
 const mcp = configuracaoMcp();
 app.locals.mcpHabilitado = Boolean(mcp);
 app.locals.mcpEquipeHabilitado = require('./mcp/config').mcpEquipeHabilitado();
+app.locals.mcpConexao = mcp ? require('./mcp/config').linksDeConexao(mcp.recurso) : null;
 if (mcp) app.use(rotasMcp.rotasProtocolo(mcp));
 
 app.use(lerJson);

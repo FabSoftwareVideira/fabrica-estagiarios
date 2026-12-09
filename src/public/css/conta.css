@@ -132,3 +132,12 @@ html.alto-contraste .curso-ambar { --curso-cor: #ffd700; }
   box-shadow: var(--sombra-alta); font-size: 16px;
 }
 .fab:hover { background: var(--verde-700); border-color: var(--verde-700); }
+
+/* Vincular assistente de IA (Assistentes conectados) */
+.conectar-ia { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 12px 0; }
+.conectar-ia-opcao { border: 1px solid var(--borda-suave); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.conectar-ia-opcao h3 { margin: 0; font-size: 17px; }
+.conectar-ia-opcao ol { padding-left: 20px; display: grid; gap: 4px; margin: 0; }
+.conectar-ia-opcao code { word-break: break-all; }
+.btn-pequeno { padding: 4px 10px; font-size: 13px; min-height: 0; }
+.perfil-acoes-esquerda { justify-content: flex-start; }

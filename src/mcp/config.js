@@ -44,7 +44,30 @@ function configuracaoMcp() {
     };
 }
 
+// O que a tela "Assistentes conectados" e o perfil oferecem para vincular.
+// O claude.ai abre o "Adicionar conector personalizado" já preenchido por este
+// link (https://claude.com/docs/connectors/custom/add-unlisted). Ele só alcança
+// endereços públicos, sem porta: em localhost o botão não aparece.
+// O ChatGPT não tem link de instalação: a tela mostra o endereço para copiar.
+const NOME_CONECTOR = 'Estágio IFC Videira';
+
+function linksDeConexao(recurso) {
+    const endereco = recurso.href;
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(recurso.hostname) || recurso.hostname.endsWith('.localhost');
+    const claudeAlcanca = recurso.protocol === 'https:' && !recurso.port && !local;
+    const claude = new URL('https://claude.ai/customize/connectors');
+    claude.searchParams.set('modal', 'add-custom-connector');
+    claude.searchParams.set('connectorName', NOME_CONECTOR);
+    claude.searchParams.set('connectorUrl', endereco);
+    return {
+        nome: NOME_CONECTOR,
+        endereco,
+        claude: claudeAlcanca ? claude.href : null,
+        comandoClaudeCode: `claude mcp add --transport http estagio ${endereco}`,
+    };
+}
+
 module.exports = {
-    ESCOPO_LEITURA, ESCOPO_EQUIPE, CAMINHO_MCP, CAMINHO_CONSENTIMENTO,
-    mcpHabilitado, mcpEquipeHabilitado, escopoDoUsuario, configuracaoMcp,
+    ESCOPO_LEITURA, ESCOPO_EQUIPE, CAMINHO_MCP, CAMINHO_CONSENTIMENTO, NOME_CONECTOR,
+    mcpHabilitado, mcpEquipeHabilitado, escopoDoUsuario, configuracaoMcp, linksDeConexao,
 };

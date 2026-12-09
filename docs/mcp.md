@@ -55,9 +55,22 @@ apaga o registro. As consultas do estudante ao próprio estágio não são regis
 
 ## Como conectar
 
-A pessoa (estudante ou equipe) faz isso uma vez. O endereço também aparece em **Meu perfil → Assistentes conectados**.
+A pessoa (estudante ou equipe) faz isso uma vez, a partir de **Meu perfil → Assistentes de IA** ou da tela
+**Assistentes conectados** (`/conta/assistentes`). Ali ficam:
+
+- **Adicionar ao Claude**: abre o claude.ai com o "Adicionar conector personalizado" já preenchido (nome e endereço),
+  pelo [link de conector não listado](https://claude.com/docs/connectors/custom/add-unlisted). A pessoa confirma no
+  Claude e clica em **Permitir** na tela do sistema. O botão só aparece quando `APP_URL` é HTTPS, sem porta e fora
+  de `localhost`, porque o claude.ai não alcança outros endereços. Também aparece no card do perfil.
+- **ChatGPT**: a OpenAI não tem link de instalação. A tela mostra os passos e um botão **Copiar endereço**.
+- **Outros assistentes**: o endereço e o comando do Claude Code, com botões de copiar.
+
+Os links são montados por `linksDeConexao` (`src/mcp/config.js`) a partir de `APP_URL`, então cada ambiente gera os
+seus.
 
 ### Claude (claude.ai, Claude Desktop e celular)
+
+Pelo botão **Adicionar ao Claude**, ou à mão:
 
 1. **Configurações → Conectores → Adicionar conector personalizado**.
 2. Nome: `Estágio IFC Videira`. URL: `https://<domínio>/mcp`. Deixe em branco o Client ID e o segredo, nas opções
