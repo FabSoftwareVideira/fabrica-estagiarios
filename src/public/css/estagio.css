@@ -207,7 +207,7 @@ html.alto-contraste .cal-titulo { color: #ffd700; }
 .cal-nav button { width: 44px; min-width: 44px; padding: 0; min-height: 44px; background: var(--azul-50); border-color: var(--azul-100); color: var(--azul-800); }
 .cal-nav button:hover { background: var(--azul-100); border-color: var(--azul-200); color: var(--azul-900); }
 .cal-nav button.cal-hoje { width: auto; padding: 0 14px; font-size: 14px; }
-.cal-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-semana { text-align: center; font-size: 13px; font-weight: 700; color: var(--texto-suave); padding: 6px 0; }
 .cal-semana.fim { opacity: 0.55; }
 .cal-dia {
