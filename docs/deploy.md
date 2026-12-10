@@ -6,7 +6,7 @@ A produção e a homologação rodam na mesma VPS, com [Dokploy](https://dokploy
 |---|---|---|
 | Arquivo | `docker-compose.yml` | `docker-compose.homologacao.yml` |
 | Variáveis | `.env.sample` | `.env.sample.homologacao` |
-| Publica com | push na `main` ou tag `v*` | push na `homologacao` |
+| Publica com | push na `main` | push na `homologacao` |
 | Workflow | `deploy.yml` | `deploy-homologacao.yml` |
 
 O GitHub Actions roda os testes e, se passarem, pede o deploy ao Dokploy. As migrações do banco são aplicadas antes de o sistema subir; se falharem, ele não sobe.
@@ -71,6 +71,20 @@ Configuração, feita uma vez:
 6. No GitHub, crie o secret `DOKPLOY_COMPOSE_ID_HOMOLOGACAO` com o id do recurso e a variável `URL_HOMOLOGACAO` com o endereço público da homologação.
 
 Para usar, envie as alterações para a branch `homologacao`, confira e faça o merge na `main`.
+
+### Levar da homologação para a produção
+
+Use merge *fast-forward*, para a `main` receber exatamente o commit que já foi testado:
+
+```bash
+git checkout main
+git merge --ff-only homologacao
+git push origin main
+```
+
+O deploy de produção vê que aquele commit já passou no workflow de homologação e pula os testes, indo direto para o deploy. Se o commit for outro (hotfix direto na `main` ou merge que cria commit novo), os testes rodam completos antes. Para forçar os testes, dispare o workflow à mão (**Actions › Deploy de produção › Run workflow**) e marque *Rodar os testes*.
+
+Tags `v*` servem só para marcar a versão (`git tag v0.1.25 && git push origin v0.1.25`); elas não disparam outro deploy.
 
 ### Levar os dados da produção
 

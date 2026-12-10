@@ -16,14 +16,23 @@ name: Deploy de produção
 #   URL_PRODUCAO  endereço público da produção, ex.: https://estagios.exemplo.br
 # Com ela, o workflow espera a versão nova entrar no ar e falha se não entrar em
 # 15 minutos (por exemplo, quando o serviço migrar barra uma variável de ambiente).
+#
+# Commit que já passou na homologação (mesmo SHA, ou seja, merge fast-forward da
+# branch homologacao) não roda os testes de novo. Hotfix direto na main, ou merge que
+# gera commit novo, roda os testes completos. Ao disparar à mão dá para forçar os testes.
+#
+# Só o push na main publica. Tags v* marcam a versão, mas não disparam outro deploy.
 
 on:
   push:
-    tags:
-      - "v*"
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      forcar_testes:
+        description: Rodar os testes mesmo que o commit já tenha passado na homologação
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,12 +42,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  homologacao:
+    name: 🔁 Já passou na homologação?
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      aprovado: ${{ steps.consulta.outputs.aprovado }}
+    steps:
+      - name: 📂 Checkout do código
+        uses: actions/checkout@v4
+
+      - name: 🔍 Procurar deploy de homologação aprovado deste commit
+        id: consulta
+        if: ${{ !inputs.forcar_testes }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/homologacao-aprovada.js "${GITHUB_SHA}"
+
   testes:
+    needs: homologacao
+    if: needs.homologacao.outputs.aprovado != 'true'
     uses: ./.github/workflows/testes.yml
 
   deploy:
-    # Só pede o deploy com os testes aprovados
-    needs: testes
+    # Só pede o deploy com os testes aprovados, aqui ou na homologação
+    needs: [homologacao, testes]
+    if: >-
+      !cancelled() &&
+      needs.homologacao.result == 'success' &&
+      (needs.testes.result == 'success' ||
+       (needs.testes.result == 'skipped' && needs.homologacao.outputs.aprovado == 'true'))
     name: 🚀 Deploy de produção
     runs-on: ubuntu-latest
     # o GitHub mostra o endereço e o histórico de deploys em Environments
