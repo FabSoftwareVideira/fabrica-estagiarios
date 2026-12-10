@@ -7,6 +7,7 @@
     "start": "node src/server.js",
     "dev": "node src/scripts/runMigrations.js && nodemon src/server.js",
     "seed:dev": "node src/scripts/seedDev.js",
+    "limpar:dev": "node src/scripts/limparDev.js",
     "email:weekly": "node src/scripts/enviarRelatorioSemanalSupervisores.js",
     "email:reminders": "node src/scripts/lembretesAtividadesJob.js --enviar",
     "email:banca-prazo": "node src/scripts/avisarPrazoBanca.js",
