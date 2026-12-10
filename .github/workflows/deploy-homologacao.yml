@@ -12,6 +12,11 @@ name: Deploy de homologação
 #   DOKPLOY_API_KEY     token gerado no Dokploy (Settings → Profile → API/CLI)
 #   DOKPLOY_COMPOSE_ID_HOMOLOGACAO  id do recurso de homologação (aparece na URL do recurso no painel)
 # Sem os três, o workflow avisa e termina sem erro.
+#
+# Variável do repositório (Settings → Secrets and variables → Actions → Variables):
+#   URL_HOMOLOGACAO  endereço público da homologação, ex.: https://estagios.exemplo.br
+# Com ela, o workflow espera a versão nova entrar no ar e falha se não entrar em
+# 15 minutos (por exemplo, quando o serviço migrar barra uma variável de ambiente).
 
 on:
   push:
@@ -35,9 +40,16 @@ jobs:
     needs: testes
     name: 🚀 Deploy de homologação
     runs-on: ubuntu-latest
+    # o GitHub mostra o endereço e o histórico de deploys em Environments
+    environment:
+      name: homologacao
+      url: ${{ vars.URL_HOMOLOGACAO }}
     steps:
       - name: 📂 Checkout do código
         uses: actions/checkout@v4
+        with:
+          # histórico completo: a conferência aceita um commit mais novo da mesma branch
+          fetch-depth: 0
 
       - name: 🛠️ Validar o docker-compose.homologacao.yml
         run: |
@@ -77,4 +89,15 @@ jobs:
             echo "${resposta}" | sed '$d'
             exit 1
           fi
-          echo "✅ Deploy solicitado. Acompanhe o build e os logs na aba Deployments do recurso no Dokploy."
+          echo "✅ Deploy solicitado ao Dokploy. O build e os logs ficam na aba Deployments do recurso."
+
+      - name: 🔎 Conferir se a versão entrou no ar
+        if: steps.secrets.outputs.configurado == 'true'
+        env:
+          URL_PUBLICA: ${{ vars.URL_HOMOLOGACAO }}
+        run: |
+          if [[ -z "${URL_PUBLICA}" ]]; then
+            echo "::notice::Variável URL_HOMOLOGACAO não configurada; o deploy foi pedido, mas não foi conferido."
+            exit 0
+          fi
+          bash .github/scripts/conferir-deploy.sh "${URL_PUBLICA}" "${GITHUB_SHA}" 15

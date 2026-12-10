@@ -40,8 +40,11 @@ Configuração, feita uma vez:
    - `DOKPLOY_URL`: endereço do painel
    - `DOKPLOY_API_KEY`: token criado em Settings → Profile do Dokploy
    - `DOKPLOY_COMPOSE_ID`: id do recurso, que aparece na URL dele no painel
+6. Ainda no GitHub, em **Variables**, crie `URL_PRODUCAO` com o endereço público, por exemplo `https://estagios.exemplo.br`.
 
 Sem os secrets, o workflow só valida o compose.
+
+Com a `URL_PRODUCAO`, o workflow espera a versão nova entrar no ar. Ele lê o commit no rodapé de `/privacidade` e confere o `/health`. Se a versão não subir em 15 minutos, o workflow falha, e o motivo fica no log do deploy no Dokploy. Um exemplo é o serviço `migrar` barrar uma variável de ambiente. Se um commit mais novo da mesma branch já estiver no ar, a conferência aceita. Sem a variável, o deploy é pedido mas não é conferido.
 
 Para os estudantes consultarem o estágio pelo Claude ou pelo ChatGPT, acrescente `MCP_HABILITADO=true` na aba **Environment** e confira se `APP_URL` é o endereço com HTTPS, sem barra no fim. `MCP_EQUIPE_HABILITADO=true` libera também a equipe do IFC, e `MCP_ATIVIDADES_HABILITADO=true` deixa o estudante registrar atividades pelo assistente. Veja [Assistentes de IA (MCP)](mcp.md).
 
@@ -65,7 +68,7 @@ Configuração, feita uma vez:
 3. No Dokploy, crie outro recurso **Docker Compose** com a branch `homologacao` e o Compose Path `./docker-compose.homologacao.yml`. Deixe o *Autodeploy* desligado.
 4. Na aba **Environment**, cole o `.env.sample.homologacao` e preencha com senhas novas, diferentes das da produção.
 5. Na aba **Domains**, ligue o subdomínio ao serviço `homologacao-web`, porta `3000`, com HTTPS. O Mailpit não precisa de domínio.
-6. No GitHub, crie o secret `DOKPLOY_COMPOSE_ID_HOMOLOGACAO` com o id do recurso.
+6. No GitHub, crie o secret `DOKPLOY_COMPOSE_ID_HOMOLOGACAO` com o id do recurso e a variável `URL_HOMOLOGACAO` com o endereço público da homologação.
 
 Para usar, envie as alterações para a branch `homologacao`, confira e faça o merge na `main`.
 

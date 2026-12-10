@@ -65,6 +65,9 @@ test('aviso de privacidade e cookies: público, com link discreto no rodapé', a
     assert.match(html, /LGPD/);
     // sem banner de consentimento: só o cookie essencial de sessão
     assert.doesNotMatch(html, /Aceitar cookies/i);
+    // o deploy confere a versão no ar lendo este trecho (.github/scripts/conferir-deploy.sh)
+    const { versao } = require('../src/utils/versao');
+    if (versao.commit) assert.ok(html.includes(`title="commit ${versao.commit}`), 'rodapé com o commit completo');
 
     const entrada = await (await fetch(`${url}/`)).text();
     assert.doesNotMatch(entrada, /public-privacidade/);
