@@ -1,3 +1,8 @@
+const { conferirOuAvisar } = require('./config/conferirAmbiente');
+
+// Na produção e na homologação, não sobe com variável de ambiente faltando
+if (!conferirOuAvisar('server')) process.exit(1);
+
 const app = require('./app');
 const { versao } = require('./utils/versao');
 

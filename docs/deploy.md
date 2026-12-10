@@ -11,6 +11,21 @@ A produção e a homologação rodam na mesma VPS, com [Dokploy](https://dokploy
 
 O GitHub Actions roda os testes e, se passarem, pede o deploy ao Dokploy. As migrações do banco são aplicadas antes de o sistema subir; se falharem, ele não sobe.
 
+### Variáveis conferidas antes de subir
+
+Antes das migrações, o serviço `migrar` confere as variáveis de ambiente. Se faltar alguma ou o valor estiver errado, o deploy falha, o banco não é tocado e a versão anterior continua no ar. O log do `migrar` no Dokploy lista o que corrigir. O servidor faz a mesma conferência ao iniciar.
+
+São obrigatórias, na produção e na homologação:
+
+- `SESSION_SECRET`, com pelo menos 16 caracteres e diferente dos arquivos de exemplo;
+- `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB`;
+- `APP_URL` com https e sem caminho, por exemplo `https://estagios.exemplo.br`;
+- `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_CALLBACK_URL`. O retorno precisa ser https, no mesmo endereço da `APP_URL`, terminando em `/auth/google/callback`.
+
+Só na produção, também `SMTP_HOST`, `SMTP_USER` e `SMTP_PASS`; `SMTP_PORT`, se informada, precisa ser um número. As `MCP_*`, se informadas, precisam ser `true` ou `false`.
+
+Senha do banco de exemplo, `APP_URL` com barra no fim e formato errado em `BACKUP_HORA` ou `BACKUP_RETENCAO_DIAS` só geram aviso no log. A lista está em `src/config/conferirAmbiente.js`.
+
 Mudou um serviço no `docker-compose.yml`? Veja se a mudança também vale para a homologação.
 
 ## Produção

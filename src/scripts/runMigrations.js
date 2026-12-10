@@ -132,6 +132,13 @@ async function executarMigracoes() {
 }
 
 if (require.main === module) {
+    // O serviço "migrar" vem antes do web: variável faltando para o deploy aqui,
+    // antes de mexer no banco, e a versão anterior continua no ar.
+    if (!require('../config/conferirAmbiente').conferirOuAvisar('migrations')) {
+        process.exitCode = 1;
+        pool.end();
+        return;
+    }
     executarMigracoes()
         .catch((erro) => {
             console.error('[migrations] erro:', erro.message);
