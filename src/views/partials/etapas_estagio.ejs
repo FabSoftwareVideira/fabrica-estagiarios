@@ -49,7 +49,12 @@
                 ...(ehOrientador && horasCumpridas && !encerrado ? [{ href: `${base}/fare`, rotulo: fare ? 'Continuar' : 'Preencher' }] : []),
             ],
         },
-        sipac: { voce: encerrado && !aluno.ata_sipac_em && (ehOrientador || gestorEtapas) },
+        // primeiro o orientador publica; depois o setor confere e registra o recebimento
+        sipac: {
+            voce: encerrado && !aluno.ata_sipac_em && ((ehOrientador && !aluno.ata_publicada_em) || gestorEtapas),
+            links: encerrado && !aluno.ata_sipac_em && (ehOrientador || gestorEtapas)
+                ? [{ href: '#ata-sipac', rotulo: ehOrientador && !aluno.ata_publicada_em ? 'Publicar' : 'Ver' }] : [],
+        },
     };
     etapas.forEach((e) => Object.assign(e, extras[e.chave]));
     // a etapa atual é a primeira que falta

@@ -23,6 +23,7 @@ router.get('/aluno/:id/fare', carregarAluno, requireOrientadorAta, ata.formulari
 router.post('/aluno/:id/fare', carregarAluno, requireOrientadorAta, ata.salvar);
 router.get('/aluno/:id/fare/pdf', carregarAluno, ata.pdf);
 router.post('/aluno/:id/fare/reabrir', carregarAluno, ata.reabrir);
+router.post('/aluno/:id/ata-publicada', carregarAluno, ata.publicarSipac);
 router.post('/aluno/:id/ata-sipac', carregarAluno, ata.registrarSipac);
 
 router.get('/aluno/:id/relatorio', carregarAluno, requireVerAluno, relatorio.mostrar);

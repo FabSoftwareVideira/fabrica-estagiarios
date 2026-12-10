@@ -47,6 +47,7 @@ const DA_EQUIPE = {
     },
     desligamento: { icone: 'alerta', texto: (n) => `O desligamento de ${n.aluno_nome} foi registrado.`, link: telaDoAluno },
     horas_solicitadas: { icone: 'relogio', texto: (n) => `${n.aluno_nome} pediu para aproveitar as horas do estágio anterior.`, link: telaDoAluno },
+    ata_publicada: { icone: 'arquivo', texto: (n) => `O orientador publicou no SIPAC a ata de ${n.aluno_nome}. Confira e registre o recebimento.`, link: (n) => `${telaDoAluno(n)}#ata-sipac` },
 };
 
 module.exports = { DO_ESTUDANTE, DA_EQUIPE };

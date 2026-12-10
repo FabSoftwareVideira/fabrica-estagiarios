@@ -132,7 +132,7 @@ async function minhasPendencias(usuarioId) {
         etapa_atual: atual ? { etapa: atual.titulo, responsavel: atual.quem, detalhe: atual.detalhe } : null,
         relatorio: relatorio ? (SITUACOES_RELATORIO[relatorio.situacao] || {}).rotulo || relatorio.situacao : null,
         observacao: 'FAA: autoavaliação do estudante; FAC: avaliação do supervisor; FAPO: avaliação do orientador; '
-            + 'ata: avaliação final da banca, que depois é registrada no SIPAC pelo setor de estágios.',
+            + 'ata: avaliação final da banca, que o orientador publica no SIPAC com a banca como assinante; o setor de estágios registra o recebimento.',
     };
 }
 

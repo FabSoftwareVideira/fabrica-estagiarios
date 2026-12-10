@@ -23,6 +23,7 @@ async function buscarPorUsuarioId(usuarioId) {
                 (SELECT cpf FROM professores WHERE usuario_id = a.supervisor_id) AS supervisor_cpf,
                 (SELECT documento FROM concedentes WHERE id = a.concedente_id) AS concedente_documento,
                 (SELECT nome FROM usuarios WHERE id = a.ata_sipac_por) AS ata_sipac_por_nome,
+                (SELECT nome FROM usuarios WHERE id = a.ata_publicada_por) AS ata_publicada_por_nome,
                 ${CAMPOS_DESLIGAMENTO},
                 COALESCE((SELECT SUM(horas) FROM atividades WHERE aluno_id = a.usuario_id AND status_validacao = 'validada' AND contabilizar), 0) AS horas_realizadas,
                 COALESCE((SELECT SUM(horas) FROM atividades WHERE aluno_id = a.usuario_id AND status_validacao = 'pendente' AND desligamento_id IS NULL), 0) AS horas_pendentes

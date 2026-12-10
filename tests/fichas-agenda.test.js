@@ -43,7 +43,7 @@ test('fichas: cada documento diz de quem é a vez', async () => {
     // encerrados: PDFs e o SIPAC
     html = await fichas('?aba=encerrados');
     assert.equal(celula(html, 'Ata', 'Davi Dias'), 'PDF');
-    assert.equal(celula(html, 'SIPAC', 'Davi Dias'), 'Enviar');
+    assert.equal(celula(html, 'SIPAC', 'Davi Dias'), 'Publicar');
     assert.match(html, new RegExp(`href="/professor/aluno/${davi}/fare/pdf"`));
 });
 

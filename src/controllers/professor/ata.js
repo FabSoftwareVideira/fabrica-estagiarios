@@ -12,6 +12,7 @@ const { veTodosOsEstagios } = require('../../config/papeis');
 const { dataLocalIso, dataIsoValida, periodoDasAtividades } = require('../../utils/datas');
 const { conferirFormulario } = require('../../utils/versaoEstagio');
 const { enviarPdf } = require('../../utils/respostas');
+const { avisar, resolver } = require('../../services/notificacoes');
 
 // ── Ata da banca (FARE) ──────────────────────────────────────────────────
 async function formulario(req, res) {
@@ -218,14 +219,57 @@ async function reabrir(req, res) {
     }
 
     await faresModel.reabrir(aluno.usuario_id);
+    await resolver('ata_publicada', aluno.usuario_id);
     setFlash(req, 'success', 'Estágio reaberto. O estagiário volta a poder editar a FAA e a ata pode ser alterada.');
     res.redirect(ehOrientador ? `/professor/aluno/${aluno.usuario_id}/fare` : '/professor/aluno/' + aluno.usuario_id);
 }
 
 // ── Ata da banca no SIPAC ────────────────────────────────────────────────
-// O orientador envia a ata assinada pela banca ao setor de estágios pelo SIPAC
-// (fora do sistema). O setor de estágios registra aqui o recebimento, e isso
-// conclui o processo do estágio.
+// 1) O orientador publica a ata no SIPAC (fora do sistema), com os membros da
+//    banca como assinantes, e informa aqui o número do documento.
+// 2) O setor de estágios confere e registra o recebimento, o que conclui o
+//    processo do estágio.
+const REFERENCIA_MAX = 100;
+
+async function publicarSipac(req, res) {
+    const { aluno } = req;
+    const voltar = `/professor/aluno/${aluno.usuario_id}#ata-sipac`;
+    if (Number(aluno.orientador_id) !== Number(req.session.user.id)) {
+        setFlash(req, 'error', 'Apenas o orientador do estagiário informa a publicação da ata no SIPAC.');
+        return res.redirect(voltar);
+    }
+    if (req.body.desfazer === '1') {
+        if (await faresModel.desfazerPublicacaoSipac(aluno.usuario_id)) {
+            await resolver('ata_publicada', aluno.usuario_id);
+            setFlash(req, 'success', 'A publicação da ata no SIPAC foi desfeita. Publique de novo quando estiver pronta.');
+        } else {
+            setFlash(req, 'error', 'Não há publicação para desfazer: o setor de estágios já registrou o recebimento.');
+        }
+        return res.redirect(voltar);
+    }
+    const referencia = String(req.body.referencia || '').trim();
+    if (!referencia) {
+        setFlash(req, 'error', 'Informe o número do documento no SIPAC para o setor de estágios localizar a ata.');
+        return res.redirect(voltar);
+    }
+    if (referencia.length > REFERENCIA_MAX) {
+        setFlash(req, 'error', `O número do documento deve ter até ${REFERENCIA_MAX} caracteres.`);
+        return res.redirect(voltar);
+    }
+    const jaPublicada = Boolean(aluno.ata_publicada_em);
+    if (!await faresModel.publicarAtaSipac(aluno.usuario_id, { porId: req.session.user.id, referencia })) {
+        setFlash(req, 'error', aluno.encerrado_em
+            ? 'O setor de estágios já registrou o recebimento desta ata.'
+            : 'Conclua a ata da banca no sistema antes de publicá-la no SIPAC.');
+        return res.redirect(voltar);
+    }
+    if (!jaPublicada) await avisar('ata_publicada', aluno.usuario_id, [], { setor: true, autor: req.session.user.id });
+    setFlash(req, 'success', jaPublicada
+        ? 'Número do documento no SIPAC atualizado.'
+        : `Publicação da ata de ${aluno.nome} informada. O setor de estágios vai conferir no SIPAC e registrar o recebimento.`);
+    res.redirect(voltar);
+}
+
 async function registrarSipac(req, res) {
     const { aluno } = req;
     const voltar = req.body.voltar === 'acompanhamento' ? '/professor/acompanhamento' : `/professor/aluno/${aluno.usuario_id}`;
@@ -245,8 +289,9 @@ async function registrarSipac(req, res) {
             : 'A ata da banca ainda não foi concluída pelo orientador no sistema.');
         return res.redirect(voltar);
     }
+    await resolver('ata_publicada', aluno.usuario_id);
     setFlash(req, 'success', `Ata de ${aluno.nome} registrada como recebida pelo SIPAC. O processo do estágio está concluído.`);
     res.redirect(voltar);
 }
 
-module.exports = { formulario, salvar, pdf, reabrir, registrarSipac };
+module.exports = { formulario, salvar, pdf, reabrir, publicarSipac, registrarSipac };

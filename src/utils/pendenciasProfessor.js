@@ -77,8 +77,8 @@ function pendenciasDoEstudante(e, professorId, hoje) {
     if (horasCumpridas && (bancaRealizada || bancaJaPassou)) {
         nova('ata', e.tem_fare ? 'Concluir a ata da banca' : 'Preencher a ata da banca', e.banca_data, `${base}/fare`, 'Abrir ata');
     }
-    if (encerrado && !e.ata_sipac_em) {
-        nova('sipac', 'Enviar a ata assinada pelo SIPAC', e.encerrado_em, `${base}/fare`, 'Ver ata');
+    if (encerrado && !e.ata_sipac_em && !e.ata_publicada_em) {
+        nova('sipac', 'Publicar a ata no SIPAC', e.encerrado_em, `${base}#ata-sipac`, 'Ver passo a passo');
     }
     return lista;
 }
@@ -89,6 +89,7 @@ const AGUARDANDO = [
     { tipo: 'fac', rotulo: 'FAC com o supervisor' },
     { tipo: 'faa', rotulo: 'FAA com o estudante' },
     { tipo: 'relatorio', rotulo: 'Relatório com o estudante' },
+    { tipo: 'sipac', rotulo: 'Ata no SIPAC com o setor de estágios' },
 ];
 
 function aguardandoOutros(e, professorId) {
@@ -101,6 +102,7 @@ function aguardandoOutros(e, professorId) {
     if (supervisorOutro && horasCumpridas && !e.tem_fac) tipos.push('fac');
     if (horasCumpridas && !e.tem_faa) tipos.push('faa');
     if (horasCumpridas && !['enviado', 'aprovado'].includes(e.relatorio_situacao)) tipos.push('relatorio');
+    if (encerrado && e.ata_publicada_em && !e.ata_sipac_em) tipos.push('sipac');
     return tipos;
 }
 

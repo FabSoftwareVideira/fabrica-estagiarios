@@ -6,7 +6,7 @@ const { pool } = require('../config/database');
 
 async function listarSituacoes(professorId) {
     const { rows } = await pool.query(
-        `SELECT a.usuario_id, u.nome, a.matricula, a.empresa, a.status, a.encerrado_em, a.ata_sipac_em, a.horas_cumpridas_em,
+        `SELECT a.usuario_id, u.nome, a.matricula, a.empresa, a.status, a.encerrado_em, a.ata_sipac_em, a.ata_publicada_em, a.ata_publicada_referencia, a.horas_cumpridas_em,
                 a.relatorio_atualizado_em, a.carga_horaria, a.orientador_id, a.supervisor_id,
                 COALESCE((SELECT SUM(horas) FROM atividades WHERE aluno_id = a.usuario_id AND status_validacao = 'validada' AND contabilizar), 0) AS horas_realizadas,
                 COALESCE((SELECT SUM(horas) FROM atividades WHERE aluno_id = a.usuario_id AND status_validacao = 'pendente' AND desligamento_id IS NULL), 0) AS horas_pendentes,

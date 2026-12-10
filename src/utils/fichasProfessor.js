@@ -14,7 +14,7 @@ const DOCUMENTOS = [
     { chave: 'relatorio', titulo: 'Relatório', descricao: 'Relatório de estágio' },
     { chave: 'fapo', titulo: 'FAPO', descricao: 'Avaliação do orientador' },
     { chave: 'ata', titulo: 'Ata', descricao: 'Ata da banca' },
-    { chave: 'sipac', titulo: 'SIPAC', descricao: 'Ata assinada enviada pelo SIPAC' },
+    { chave: 'sipac', titulo: 'SIPAC', descricao: 'Ata publicada no SIPAC, com a banca como assinante' },
 ];
 
 const celula = (estado, rotulo, href = null) => ({ estado, rotulo, href });
@@ -56,7 +56,8 @@ function celulasDoEstudante(e, professorId, hoje = new Date()) {
 
     let sipac = NADA;
     if (encerrado && e.ata_sipac_em) sipac = celula('pronto', `Recebida em ${formatarDataBr(e.ata_sipac_em)}`);
-    else if (encerrado) sipac = celula('fazer', 'Enviar', `${base}/fare`);
+    else if (encerrado && e.ata_publicada_em) sipac = celula('aguardando', 'Com o setor', `${base}#ata-sipac`);
+    else if (encerrado) sipac = celula('fazer', 'Publicar', `${base}#ata-sipac`);
 
     // só o orientador acompanha as fichas do orientando além da FAC
     if (!ehOrientador) return { fac };

@@ -15,6 +15,9 @@ const TELAS = [
     { nome: 'setor: acompanhamento', rota: '/professor/acompanhamento', como: PESSOAS.servidora },
     { nome: 'administração', rota: '/professor/administracao', como: PESSOAS.admin },
     { nome: 'supervisor externo', rota: '/professor/dashboard', como: PESSOAS.externo },
+    { nome: 'setor: ata no SIPAC', rota: '/professor/administracao/sipac', como: PESSOAS.servidora },
+    // estágio encerrado sem a ata no SIPAC, com o passo a passo aberto
+    { nome: 'orientador: publicar a ata no SIPAC', rota: `/professor/aluno/${PESSOAS.davi}`, como: PESSOAS.orientadora, abrir: '[data-abrir-modal="sipac-passos"]' },
 ];
 
 for (const tela of TELAS) {
@@ -22,6 +25,7 @@ for (const tela of TELAS) {
         if (tela.como) await entrarComo(context, tela.como);
         const resposta = await page.goto(tela.rota);
         expect(resposta.status()).toBe(200);
+        if (tela.abrir) await page.click(tela.abrir);
         const { violations: violacoes } = await analisarAcessibilidade(page);
         expect(violacoes, resumir(violacoes)).toEqual([]);
     });

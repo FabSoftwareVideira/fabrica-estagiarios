@@ -37,7 +37,7 @@ test('acompanhamento: só o administrador vê; totais por curso, etapas, pendên
     assert.deepEqual(pendencias[1], ['4h aguardando validação']);
     assert.deepEqual(pendencias[2], ['O estudante ainda não enviou o cadastro do estágio']);
     assert.deepEqual(pendencias[3], ['Banca não agendada', 'Relatório de estágio não enviado', 'Terminou há 0 dias e ainda não apresentou à banca (faltam 60 dias do prazo de 60)']);
-    assert.deepEqual(pendencias[4], ['Ata da banca ainda não recebida pelo SIPAC']);
+    assert.deepEqual(pendencias[4], ['O orientador ainda não publicou a ata no SIPAC']);
     assert.deepEqual(pendencias[6], ['Curso não informado', 'Sem supervisor', 'Sem registrar há 9 dias']);
     assert.deepEqual(pendencias[7], []);
     assert.equal(geral.comPendencias, 5);

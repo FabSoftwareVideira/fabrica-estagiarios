@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ata no SIPAC · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <%- include('partials/estilos') %>
+</head>
+<body>
+    <%- include('partials/header') %>
+
+    <main id="conteudo" class="container">
+        <%- include('partials/flash') %>
+        <%- include('partials/breadcrumb', { itens: [
+            { texto: 'Administração', href: '/professor/administracao' },
+            { texto: 'Ata no SIPAC' }
+        ] }) %>
+
+        <div class="page-head">
+            <div>
+                <h1>Ata no SIPAC</h1>
+                <p>Depois de concluir a ata da banca, o orientador a cadastra no SIPAC (Protocolo &gt; Menu &gt; Documentos &gt; Cadastrar Documento), com a banca como assinante, o estudante como interessado e a movimentação inicial para o setor de estágios. Estas informações aparecem no passo a passo que ele vê na página do estudante.</p>
+            </div>
+        </div>
+
+        <form action="/professor/administracao/sipac" method="POST" class="card form-sipac">
+            <div class="form-field">
+                <label for="tipo_documento">Tipo de documento no SIPAC</label>
+                <input type="text" id="tipo_documento" name="tipo_documento" maxlength="<%= limites.tipo_documento %>" value="<%= config.tipo_documento %>" placeholder="ATA">
+            </div>
+            <div class="form-field">
+                <label for="unidade_destino">Unidade da movimentação inicial</label>
+                <input type="text" id="unidade_destino" name="unidade_destino" maxlength="<%= limites.unidade_destino %>" value="<%= config.unidade_destino %>" placeholder="11.01.07.01.03.03 VIDEIRA - COORD.EXTENSÃO, ESTAG EGRESSOS (11.01.07.01.03.03)">
+            </div>
+            <div class="form-field">
+                <label for="orientacoes">Orientações adicionais <small class="text-muted">(opcional)</small></label>
+                <textarea id="orientacoes" name="orientacoes" rows="4" maxlength="<%= limites.orientacoes %>" placeholder="Ex.: Use o assunto 'Estágio curricular obrigatório'; o processo deve ficar com acesso restrito."><%= config.orientacoes %></textarea>
+            </div>
+            <p class="text-muted">Campos em branco não aparecem para o orientador.</p>
+            <button type="submit"><%- icone('check') %> Salvar instruções</button>
+        </form>
+    </main>
+
+    <%- include('partials/footer') %>
+</body>
+</html>

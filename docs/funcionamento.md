@@ -63,8 +63,9 @@ Os modelos das fichas em PDF ficam nesta pasta (`docs/`) e são usados pelo sist
 
 1. O orientador preenche a ata. A nota final é a soma de nota × peso, dividida por 10.
 2. Ao concluir o estágio, atividades e fichas ficam só para consulta. O orientador ou o administrador pode reabrir.
-3. O orientador colhe as assinaturas e envia a ata ao setor pelo SIPAC, fora do sistema.
-4. O setor registra o recebimento, e o processo termina.
+3. O orientador cadastra a ata no SIPAC, fora do sistema: **Protocolo > Menu > Documentos > Cadastrar Documento**, com tipo ATA, o PDF da ata anexado, os membros da banca e ele mesmo como assinantes, o estudante como interessado e a movimentação inicial para a coordenação de extensão, estágios e egressos. A página do estudante tem o passo a passo numa janela, com cada valor pronto para copiar. O tipo de documento, a unidade e as orientações extras ficam em **Administração > Ata no SIPAC**.
+4. O orientador informa no sistema o número do documento. O setor de estágios recebe um aviso.
+5. O setor confere a ata no SIPAC e registra o recebimento, e o processo termina.
 
 ## Desligamento
 

@@ -17,6 +17,7 @@ const faresModel = require('../../models/fares');
 const { DIAS_TRABALHO } = require('../../utils/horarioTrabalho');
 const { CURSOS, ehCurso } = require('../../config/cursos');
 const bancasModel = require('../../models/bancas');
+const configuracaoSipac = require('../../models/configuracaoSipac');
 const { lerMatricula, MENSAGEM_MATRICULA } = require('../../utils/matricula');
 const { veTodosOsEstagios } = require('../../config/papeis');
 const { podeVerAluno, podeAlterarCurso } = require('../../utils/acessoAluno');
@@ -87,6 +88,12 @@ async function detalhar(req, res) {
         relatorio,
         situacoesRelatorio: SITUACOES_RELATORIO,
         banca,
+        // instruções do setor para publicar a ata no SIPAC (só depois da ata concluída)
+        sipac: encerrado ? {
+            ...await configuracaoSipac.buscar(),
+            endereco: configuracaoSipac.ENDERECO, caminho: configuracaoSipac.CAMINHO,
+            assunto: configuracaoSipac.assuntoDetalhado(aluno),
+        } : null,
         bancaRealizada: req.session.user.cargo === 'supervisor'
             ? (await bancasModel.buscarPorAluno(aluno.usuario_id))?.situacao === 'realizada'
             : banca?.situacao === 'realizada',

@@ -74,7 +74,9 @@ function etapasDoEstagio({ aluno, encerrado, horasRealizadas, cargaHoraria, fac,
             chave: 'sipac', titulo: 'Ata no SIPAC', quem: 'Orientador e setor de estágios',
             feito: Boolean(encerrado && aluno.ata_sipac_em),
             detalhe: !encerrado ? 'Depois da ata concluída'
-                : (aluno.ata_sipac_em ? `Recebida em ${formatarDataBr(aluno.ata_sipac_em)}` : 'Orientador envia a ata assinada; setor registra o recebimento'),
+                : (aluno.ata_sipac_em ? `Recebida em ${formatarDataBr(aluno.ata_sipac_em)}`
+                    : (aluno.ata_publicada_em ? `Publicada em ${formatarDataBr(aluno.ata_publicada_em)}; setor de estágios confere`
+                        : 'Orientador publica a ata, com a banca como assinante')),
         },
     );
     return etapas;

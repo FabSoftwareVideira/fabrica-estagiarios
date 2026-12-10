@@ -7,6 +7,7 @@ const painel = require('../../controllers/professor/painel');
 const acompanhamento = require('../../controllers/professor/acompanhamento');
 const indicadores = require('../../controllers/professor/indicadores');
 const emails = require('../../controllers/professor/emails');
+const sipac = require('../../controllers/professor/sipac');
 const relatorioSemanal = require('../../controllers/professor/relatorioSemanal');
 const backups = require('../../controllers/professor/backups');
 const mailpit = require('../../controllers/professor/mailpit');
@@ -19,6 +20,8 @@ router.get('/indicadores/exportar.csv', requireVisaoGeral, indicadores.exportar)
 
 router.get('/emails', requireVisaoGeral, emails.formulario);
 router.post('/emails', requireVisaoGeral, emails.salvar);
+router.get('/administracao/sipac', requireVisaoGeral, sipac.formulario);
+router.post('/administracao/sipac', requireVisaoGeral, sipac.salvar);
 router.get('/relatorio-semanal', requireVisaoGeral, relatorioSemanal.formulario);
 router.post('/relatorio-semanal', requireVisaoGeral, relatorioSemanal.salvar);
 router.post('/relatorio-semanal/enviar-agora', requireVisaoGeral, relatorioSemanal.enviarAgora);

@@ -1,0 +1,149 @@
+<%#
+    Última etapa do estágio: a ata da banca no SIPAC.
+    1) O orientador cadastra a ata no SIPAC, com a banca como assinante, e
+       informa aqui o número do documento.
+    2) O setor de estágios confere e registra o recebimento.
+    Na página fica só uma faixa; o passo a passo abre numa janela.
+    Recebe: aluno, banca, sipac (instruções do setor), ehOrientador, gestor, user.
+%>
+<%
+    const recebida = Boolean(aluno.ata_sipac_em);
+    const publicada = Boolean(aluno.ata_publicada_em);
+    const ativa = banca && banca.situacao !== 'cancelada' ? banca : null;
+    const eu = (id) => Number(id) === Number(user.id);
+    const assinantes = ativa ? [
+        { papel: 'Orientador(a)', nome: ativa.orientador_nome, voce: eu(ativa.orientador_id) },
+        { papel: 'Avaliador(a)', nome: ativa.avaliador_1_nome, voce: eu(ativa.avaliador_1_id) },
+        { papel: 'Avaliador(a)', nome: ativa.avaliador_2_nome, voce: eu(ativa.avaliador_2_id) },
+        ...(ativa.convidar_supervisor && ativa.supervisor_nome ? [{ papel: 'Supervisor(a) convidado(a)', nome: ativa.supervisor_nome, voce: false }] : []),
+    ] : [];
+    const interessado = aluno.matricula ? `${aluno.nome} (${aluno.matricula})` : aluno.nome;
+    const podePublicar = ehOrientador && !recebida && !aluno.arquivado;
+    const reabrirTexto = `Reabrir o estágio? O aluno poderá editar a FAA de novo e a ata voltará a ser rascunho.${publicada || recebida ? ' A publicação e o recebimento da ata no SIPAC também serão desfeitos.' : ''}`;
+    // um campo do formulário do SIPAC, com o valor pronto para copiar
+    const campo = (rotulo, valor) => `<div class="sipac-campo"><dt>${escapeFn(rotulo)}</dt><dd><span class="sipac-valor">${escapeFn(valor)}</span>`
+        + `<button type="button" class="btn btn-ghost btn-sm" data-copiar="${escapeFn(valor)}" aria-label="Copiar ${escapeFn(rotulo)}">Copiar</button></dd></div>`;
+    let estado, titulo, texto, classe, icn;
+    if (recebida) {
+        estado = 'recebida'; classe = 'etapa-final-ok'; icn = 'check';
+        titulo = 'Processo do estágio concluído';
+        texto = `Ata recebida pelo setor de estágios em ${dataBr(aluno.ata_sipac_em)}${aluno.ata_sipac_por_nome ? ` (registrado por ${aluno.ata_sipac_por_nome})` : ''}${aluno.ata_sipac_referencia ? ` · Documento ${aluno.ata_sipac_referencia}` : ''}.`;
+    } else if (publicada) {
+        estado = 'publicada'; classe = 'etapa-final-info'; icn = 'relogio';
+        titulo = 'Ata publicada no SIPAC: aguardando o setor de estágios';
+        texto = `Documento ${aluno.ata_publicada_referencia}, informado ${ehOrientador ? 'por você' : (aluno.ata_publicada_por_nome ? `por ${aluno.ata_publicada_por_nome}` : 'pelo orientador')} em ${dataBr(aluno.ata_publicada_em)}. O setor confere a ata e as assinaturas e registra o recebimento.`;
+    } else {
+        estado = 'publicar'; classe = 'etapa-final-vez'; icn = 'arquivo';
+        titulo = ehOrientador ? 'Última etapa: publicar a ata no SIPAC' : 'Falta a publicação da ata no SIPAC';
+        texto = ehOrientador
+            ? `Ata concluída em ${dataBr(aluno.encerrado_em)}. Cadastre-a no SIPAC com a banca como assinante e informe aqui o número do documento.`
+            : `Ata concluída em ${dataBr(aluno.encerrado_em)}. O orientador cadastra a ata no SIPAC, com a banca como assinante, e informa aqui o número do documento.`;
+    }
+%>
+<section id="ata-sipac" class="etapa-final <%= classe %>" aria-labelledby="ata-sipac-titulo" <% if (estado !== 'recebida') { %>role="status"<% } %>>
+    <div class="etapa-final-icone"><%- icone(icn) %></div>
+    <div class="etapa-final-texto">
+        <strong id="ata-sipac-titulo"><%= titulo %></strong>
+        <span><%= texto %></span>
+        <% if (estado === 'recebida') { %><span class="text-muted">O estudante só consulta e imprime; validações e dados do estágio estão bloqueados.</span><% } %>
+    </div>
+    <div class="etapa-final-acoes">
+        <% if (podePublicar) { %>
+            <button type="button" class="<%= estado === 'publicar' ? 'btn-success' : 'btn-secondary' %> btn-sm" data-abrir-modal="sipac-passos"><%- icone(estado === 'publicar' ? 'lista' : 'caneta') %> <%= estado === 'publicar' ? 'Ver passo a passo' : 'Corrigir' %></button>
+        <% } %>
+        <% if (gestor && !aluno.arquivado && recebida) { %>
+            <form action="/professor/aluno/<%= aluno.usuario_id %>/ata-sipac" method="POST">
+                <input type="hidden" name="desfazer" value="1">
+                <button type="submit" class="btn-ghost btn-sm" data-confirmar="Desfazer o registro de recebimento da ata pelo SIPAC? O estágio volta a aguardar a conferência do setor."><%- icone('refazer') %> Desfazer recebimento</button>
+            </form>
+        <% } %>
+        <% if (ehOrientador || user.cargo === 'admin') { %>
+            <form action="/professor/aluno/<%= aluno.usuario_id %>/fare/reabrir" method="POST">
+                <button type="submit" class="btn-ghost btn-sm" data-confirmar="<%= reabrirTexto %>"><%- icone('refazer') %> Reabrir estágio</button>
+            </form>
+        <% } %>
+    </div>
+
+    <% if (!recebida && gestor && !aluno.arquivado) { %>
+        <form action="/professor/aluno/<%= aluno.usuario_id %>/ata-sipac" method="POST" class="etapa-final-setor">
+            <label for="ata-sipac-referencia">Nº do documento no SIPAC <small class="text-muted">(<%= publicada ? 'informado pelo orientador' : 'opcional' %>)</small></label>
+            <input type="text" id="ata-sipac-referencia" name="referencia" maxlength="100" value="<%= aluno.ata_publicada_referencia || '' %>" placeholder="Ex.: 23473.001234/2026-11">
+            <button type="submit" class="btn-success btn-sm" data-confirmar="Registrar que a ata de <%= aluno.nome %>, assinada pela banca, foi recebida pelo SIPAC? Isso conclui o processo do estágio."><%- icone('check') %> Marcar como recebida</button>
+        </form>
+    <% } %>
+</section>
+
+<% if (podePublicar) { %>
+    <dialog class="modal modal-sipac" id="sipac-passos" aria-labelledby="sipac-passos-titulo">
+        <div class="modal-cabecalho">
+            <div>
+                <h2 id="sipac-passos-titulo">Publicar a ata no SIPAC</h2>
+                <p class="text-muted"><%= aluno.nome %> · ata concluída em <%= dataBr(aluno.encerrado_em) %></p>
+            </div>
+            <form method="dialog"><button type="submit" class="btn-acao" aria-label="Fechar" title="Fechar"><%- icone('fechar') %></button></form>
+        </div>
+
+        <ol class="sipac-passos">
+            <li>
+                <h3>Abra o cadastro de documento</h3>
+                <p>No <a href="<%= sipac.endereco %>" target="_blank" rel="noopener noreferrer">SIPAC <%- icone('externo', 12) %></a>, acesse
+                    <% sipac.caminho.forEach((parte, i) => { %><strong class="sipac-menu"><%= parte %></strong><%= i < sipac.caminho.length - 1 ? ' › ' : '.' %><% }) %></p>
+            </li>
+            <li>
+                <h3>Preencha o formulário</h3>
+                <dl class="sipac-campos">
+                    <% if (sipac.tipo_documento) { %><%- campo('Tipo de Documento', sipac.tipo_documento) %><% } %>
+                    <%- campo('Assunto Detalhado', sipac.assunto) %>
+                    <div class="sipac-campo"><dt>Anexar documento digital</dt><dd><span class="sipac-valor">PDF da ata gerado por este sistema</span>
+                        <a href="/professor/aluno/<%= aluno.usuario_id %>/fare/pdf" class="btn btn-secondary btn-sm"><%- icone('baixar') %> Baixar a ata</a></dd></div>
+                </dl>
+            </li>
+            <li>
+                <h3>Adicione os assinantes</h3>
+                <p>Os membros da banca e você mesmo:</p>
+                <% if (assinantes.length) { %>
+                    <dl class="sipac-campos">
+                        <% assinantes.forEach((a) => { %><%- campo(`${a.papel}${a.voce ? ' · você' : ''}`, a.nome) %><% }) %>
+                    </dl>
+                <% } else { %>
+                    <p class="text-muted">Os membros que constam na ata da banca.</p>
+                <% } %>
+            </li>
+            <li>
+                <h3>Dados do Interessado a Ser Inserido</h3>
+                <p>Vincule o estudante:</p>
+                <dl class="sipac-campos"><%- campo('Estudante', interessado) %></dl>
+            </li>
+            <% if (sipac.unidade_destino) { %>
+                <li>
+                    <h3>Movimentação Inicial</h3>
+                    <p>Informe a unidade de destino:</p>
+                    <dl class="sipac-campos"><%- campo('Unidade', sipac.unidade_destino) %></dl>
+                </li>
+            <% } %>
+            <li>
+                <h3>Assine e informe o número aqui</h3>
+                <p>Depois de cadastrar, assine o documento; os demais assinantes recebem o pedido no SIPAC.</p>
+                <form action="/professor/aluno/<%= aluno.usuario_id %>/ata-publicada" method="POST" class="ata-sipac-form">
+                    <div class="form-field">
+                        <label for="ata-publicada-referencia">Nº do documento no SIPAC</label>
+                        <input type="text" id="ata-publicada-referencia" name="referencia" maxlength="100" required value="<%= aluno.ata_publicada_referencia || '' %>" placeholder="Ex.: 23473.001234/2026-11">
+                    </div>
+                    <button type="submit" class="btn-success"><%- icone('check') %> <%= publicada ? 'Salvar número' : 'Informar publicação' %></button>
+                </form>
+            </li>
+        </ol>
+        <% if (sipac.orientacoes) { %>
+            <div class="aviso aviso-info"><%- icone('info') %><div><strong>Orientações do setor de estágios</strong><span class="sipac-orientacoes"><%= sipac.orientacoes %></span></div></div>
+        <% } %>
+        <% if (publicada) { %>
+            <div class="modal-acoes">
+                <form action="/professor/aluno/<%= aluno.usuario_id %>/ata-publicada" method="POST">
+                    <input type="hidden" name="desfazer" value="1">
+                    <button type="submit" class="btn-ghost btn-sm" data-confirmar="Desfazer a publicação informada? A etapa volta a ficar com você."><%- icone('refazer') %> Desfazer a publicação</button>
+                </form>
+            </div>
+        <% } %>
+    </dialog>
+    <script src="/js/copiar.js" defer></script>
+<% } %>

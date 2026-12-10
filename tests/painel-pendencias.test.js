@@ -27,7 +27,7 @@ test('o orientador vê o que espera por ele e o que está com outras pessoas', a
     // Bruno cumpriu as horas: falta a FAPO; Davi teve a ata concluída: falta o SIPAC
     assert.match(secao, /Preencher a FAPO<\/strong>\s*<span>Bruno Brito/);
     assert.match(secao, new RegExp(`href="/professor/aluno/${bruno}/fapo"`));
-    assert.match(secao, /Enviar a ata assinada pelo SIPAC<\/strong>\s*<span>Davi Dias/);
+    assert.match(secao, /Publicar a ata no SIPAC<\/strong>\s*<span>Davi Dias/);
     // FAC é do supervisor externo, FAA e relatório são do estudante
     assert.match(secao, /FAC com o supervisor \(1\)/);
     assert.match(secao, /FAA com o estudante \(1\)/);

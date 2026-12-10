@@ -31,6 +31,7 @@ const REGRAS = {
         empresa: trocar('empresa', "'Empresa de teste'"),
         atividades_previstas: trocar('atividades_previstas', "'Atividades previstas de teste, sem dados reais.'"),
         ata_sipac_referencia: trocar('ata_sipac_referencia', "'TESTE'"),
+        ata_publicada_referencia: trocar('ata_publicada_referencia', "'TESTE'"),
     },
     atividades: { descricao: trocar('descricao', "'Atividade de teste'") },
     bancas: { link_reuniao: trocar('link_reuniao', "'https://exemplo.test/reuniao'"), observacoes: trocar('observacoes') },
@@ -66,6 +67,8 @@ const MANTIDAS = {
     atividades: ['status_validacao'],
     bancas: ['sala', 'situacao'],
     configuracoes_emails: ['chave'],
+    // instruções institucionais do setor de estágios, sem dado pessoal
+    configuracao_sipac: ['tipo_documento', 'unidade_destino', 'orientacoes'],
     desligamentos: ['horario_trabalho_anterior'],
     faas: ['periodo', 'notas'],
     facs: ['curso', 'periodo', 'notas'],

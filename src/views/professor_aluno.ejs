@@ -55,47 +55,7 @@
         <%- include('partials/estagiario/resumo', { st, cargaHoraria, horasRealizadas, horasPendentes, horasRestantes, percentual, desligado }) %>
 
         <% if (encerrado && user.cargo !== 'supervisor') { %>
-            <% const ataRecebida = Boolean(aluno.ata_sipac_em); %>
-            <div class="aviso <%= ataRecebida ? 'aviso-ok' : 'aviso-alerta' %>" role="status">
-                <%- icone(ataRecebida ? 'check' : 'relogio') %>
-                <div>
-                    <% if (ataRecebida) { %>
-                        <strong>Processo do estágio concluído</strong>
-                        Ata concluída em <%= dataBr(aluno.encerrado_em) %> e recebida pelo setor de estágios via SIPAC em <%= dataBr(aluno.ata_sipac_em) %><%= aluno.ata_sipac_por_nome ? ` (registrado por ${aluno.ata_sipac_por_nome})` : '' %><%= aluno.ata_sipac_referencia ? `. Documento no SIPAC: ${aluno.ata_sipac_referencia}` : '' %>.
-                    <% } else { %>
-                        <strong>Ata concluída em <%= dataBr(aluno.encerrado_em) %>: falta o envio pelo SIPAC</strong>
-                        <% if (ehOrientador) { %>
-                            Imprima a ata, colha a assinatura dos membros da banca e envie ao setor de estágios pelo SIPAC. O estágio é concluído quando o setor registrar o recebimento.
-                        <% } else { %>
-                            O orientador envia a ata assinada pelos membros da banca ao setor de estágios pelo SIPAC. O estágio é concluído quando o setor registrar o recebimento.
-                        <% } %>
-                    <% } %>
-                    <p class="text-muted" style="margin: 6px 0 0;">O aluno só consegue consultar e imprimir. Validações e dados do estágio estão bloqueados.</p>
-
-                    <% if (gestor && !aluno.arquivado) { %>
-                        <% if (!ataRecebida) { %>
-                            <form action="/professor/aluno/<%= aluno.usuario_id %>/ata-sipac" method="POST" class="ata-sipac-form">
-                                <div class="form-field">
-                                    <label for="ata-sipac-referencia">Nº do documento no SIPAC <small class="text-muted">(opcional)</small></label>
-                                    <input type="text" id="ata-sipac-referencia" name="referencia" maxlength="100" placeholder="Ex.: 23473.001234/2026-11">
-                                </div>
-                                <button type="submit" class="btn-success" data-confirmar="Registrar que a ata de <%= aluno.nome %>, assinada pela banca, foi recebida pelo SIPAC? Isso conclui o processo do estágio."><%- icone('check') %> Marcar ata como recebida no SIPAC</button>
-                            </form>
-                        <% } else { %>
-                            <form action="/professor/aluno/<%= aluno.usuario_id %>/ata-sipac" method="POST" class="ata-sipac" >
-                                <input type="hidden" name="desfazer" value="1">
-                                <button type="submit" class="btn-ghost btn-sm" data-confirmar="Desfazer o registro de recebimento da ata pelo SIPAC? O estágio volta a aguardar a ata."><%- icone('refazer') %> Desfazer o recebimento da ata</button>
-                            </form>
-                        <% } %>
-                    <% } %>
-                    <% if (ehOrientador || user.cargo === 'admin') { %>
-                        <form action="/professor/aluno/<%= aluno.usuario_id %>/fare/reabrir" method="POST" style="margin-top: 10px;"
-                            onsubmit="return confirm('Reabrir o estágio? O aluno poderá editar a FAA de novo e a ata voltará a ser rascunho.<%= ataRecebida ? ' O registro de recebimento da ata pelo SIPAC também será desfeito.' : '' %>');">
-                            <button type="submit" class="btn-secondary btn-sm"><%- icone('refazer') %> Reabrir estágio</button>
-                        </form>
-                    <% } %>
-                </div>
-            </div>
+            <%- include('partials/estagiario/ata_sipac', { aluno, banca, sipac, ehOrientador, gestor }) %>
         <% } else if (aluno.arquivado && user.cargo !== 'supervisor') { %>
             <div class="card archived-banner">
                 <div>
