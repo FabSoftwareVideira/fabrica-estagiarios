@@ -4,6 +4,7 @@ const { test, expect, PESSOAS, entrarComo, analisarAcessibilidade, resumir } = r
 const TELAS = [
     { nome: 'entrada', rota: '/' },
     { nome: 'privacidade', rota: '/privacidade' },
+    { nome: 'como funciona', rota: '/como-funciona', abrir: '#passo-supervisor-fac' },
     { nome: 'estudante: painel', rota: '/aluno/dashboard', como: PESSOAS.ana },
     { nome: 'estudante: atividades', rota: '/aluno/dashboard?aba=atividades', como: PESSOAS.ana },
     { nome: 'estudante: fichas', rota: '/aluno/dashboard?aba=fichas', como: PESSOAS.ana },

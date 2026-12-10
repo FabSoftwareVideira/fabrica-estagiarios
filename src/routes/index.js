@@ -14,6 +14,11 @@ router.get('/', (req, res) => {
 
 // Aviso de privacidade e cookies (LGPD): público, inclusive para quem ainda não entrou
 router.get('/privacidade', (req, res) => res.render('privacidade'));
+// Como funciona: fluxograma do estágio por pessoa, público para apresentar o sistema
+router.get('/como-funciona', (req, res) => {
+    const { PAPEIS, FASES, PASSOS, DESVIOS } = require('../config/comoFunciona');
+    res.render('como_funciona', { papeis: PAPEIS, fases: FASES, passos: PASSOS, desvios: DESVIOS });
+});
 
 router.get('/notificacoes', requireAuth, notificacoes.listar);
 router.post('/notificacoes/lidas', requireAuth, notificacoes.marcarTodas);

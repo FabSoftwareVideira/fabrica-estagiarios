@@ -1,5 +1,7 @@
 # Como o sistema funciona
 
+Há uma versão visual deste documento na tela pública **Como funciona** (`/como-funciona`, link no rodapé): um fluxograma interativo por pessoa, com modo de apresentação. O conteúdo dela fica em `src/config/comoFunciona.js`; ao mudar uma regra aqui, atualize também o passo correspondente lá.
+
 ## Papéis
 
 O login é só com Google. Contas `@ifc.edu.br` podem acumular papéis, definidos em **Administração → Usuários e papéis**:

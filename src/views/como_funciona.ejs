@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Como funciona · Controle de Estágio</title>
+    <script src="/js/theme.js"></script>
+    <%- include('partials/estilos') %>
+    <link rel="stylesheet" href="/css/como-funciona.css">
+</head>
+<body>
+    <%- include('partials/header') %>
+
+    <main id="conteudo" class="container como-funciona">
+        <%- include('partials/breadcrumb', { itens: [
+            locals.raizNav ? locals.raizNav(locals.user || null) : { texto: 'Início', href: '/' },
+            { texto: 'Como funciona' }
+        ] }) %>
+
+        <div class="page-head">
+            <div>
+                <h1>Como o sistema funciona</h1>
+                <p>O caminho de um estágio, do cadastro ao recebimento da ata, e o que cada pessoa faz em cada etapa. Clique em um passo para ver os detalhes, ou use <strong>Apresentar</strong> para percorrer o fluxo em ordem.</p>
+            </div>
+        </div>
+
+        <%
+            const nomeDoPapel = Object.fromEntries(papeis.map((p) => [p.id, p.nome]));
+            const tituloDoPasso = Object.fromEntries(passos.map((p) => [p.id, p.titulo]));
+        %>
+
+        <section class="cf-controles card" aria-label="Filtrar e apresentar">
+            <div class="cf-filtro" role="group" aria-label="Destacar o fluxo de">
+                <span class="cf-filtro-rotulo">Ver o fluxo de:</span>
+                <button type="button" class="cf-papel-botao" data-cf-papel="" aria-pressed="true">Todos</button>
+                <% papeis.forEach((p) => { %>
+                    <button type="button" class="cf-papel-botao" data-cf-papel="<%= p.id %>" data-papel="<%= p.id %>" aria-pressed="false">
+                        <span class="cf-bolinha" aria-hidden="true"></span><%= p.nome %>
+                    </button>
+                <% }) %>
+            </div>
+            <div class="cf-apresentar" data-cf-apresentar hidden>
+                <button type="button" class="btn btn-secondary btn-sm" data-cf-anterior aria-label="Passo anterior"><%- icone('esquerda', 16) %></button>
+                <span class="cf-contador" data-cf-contador aria-live="polite"></span>
+                <button type="button" class="btn btn-secondary btn-sm" data-cf-proximo aria-label="Próximo passo"><%- icone('direita', 16) %></button>
+                <button type="button" class="btn btn-ghost btn-sm" data-cf-parar>Sair da apresentação</button>
+            </div>
+            <button type="button" class="btn btn-sm" data-cf-iniciar hidden><%- icone('direita', 16) %> Apresentar</button>
+        </section>
+
+        <p class="cf-papel-resumo text-muted" data-cf-papel-resumo aria-live="polite">
+            <% papeis.forEach((p) => { %><span data-resumo-de="<%= p.id %>" hidden><strong><%= p.nome %>:</strong> <%= p.resumo %></span><% }) %>
+        </p>
+
+        <div class="cf-layout">
+            <div class="cf-diagrama" data-cf-diagrama>
+                <svg class="cf-setas" data-cf-setas aria-hidden="true" focusable="false">
+                    <defs>
+                        <marker id="cf-ponta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                            <path d="M0,0 L10,5 L0,10 z"></path>
+                        </marker>
+                    </defs>
+                </svg>
+                <div class="cf-raias">
+                    <div class="cf-cabecalho" aria-hidden="true">
+                        <span class="cf-canto">Fase</span>
+                        <% papeis.forEach((p) => { %>
+                            <span class="cf-coluna-titulo" data-papel="<%= p.id %>"><%- icone(p.icone, 18) %> <%= p.nome %></span>
+                        <% }) %>
+                    </div>
+                    <% fases.forEach((fase, i) => { %>
+                        <section class="cf-fase" aria-label="Fase <%= i + 1 %>: <%= fase.nome %>">
+                            <h2 class="cf-fase-titulo"><span class="cf-fase-num"><%= i + 1 %></span> <%= fase.nome %></h2>
+                            <% papeis.forEach((papel) => { const daCelula = passos.filter((s) => s.fase === fase.id && s.papel === papel.id); %>
+                                <div class="cf-celula" data-papel="<%= papel.id %>">
+                                    <span class="cf-celula-papel"><%= papel.nome %></span>
+                                    <% daCelula.forEach((s) => { %>
+                                        <button type="button" class="cf-passo<%= s.marco ? ' cf-marco' : '' %>" id="passo-<%= s.id %>" data-cf-passo="<%= s.id %>" data-papel="<%= s.papel %>"
+                                            data-depois="<%= (s.depois || []).join(' ') %>" aria-controls="cf-painel" aria-pressed="false">
+                                            <span class="cf-passo-titulo"><%= s.titulo %></span>
+                                            <span class="cf-passo-resumo"><%= s.resumo %></span>
+                                        </button>
+                                    <% }) %>
+                                </div>
+                            <% }) %>
+                        </section>
+                    <% }) %>
+                </div>
+            </div>
+
+            <aside class="cf-painel card" id="cf-painel" data-cf-painel tabindex="-1" aria-label="Detalhes do passo">
+                <button type="button" class="btn btn-ghost btn-sm cf-voltar" data-cf-voltar hidden><%- icone('esquerda', 16) %> Voltar ao fluxo</button>
+                <p class="cf-painel-vazio text-muted" data-cf-vazio>Escolha um passo no fluxo para ver o que fazer, onde fica no sistema e o que acontece depois.</p>
+                <% passos.forEach((s, i) => { %>
+                    <article class="cf-detalhe" data-cf-detalhe="<%= s.id %>" data-papel="<%= s.papel %>" data-ordem="<%= i %>">
+                        <p class="cf-detalhe-papel"><span class="cf-chip" data-papel="<%= s.papel %>"><%= s.marco ? 'Marco do estágio' : nomeDoPapel[s.papel] %></span>
+                            <span class="text-muted"><%= fases.find((f) => f.id === s.fase).nome %></span></p>
+                        <h2><%= s.titulo %></h2>
+                        <p><%= s.resumo %></p>
+                        <% if (s.detalhes && s.detalhes.length) { %>
+                            <h3>O que acontece</h3>
+                            <ul><% s.detalhes.forEach((d) => { %><li><%= d %></li><% }) %></ul>
+                        <% } %>
+                        <% if (s.onde) { %>
+                            <h3>Onde no sistema</h3>
+                            <p class="cf-onde"><%= s.onde %></p>
+                        <% } %>
+                        <% if (s.avisos && s.avisos.length) { %>
+                            <h3><%- icone('sino', 16) %> Avisos e e-mails</h3>
+                            <ul><% s.avisos.forEach((a) => { %><li><%= a %></li><% }) %></ul>
+                        <% } %>
+                        <% if (s.depois && s.depois.length) { %>
+                            <h3>Depois</h3>
+                            <ul class="cf-depois">
+                                <% s.depois.forEach((id) => { const prox = passos.find((p) => p.id === id); %>
+                                    <li><a href="#passo-<%= id %>" data-cf-ir="<%= id %>"><span class="cf-chip" data-papel="<%= prox.papel %>"><%= prox.marco ? 'Marco' : nomeDoPapel[prox.papel] %></span> <%= tituloDoPasso[id] %></a></li>
+                                <% }) %>
+                            </ul>
+                        <% } %>
+                    </article>
+                <% }) %>
+            </aside>
+        </div>
+
+        <section class="cf-desvios" aria-labelledby="cf-desvios-titulo">
+            <h2 id="cf-desvios-titulo">Fora do caminho principal</h2>
+            <div class="cf-desvios-lista">
+                <% desvios.forEach((d) => { %>
+                    <article class="card cf-desvio" data-papeis="<%= d.papeis.join(' ') %>">
+                        <h3><%= d.titulo %></h3>
+                        <p class="cf-desvio-papeis"><% d.papeis.forEach((p) => { %><span class="cf-chip" data-papel="<%= p %>"><%= nomeDoPapel[p] %></span> <% }) %></p>
+                        <p><%= d.texto %></p>
+                    </article>
+                <% }) %>
+            </div>
+        </section>
+    </main>
+
+    <%- include('partials/footer') %>
+    <script src="/js/como-funciona.js"></script>
+</body>
+</html>
