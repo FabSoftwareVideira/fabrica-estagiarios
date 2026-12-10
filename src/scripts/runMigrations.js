@@ -77,7 +77,9 @@ async function registrarBaselineLegado(client, migracoes) {
     }
 }
 
-async function executarMigracoes() {
+// antes(pendentes): chamada uma vez, com o lock, quando há migração a aplicar e
+// antes da primeira; se lançar erro, nenhuma migração é aplicada.
+async function executarMigracoes({ antes = null } = {}) {
     const client = await pool.connect();
     let lockAdquirido = false;
 
@@ -94,6 +96,13 @@ async function executarMigracoes() {
 
         const migracoes = listarMigracoes();
         await registrarBaselineLegado(client, migracoes);
+
+        if (antes) {
+            const { rows: aplicadas } = await client.query('SELECT filename FROM schema_migrations');
+            const feitas = new Set(aplicadas.map((r) => r.filename));
+            const pendentes = migracoes.filter((arquivo) => !feitas.has(arquivo));
+            if (pendentes.length) await antes(pendentes);
+        }
 
         for (const filename of migracoes) {
             const { rowCount } = await client.query(
@@ -131,6 +140,21 @@ async function executarMigracoes() {
     }
 }
 
+// No deploy da produção e da homologação, guarda um backup antes de mexer no
+// banco. Ele aparece em Administração > Backups como "Antes de atualizar o banco".
+// Sem backup, nada é migrado: o deploy para e a versão anterior continua no ar.
+async function backupAntesDeMigrar(pendentes) {
+    if (process.env.APP_ENV !== 'production') return;
+    console.log(`[migrations] ${pendentes.length} migração(ões) pendente(s): ${pendentes.join(', ')}. Fazendo backup antes...`);
+    let feito;
+    try {
+        feito = await require('../services/backups').antesDaMigracao();
+    } catch (erro) {
+        throw new Error(`backup antes das migrações falhou, nada foi migrado: ${erro.message}`, { cause: erro });
+    }
+    console.log(`[migrations] backup guardado: ${feito.nome} (${feito.tamanho}).`);
+}
+
 if (require.main === module) {
     // O serviço "migrar" vem antes do web: variável faltando para o deploy aqui,
     // antes de mexer no banco, e a versão anterior continua no ar.
@@ -139,7 +163,7 @@ if (require.main === module) {
         pool.end();
         return;
     }
-    executarMigracoes()
+    executarMigracoes({ antes: backupAntesDeMigrar })
         .catch((erro) => {
             console.error('[migrations] erro:', erro.message);
             process.exitCode = 1;
@@ -147,4 +171,4 @@ if (require.main === module) {
         .finally(() => pool.end());
 }
 
-module.exports = { executarMigracoes };
+module.exports = { executarMigracoes, backupAntesDeMigrar };

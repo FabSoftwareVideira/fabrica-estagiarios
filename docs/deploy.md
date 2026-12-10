@@ -13,7 +13,7 @@ O GitHub Actions roda os testes e, se passarem, pede o deploy ao Dokploy. As mig
 
 ### Variáveis conferidas antes de subir
 
-Antes das migrações, o serviço `migrar` confere as variáveis de ambiente. Se faltar alguma ou o valor estiver errado, o deploy falha, o banco não é tocado e a versão anterior continua no ar. O log do `migrar` no Dokploy lista o que corrigir. O servidor faz a mesma conferência ao iniciar.
+Antes das migrações, o serviço `migrar` confere as variáveis de ambiente e, se houver migração pendente, guarda um backup do banco ([Antes de atualizar o banco](backup.md#antes-de-atualizar-o-banco)). Se faltar alguma ou o valor estiver errado, o deploy falha, o banco não é tocado e a versão anterior continua no ar. O log do `migrar` no Dokploy lista o que corrigir. O servidor faz a mesma conferência ao iniciar.
 
 São obrigatórias, na produção e na homologação:
 

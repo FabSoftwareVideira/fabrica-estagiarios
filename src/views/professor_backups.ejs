@@ -69,7 +69,7 @@
                             <% backups.forEach((b) => { %>
                                 <tr>
                                     <td><strong><%= quando(b.quando) %></strong><small class="acomp-sub"><%= b.nome %></small></td>
-                                    <td><span class="status <%= b.origem === 'manual' ? 'status-progress' : (b.origem === 'antes-da-restauracao' ? 'status-banca' : 'status-waiting') %>"><%= b.rotulo %></span></td>
+                                    <td><span class="status <%= b.origem === 'manual' ? 'status-progress' : (['antes-da-restauracao', 'antes-da-migracao'].includes(b.origem) ? 'status-banca' : 'status-waiting') %>"><%= b.rotulo %></span></td>
                                     <td class="ind-num"><%= b.tamanho %><% if (!b.comSha256) { %><small class="acomp-sub">sem SHA-256</small><% } %></td>
                                     <td>
                                         <div class="acomp-acoes">

@@ -68,12 +68,18 @@ services:
     logging: *logs
 
   migrar:
+    # Confere as variáveis de ambiente e, com migração pendente, guarda um backup
+    # "antes-da-migracao" antes de aplicar
     <<: *app
     command: ["node", "src/scripts/runMigrations.js"]
     restart: "no"
+    volumes:
+      - homologacao_backups:/backups
     depends_on:
       homologacao-db:
         condition: service_healthy
+      preparar-pasta-backup:
+        condition: service_completed_successfully
     networks:
       - default
     deploy:

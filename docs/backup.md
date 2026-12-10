@@ -8,12 +8,20 @@ Em **Administração > Backups**, o administrador faz um backup na hora, baixa, 
 
 O serviço `backup` do `docker-compose.yml` salva o banco todo dia, a partir das 3h, em `/srv/fabrica-estagiarios/backups`, na VPS.
 
-- Os diários ficam 14 dias. Os manuais e os feitos antes de uma restauração não são apagados sozinhos.
+- Os diários ficam 14 dias. Os manuais e os feitos antes de uma restauração ou de uma atualização do banco não são apagados sozinhos.
 - Se o container estava parado no horário, o backup sai quando ele volta. Uma falha é tentada de novo em 30 minutos.
 - O container fica *unhealthy* no Dokploy se o último backup tiver mais de 26 horas.
 - Pasta, horário e dias guardados mudam nas variáveis `BACKUP_*`, explicadas no `.env.sample`.
 
 Os backups ficam na mesma VPS do banco. **Copie a pasta para outro lugar de tempos em tempos**, para não perder tudo se a VPS falhar.
+
+## Antes de atualizar o banco
+
+Em todo deploy, o serviço `migrar` confere se há migrações pendentes. Se houver, ele guarda um backup `antes-da-migracao` na mesma pasta antes de aplicar a primeira. Ele aparece na tela como **Antes de atualizar o banco**. Deploy sem migração nova não gera backup.
+
+Se o backup falhar (pasta sem acesso, disco cheio, banco fora do ar), nenhuma migração é aplicada. O deploy para, e a versão anterior continua no ar. O log do `migrar` diz o motivo.
+
+Para desfazer uma atualização que deu errado, restaure esse arquivo pela tela, voltando também a versão do sistema. Tudo o que foi registrado depois do deploy se perde.
 
 ## Pelo terminal da VPS
 

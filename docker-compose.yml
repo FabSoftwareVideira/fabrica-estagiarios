@@ -73,12 +73,23 @@ services:
   migrar:
     # Roda a cada deploy, depois que o banco está saudável, aplica as migrações
     # pendentes e termina. O web só sobe se isto terminar sem erro.
+    # Antes, confere as variáveis de ambiente e, se houver migração pendente, guarda
+    # um backup "antes-da-migracao" na pasta de backups.
     <<: *app
     command: ["node", "src/scripts/runMigrations.js"]
     restart: "no"
+    environment:
+      - APP_ENV=production
+      - APP_VERSION=${APP_VERSION:-latest}
+      - POSTGRES_HOST=fabrica-estagiarios-db
+      - BACKUP_DIR=/backups
+    volumes:
+      - "${BACKUP_HOST_DIR:-/srv/fabrica-estagiarios/backups}:/backups"
     depends_on:
       fabrica-estagiarios-db:
         condition: service_healthy
+      preparar-pasta-backup:
+        condition: service_completed_successfully
     networks:
       - default
     deploy:

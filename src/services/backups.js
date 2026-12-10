@@ -26,7 +26,7 @@ const { sqlAnonimizacao } = require('./anonimizacao');
 
 const NOME_VALIDO = /^[A-Za-z0-9][A-Za-z0-9._-]{0,150}\.dump$/;
 const NOME_DO_SISTEMA = /^estagiarios_([a-z0-9-]+)_(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})(\d{2})\.dump$/;
-const ROTULOS = { diario: 'Automático (diário)', manual: 'Manual', 'antes-da-restauracao': 'Antes de restaurar' };
+const ROTULOS = { diario: 'Automático (diário)', manual: 'Manual', 'antes-da-restauracao': 'Antes de restaurar', 'antes-da-migracao': 'Antes de atualizar o banco' };
 const IMPORTADO = /^importado_/;
 const LIMITE_IMPORTACAO = 1024 * 1024 * 1024;
 const TEMPO_LIMITE_MS = 10 * 60 * 1000;
@@ -203,6 +203,11 @@ function criar() {
     return exclusivo('backup', () => gerar('manual'));
 }
 
+// No deploy, antes de aplicar migrações pendentes (scripts/runMigrations.js).
+function antesDaMigracao() {
+    return exclusivo('backup', () => gerar('antes-da-migracao'));
+}
+
 // Grava o arquivo enviado pela tela, sem carregá-lo na memória, e confere se é um
 // backup que o pg_restore lê. A restauração faz as demais conferências.
 function importar(entrada, { limite = LIMITE_IMPORTACAO } = {}) {
@@ -352,4 +357,4 @@ function formatarTamanho(bytes) {
     return `${bytes} B`;
 }
 
-module.exports = { mesmaPessoa, listar, criar, importar, excluir, restaurar, caminho, situacaoDaPasta, ocupado, usarExecutor, ROTULOS };
+module.exports = { mesmaPessoa, listar, criar, antesDaMigracao, importar, excluir, restaurar, caminho, situacaoDaPasta, ocupado, usarExecutor, ROTULOS };
