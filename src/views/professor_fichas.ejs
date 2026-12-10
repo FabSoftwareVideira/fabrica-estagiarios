@@ -94,12 +94,15 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="fichas-legenda">
-                    <span class="ficha-selo ficha-fazer">Sua vez</span>
-                    <span class="ficha-selo ficha-aguardando">Com outra pessoa</span>
-                    <span class="ficha-selo ficha-pronto">Pronto</span>
-                    <span class="ficha-nada">—</span> ainda não é a hora
-                </p>
+                <div class="fichas-legenda">
+                    <strong id="fichas-legenda-titulo">Legenda</strong>
+                    <ul aria-labelledby="fichas-legenda-titulo">
+                        <li><span class="ficha-selo ficha-fazer">Amarelo</span> sua vez de agir</li>
+                        <li><span class="ficha-selo ficha-aguardando">Cinza</span> com outra pessoa</li>
+                        <li><span class="ficha-selo ficha-pronto">Verde</span> pronto</li>
+                        <li><span class="ficha-legenda-traco">—</span> ainda não é a hora</li>
+                    </ul>
+                </div>
             <% } %>
         </div>
     </main>

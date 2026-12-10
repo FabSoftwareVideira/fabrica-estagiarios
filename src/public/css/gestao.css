@@ -293,7 +293,14 @@ a.ficha-selo:hover { text-decoration: underline; }
 .ficha-pronto { background: var(--verde-100); color: var(--verde-700); border-color: #a7d6a1; }
 .ficha-nada { color: var(--texto-suave); }
 .tabela-fichas tr.tem-pendencia td:first-child { box-shadow: inset 3px 0 0 var(--amarelo-700); }
-.fichas-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 13px; color: var(--texto-suave); }
+.fichas-legenda {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 0; padding: 10px 14px;
+  border: 1px dashed var(--borda-suave); border-radius: var(--raio-campo); font-size: 13px; color: var(--texto-suave);
+}
+.fichas-legenda > strong { color: var(--texto); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+.fichas-legenda ul { display: flex; flex-wrap: wrap; gap: 8px 18px; list-style: none; margin: 0; padding: 0; }
+.fichas-legenda li { display: inline-flex; align-items: center; gap: 6px; }
+.ficha-legenda-traco { display: inline-block; min-width: 20px; text-align: center; font-weight: 700; color: var(--texto-suave); }
 html.alto-contraste .ficha-selo { background: #000; color: #fff; border-color: #fff; }
 html.alto-contraste .ficha-fazer { color: #ffd700; border-color: #ffd700; }
 
