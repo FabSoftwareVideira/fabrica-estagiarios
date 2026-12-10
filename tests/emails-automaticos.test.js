@@ -115,3 +115,36 @@ test('convites de banca desligados: a banca é salva e o orientador é avisado d
     assert.equal(enviados.length, 0);
     assert.equal((await amb.sql('SELECT situacao FROM bancas WHERE aluno_id = $1', [ana]))[0].situacao, 'agendada');
 });
+
+test('o botão de teste envia para quem clicou e mostra o erro exato quando falha', async () => {
+    const telas = require('../src/controllers/professor/emails');
+    try {
+        assert.match(await (await amb.pedir('/professor/emails', { como: servidora })).text(), /Enviar e-mail de teste/);
+        telas.usarConfiguracaoEmail(configurarEmail);
+        enviados = [];
+        const r = await amb.pedir('/professor/emails/teste', { como: servidora, corpo: {} });
+        assert.equal(r.local, '/professor/emails');
+        assert.match(amb.flash(servidora).message, /E-mail de teste enviado para/);
+        assert.equal(enviados.length, 1);
+        const [{ email }] = await amb.sql('SELECT email FROM usuarios WHERE id = $1', [servidora]);
+        assert.equal(enviados[0].to, email);
+
+        telas.usarConfiguracaoEmail(() => ({
+            ...configurarEmail(),
+            transporte: { options: { host: 'mailpit-homologacao', port: 1025 }, async sendMail() { const e = new Error('getaddrinfo ENOTFOUND mailpit-homologacao'); e.code = 'EDNS'; throw e; } },
+        }));
+        await amb.pedir('/professor/emails/teste', { como: servidora, corpo: {} });
+        const falha = amb.flash(servidora);
+        assert.equal(falha.type, 'error');
+        assert.match(falha.message, /servidor mailpit-homologacao:1025\): getaddrinfo ENOTFOUND mailpit-homologacao \[EDNS\]/);
+
+        telas.usarConfiguracaoEmail(() => { throw new Error('Configure APP_URL com a URL pública da aplicação.'); });
+        await amb.pedir('/professor/emails/teste', { como: servidora, corpo: {} });
+        assert.match(amb.flash(servidora).message, /não foi enviado: Configure APP_URL/);
+
+        assert.equal((await amb.pedir('/professor/emails/teste', { como: orientadora, corpo: {} })).status, 302);
+        assert.notEqual(amb.flash(orientadora)?.type, 'success');
+    } finally {
+        telas.usarConfiguracaoEmail(null);
+    }
+});

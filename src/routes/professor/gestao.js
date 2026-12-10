@@ -20,6 +20,7 @@ router.get('/indicadores/exportar.csv', requireVisaoGeral, indicadores.exportar)
 
 router.get('/emails', requireVisaoGeral, emails.formulario);
 router.post('/emails', requireVisaoGeral, emails.salvar);
+router.post('/emails/teste', requireVisaoGeral, emails.testar);
 router.get('/administracao/sipac', requireVisaoGeral, sipac.formulario);
 router.post('/administracao/sipac', requireVisaoGeral, sipac.salvar);
 router.get('/relatorio-semanal', requireVisaoGeral, relatorioSemanal.formulario);

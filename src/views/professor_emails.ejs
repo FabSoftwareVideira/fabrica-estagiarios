@@ -64,6 +64,14 @@
                 <button type="submit"><%- icone('check') %> Salvar</button>
             </div>
         </form>
+
+        <section class="card emails-teste" id="testar-envio" aria-labelledby="testar-envio-titulo">
+            <h2 id="testar-envio-titulo">Testar o envio</h2>
+            <p>Envia uma mensagem de teste para o seu e-mail (<strong><%= user.email %></strong>). Se o envio falhar, o motivo aparece aqui.<% if (process.env.HOMOLOGACAO === '1') { %> Na homologação, a mensagem vai para <a href="/professor/administracao/mailpit/" target="_blank" rel="noopener">E-mails de teste</a>.<% } %></p>
+            <form action="/professor/emails/teste" method="POST">
+                <button type="submit" class="btn btn-secondary"><%- icone('envelope') %> Enviar e-mail de teste</button>
+            </form>
+        </section>
     </main>
 
     <%- include('partials/footer') %>

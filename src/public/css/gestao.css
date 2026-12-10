@@ -261,6 +261,9 @@ html.alto-contraste .modal-cabecalho h2, html.alto-contraste .modal-subtitulo { 
 
 /* Tela "E-mails automáticos" */
 .emails-lista { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 12px; }
+.emails-teste { margin-top: 24px; }
+.emails-teste h2 { margin: 0 0 6px; font-size: 20px; }
+.emails-teste p { margin: 0 0 12px; }
 .emails-item { background: var(--superficie); border: 1px solid var(--borda-suave); border-radius: var(--raio-cartao); padding: 16px 20px; box-shadow: var(--sombra); }
 .emails-chave { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; cursor: pointer; }
 .emails-chave input { width: 20px; height: 20px; flex: none; accent-color: var(--verde-600); cursor: pointer; }
