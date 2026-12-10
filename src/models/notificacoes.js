@@ -23,6 +23,12 @@ async function resolver(tipo, alunoId) {
     await pool.query('DELETE FROM notificacoes WHERE tipo = $1 AND aluno_id = $2 AND lida_em IS NULL', [tipo, alunoId]);
 }
 
+// Supervisor pendente aprovado: some o aviso de cada estágio que ele supervisiona.
+async function resolverSupervisorPendente(supervisorId) {
+    await pool.query(`DELETE FROM notificacoes WHERE tipo = 'supervisor_pendente' AND lida_em IS NULL
+        AND aluno_id IN (SELECT usuario_id FROM alunos WHERE supervisor_id = $1)`, [supervisorId]);
+}
+
 // Consulta direta: models/facs depende do middleware de sessão, que usa este módulo.
 async function temFac(alunoId) {
     const { rows } = await pool.query('SELECT 1 FROM facs WHERE aluno_id = $1', [alunoId]);
@@ -66,4 +72,4 @@ async function marcarTodas(usuarioId) {
     await pool.query('UPDATE notificacoes SET lida_em = NOW() WHERE usuario_id = $1 AND lida_em IS NULL', [usuarioId]);
 }
 
-module.exports = { criar, existe, resolver, temFac, idsDoSetor, listar, contarNaoLidas, abrir, marcarTodas, DIAS_GUARDADAS };
+module.exports = { criar, existe, resolver, temFac, idsDoSetor, listar, contarNaoLidas, abrir, marcarTodas, DIAS_GUARDADAS, resolverSupervisorPendente };

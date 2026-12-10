@@ -40,13 +40,28 @@ function iniciarCamposEstagio(bloco) {
     const cpf = caixaCpf.querySelector('input');
     const exigirCpf = concedente.required;
     let cpfAutomatico = '';
+    // supervisor sem cadastro: some a lista e aparecem os campos dele (com o CPF)
+    const marcaNovo = bloco.querySelector('[data-supervisor-novo]');
+    const camposNovo = bloco.querySelector('[data-supervisor-novo-campos]');
+    const exigirSupervisor = supervisor.required;
     const atualizarSupervisor = (trocou) => {
+        const novo = Boolean(marcaNovo && marcaNovo.checked);
+        if (camposNovo) {
+            camposNovo.hidden = !novo;
+            camposNovo.querySelectorAll('input').forEach((campo) => {
+                campo.disabled = !novo;
+                campo.required = novo && campo.name !== 'supervisor_novo_funcao';
+            });
+            supervisor.disabled = novo;
+            supervisor.required = !novo && exigirSupervisor;
+        }
         const opcao = supervisor.options[supervisor.selectedIndex];
         // CPF já cadastrado: só o setor de estágios vê e altera; não precisa informar de novo
-        const escolhido = Boolean(supervisor.value) && !(opcao && 'cpfCadastrado' in opcao.dataset);
+        const escolhido = novo || (Boolean(supervisor.value) && !(opcao && 'cpfCadastrado' in opcao.dataset));
         caixaCpf.hidden = !escolhido;
         cpf.disabled = !escolhido;
-        cpf.required = escolhido && exigirCpf;
+        cpf.required = escolhido && (exigirCpf || novo);
+        if (novo) return;
         // traz o CPF do cadastro do supervisor, sem apagar o que a pessoa digitou
         if (trocou && escolhido && (!cpf.value || cpf.value === cpfAutomatico)) {
             cpfAutomatico = (opcao && opcao.dataset.cpf) || '';
@@ -54,6 +69,7 @@ function iniciarCamposEstagio(bloco) {
         }
     };
     supervisor.addEventListener('change', () => atualizarSupervisor(true));
+    if (marcaNovo) marcaNovo.addEventListener('change', () => atualizarSupervisor(false));
     atualizarSupervisor(!cpf.value);
 
     const remunerado = bloco.querySelector('[data-remunerado] input');

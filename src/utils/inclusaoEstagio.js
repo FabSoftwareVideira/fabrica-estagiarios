@@ -3,7 +3,9 @@
 // - o setor de estágios (/professor/estagios), que conclui a inclusão;
 // - o próprio estudante, no primeiro cadastro (/cadastro, ainda sem conta) ou
 //   depois (/aluno/estagio): preenche e envia para aprovação. Ele não cadastra
-//   concedente nem supervisor: escolhe da lista;
+//   concedente: escolhe da lista. O supervisor também vem da lista; se ainda não
+//   tiver cadastro, ele informa os dados e a conta é criada na aprovação
+//   (utils/supervisorNovo);
 // - o orientador escolhido pelo estudante, que revisa e aprova a solicitação.
 const alunosModel = require('../models/alunos');
 const usuariosModel = require('../models/usuarios');
@@ -15,6 +17,7 @@ const { validarResponsaveis } = require('./responsaveis');
 const { lerMatricula, MENSAGEM_MATRICULA } = require('./matricula');
 const dadosEstagio = require('./dadosEstagio');
 const { formatarDocumento } = require('./documento');
+const supervisorNovo = require('./supervisorNovo');
 
 const ETAPAS = ['Estagiário', 'Orientador', 'Concedente', 'Horários', 'Revisão'];
 // etapa de cada grupo de erros de utils/dadosEstagio
@@ -34,6 +37,7 @@ function lerDados(body) {
         if (marcados.includes(String(dia.id)) || inicio || fim) horarios[dia.id] = { inicio, fim, marcado: marcados.includes(String(dia.id)) };
     }
     const passo = Number.parseInt(body.passo, 10);
+    const novoSupervisor = supervisorNovo.lerCampos(body);
     return {
         modo: body.modo === 'existente' ? 'existente' : 'novo',
         aluno_id: idValido(body.aluno_id),
@@ -43,7 +47,9 @@ function lerDados(body) {
         matricula: texto(body.matricula, 30).replace(/\s+/g, ''),
         curso: ehCurso(body.curso) ? body.curso : '',
         orientador_id: idValido(body.orientador_id),
-        supervisor_id: idValido(body.supervisor_id),
+        // supervisor sem cadastro: os dados dele no lugar da escolha na lista
+        supervisor_id: novoSupervisor.supervisor_novo ? '' : idValido(body.supervisor_id),
+        ...novoSupervisor,
         ...dadosEstagio.lerCampos(body),
         carga_horaria: /^\d{1,4}$/.test(String(body.carga_horaria || '')) ? String(body.carga_horaria) : '',
         horarios,
@@ -97,7 +103,14 @@ async function validar(dados, { doEstudante = false } = {}) {
     }
 
     if (!dados.orientador_id) errar(1, 'Selecione o professor orientador.');
-    if (doEstudante && !dados.supervisor_id) errar(2, 'Selecione o supervisor. Se ele não estiver na lista, peça o cadastro ao setor de estágios.');
+    let novoSupervisor = null;
+    if (dados.supervisor_novo) {
+        const conferido = await supervisorNovo.validar(dados);
+        conferido.erros.forEach((m) => errar(2, m));
+        novoSupervisor = conferido.supervisor;
+    } else if (doEstudante && !dados.supervisor_id) {
+        errar(2, 'Selecione o supervisor. Se ele não estiver na lista, marque "Meu supervisor não está na lista" e informe os dados dele.');
+    }
     const erroResponsaveis = await validarResponsaveis(dados.supervisor_id || null, dados.orientador_id || null);
     if (erroResponsaveis) errar(dados.supervisor_id ? 2 : 1, erroResponsaveis);
 
@@ -110,7 +123,7 @@ async function validar(dados, { doEstudante = false } = {}) {
     const { horarioTrabalho, erro: erroHorario } = dias.length ? validarHorarioTrabalho(dias, corpo) : { horarioTrabalho: {} };
     if (erroHorario) errar(3, erroHorario);
 
-    return { erros, aluno, complemento, horarioTrabalho };
+    return { erros, aluno, complemento, horarioTrabalho, novoSupervisor };
 }
 
 // Variáveis da tela. "estudante" é o aluno que preenche a própria solicitação;

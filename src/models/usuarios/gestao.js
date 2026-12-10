@@ -3,7 +3,8 @@ const { pool } = require('../../config/database');
 
 // conta: 'aluno' | 'interno' (professor/servidor, com papéis) | 'supervisor' (externo).
 // Quem cadastra é o setor de estágios (ou o administrador): a conta já nasce liberada.
-async function criarContaAdministrada({ nome, email, conta, matricula, curso, empresa, funcao, papeis = {} }) {
+// aprovado: false cria o supervisor externo pendente (precisa da aprovação do setor).
+async function criarContaAdministrada({ nome, email, conta, matricula, curso, empresa, funcao, papeis = {}, aprovado = true }) {
     const externo = conta === 'supervisor';
     const { rows } = await pool.query(
         `WITH novo_usuario AS (
@@ -20,7 +21,7 @@ async function criarContaAdministrada({ nome, email, conta, matricula, curso, em
             INSERT INTO professores
                 (usuario_id, cargo, aprovado, empresa_externa, funcao_externa, receber_relatorio_semanal,
                  papel_servidor, papel_orientador, papel_supervisor)
-            SELECT id, $6::varchar, true, $8, $9, $7::boolean, $10::boolean, $11::boolean, $12::boolean
+            SELECT id, $6::varchar, $13::boolean, $8, $9, $7::boolean, $10::boolean, $11::boolean, $12::boolean
             FROM novo_usuario WHERE $3::varchar = 'professor'
             RETURNING usuario_id
         )
@@ -30,6 +31,7 @@ async function criarContaAdministrada({ nome, email, conta, matricula, curso, em
             externo ? 'supervisor' : (papeis.admin ? 'admin' : 'comum'), !externo,
             externo ? (empresa || null) : null, externo ? (funcao || null) : null,
             !externo && Boolean(papeis.servidor), externo || Boolean(papeis.orientador), externo || Boolean(papeis.supervisor),
+            !externo || aprovado !== false,
         ]
     );
     return rows[0].id;

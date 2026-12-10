@@ -28,7 +28,14 @@ As regras ficam em `src/config/papeis.js`.
 | Estágio aprovado | Painel, atividades e fichas. |
 | Desligado de um estágio aprovado | Painel e histórico, e pode cadastrar o novo estágio. |
 
-Concedente e supervisor são escolhidos de uma lista. Se faltarem, o estudante salva o rascunho e pede o cadastro ao setor.
+A concedente é escolhida de uma lista. Se faltar, o estudante salva o rascunho e pede o cadastro ao setor.
+
+O supervisor também vem da lista. Se ainda não tiver cadastro, o estudante marca **Meu supervisor não está na lista** e informa nome, e-mail, função e CPF. A conta é criada na aprovação do estágio:
+
+- aprovado pelo orientador, o supervisor fica pendente, e o setor recebe um aviso para aprovar a conta em **Usuários > Pendentes**;
+- aprovado pelo setor ou pelo administrador, a conta já entra aprovada.
+
+Quando a conta é aprovada, o supervisor recebe um e-mail com o acesso (ligável em **E-mails automáticos**). E-mail `@ifc.edu.br` não vale: o servidor do IFC entra uma vez com a própria conta e é escolhido na lista.
 
 Aprovam o estágio o orientador escolhido, o setor de estágios e o administrador. O setor também pode incluir o estágio direto, em **Inclusão de estágios**.
 

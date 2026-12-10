@@ -174,7 +174,7 @@ test('aprovar supervisor externo: setor de estágios ou administrador', async ()
     assert.match(amb.flash(orientadora).message, /Apenas administradores e servidores/);
 
     await amb.pedir(`/professor/usuarios/${externoPendente}/aprovar`, { como: servidora, corpo: {} });
-    assert.equal(amb.flash(servidora).message, 'Supervisor externo aprovado.');
+    assert.match(amb.flash(servidora).message, /^Supervisor externo aprovado\./);
     assert.equal((await amb.sql('SELECT aprovado FROM professores WHERE usuario_id = $1', [externoPendente]))[0].aprovado, true);
 
     await amb.pedir(`/professor/supervisores/${externoPendente}/aprovar`, { como: admin, corpo: {} });

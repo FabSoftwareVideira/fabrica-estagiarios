@@ -14,6 +14,8 @@ const { avisarConclusaoDasHoras, textoDoAviso } = require('../../services/avisoC
 const inclusao = require('../../utils/inclusaoEstagio');
 const { veTodosOsEstagios } = require('../../config/papeis');
 const { emailReservado, MENSAGEM_EMAIL_RESERVADO } = require('../../services/papeisDaConta');
+const supervisorNovo = require('../../utils/supervisorNovo');
+const { avisarAcessoSupervisor } = require('../../services/acessoSupervisor');
 
 const { ETAPAS, idValido } = inclusao;
 
@@ -99,12 +101,20 @@ async function concluir(req, res) {
     const gestor = veTodosOsEstagios(req.session.user);
     if (!gestor) Object.assign(dados, { modo: 'existente', aluno_id: String(rascunho.aluno_id), orientador_id: String(req.session.user.id) });
 
-    const { erros, aluno, complemento, horarioTrabalho } = await inclusao.validar(dados);
+    const { erros, aluno, complemento, horarioTrabalho, novoSupervisor } = await inclusao.validar(dados);
     if (dados.modo === 'novo' && emailReservado(req.session.user, dados.email)) erros.push(MENSAGEM_EMAIL_RESERVADO);
     if (erros.length) return devolver(erros);
 
     let alunoId = aluno ? aluno.usuario_id : null;
+    let supervisorId = dados.supervisor_id || null;
+    // supervisor sem cadastro: a conta é criada agora. Pelo setor, já aprovada;
+    // pelo orientador, pendente até o setor aprovar.
+    let supervisorCriado = null;
     try {
+        if (novoSupervisor) {
+            supervisorCriado = await supervisorNovo.criarOuVincular(novoSupervisor, { empresa: complemento.valores.empresa, aprovar: gestor });
+            supervisorId = supervisorCriado.id;
+        }
         if (!alunoId) {
             alunoId = await usuariosModel.criarContaAdministrada({
                 nome: dados.nome, email: dados.email, conta: 'aluno', matricula: dados.matricula, curso: dados.curso,
@@ -114,7 +124,7 @@ async function concluir(req, res) {
             status: 'em_andamento',
             empresa: complemento.valores.empresa,
             dados: complemento.valores,
-            supervisorId: dados.supervisor_id || null,
+            supervisorId,
             orientadorId: dados.orientador_id,
             cargaHoraria: Number(dados.carga_horaria),
             horarioTrabalho,
@@ -126,17 +136,25 @@ async function concluir(req, res) {
         return devolver([err.status ? err.message : (err.code === '23505' ? 'O e-mail ou a matrícula já está em uso.' : 'Não foi possível incluir o estágio. Tente novamente.')]);
     }
 
-    if (complemento.valores.supervisorCpf) await professoresModel.definirCpf(dados.supervisor_id, complemento.valores.supervisorCpf, { substituir: gestor });
+    if (complemento.valores.supervisorCpf && dados.supervisor_id) await professoresModel.definirCpf(dados.supervisor_id, complemento.valores.supervisorCpf, { substituir: gestor });
     if (rascunhoId) await rascunhosModel.excluir(rascunhoId);
     // a solicitação do estudante, se houver, foi atendida
     await rascunhosModel.excluirDoAluno(alunoId);
     await resolver('estagio_solicitado', alunoId);
     await avisar('estagio_aprovado', alunoId, alunoId);
-    await avisarResponsaveis(alunoId, { supervisorId: dados.supervisor_id, orientadorId: dados.orientador_id }, {}, req.session.user.id);
+    await avisarResponsaveis(alunoId, { supervisorId, orientadorId: dados.orientador_id }, {}, req.session.user.id);
+    let textoSupervisor = '';
+    if (supervisorCriado && supervisorCriado.pendente) {
+        await avisar('supervisor_pendente', alunoId, [], { setor: true, autor: req.session.user.id });
+        textoSupervisor = ` O supervisor ${novoSupervisor.nome} foi cadastrado e aguarda a aprovação da conta pelo setor de estágios; até lá, ele não entra no sistema.`;
+    } else if (supervisorCriado) {
+        const enviado = await avisarAcessoSupervisor(supervisorId);
+        textoSupervisor = ` O supervisor ${novoSupervisor.nome} foi cadastrado${enviado.ok && !enviado.desativado ? ' e recebeu um e-mail com o acesso' : ''}.`;
+    }
     const aviso = await avisarConclusaoDasHoras(alunoId);
     setFlash(req, 'success', (dados.modo === 'novo'
         ? 'Estágio incluído e conta do estudante criada. O estudante entra com a conta Google deste e-mail e já pode registrar atividades.'
-        : 'Estágio incluído. O estudante já pode registrar atividades.') + textoDoAviso(aviso));
+        : 'Estágio incluído. O estudante já pode registrar atividades.') + textoSupervisor + textoDoAviso(aviso));
     res.redirect(`/professor/aluno/${alunoId}`);
 }
 

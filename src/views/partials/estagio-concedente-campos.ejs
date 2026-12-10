@@ -3,12 +3,15 @@
     Parâmetros: campos, concedentes, supervisores, supervisoresInternos,
     supervisorId, cargaHoraria, tiposEstagio, limiteAtividades, minimoAtividades,
     formatarDocumento, exigir (opcional), empresaLegada (opcional: empresa de um
-    estágio antigo, sem concedente cadastrada), exigirSupervisor (opcional) %>
+    estágio antigo, sem concedente cadastrada), exigirSupervisor (opcional),
+    permitirNovoSupervisor (opcional: informar os dados de um supervisor sem cadastro) %>
 <%
     const novo = typeof exigir === 'undefined' || exigir;
     const legado = typeof empresaLegada !== 'undefined' && empresaLegada && !campos.concedente_id ? empresaLegada : '';
     const gestorDoSetor = Boolean(user && (user.cargo === 'admin' || (user.papeis && user.papeis.servidor)));
     const supervisorObrigatorio = typeof exigirSupervisor !== 'undefined' && exigirSupervisor;
+    const novoSupervisor = typeof permitirNovoSupervisor !== 'undefined' && permitirNovoSupervisor;
+    const supervisorNovoMarcado = novoSupervisor && campos.supervisor_novo === '1';
     // o CPF dos supervisores só vai para a página do setor de estágios; os demais
     // só sabem se ele já está cadastrado
     const grupos = [['Supervisores externos', supervisores], ['Professores e servidores', supervisoresInternos]];
@@ -54,8 +57,39 @@
                     </optgroup>
                 <% }) %>
             </select>
-            <small>Pessoa da concedente que acompanha o estagiário e valida as atividades.<% if (supervisorObrigatorio) { %> Se não estiver na lista, peça o cadastro ao setor de estágios.<% } %></small>
+            <small>Pessoa da concedente que acompanha o estagiário e valida as atividades.<% if (supervisorObrigatorio && !novoSupervisor) { %> Se não estiver na lista, peça o cadastro ao setor de estágios.<% } %></small>
+            <% if (novoSupervisor) { %>
+                <label class="check-line supervisor-novo-opcao">
+                    <input type="checkbox" name="supervisor_novo" value="1" data-supervisor-novo <%= supervisorNovoMarcado ? 'checked' : '' %>
+                        data-resumo="Supervisor sem cadastro" data-resumo-sim="Sim: dados informados abaixo" data-resumo-vazio="Não">
+                    <span><%= supervisorObrigatorio ? 'Meu supervisor' : 'O supervisor' %> não está na lista</span>
+                </label>
+            <% } %>
         </div>
+        <% if (novoSupervisor) { %>
+            <fieldset class="supervisor-novo-campos" data-supervisor-novo-campos <%= supervisorNovoMarcado ? '' : 'hidden' %>>
+                <legend>Dados do supervisor</legend>
+                <p class="text-muted">A conta dele é criada na aprovação do estágio e liberada pelo setor de estágios. Ele entra com a conta Google deste e-mail.</p>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="supervisor_novo_nome">Nome completo</label>
+                        <input type="text" id="supervisor_novo_nome" name="supervisor_novo_nome" maxlength="150" autocomplete="off"
+                            value="<%= campos.supervisor_novo_nome || '' %>" data-resumo="Nome do supervisor">
+                    </div>
+                    <div class="form-field">
+                        <label for="supervisor_novo_email">E-mail</label>
+                        <input type="email" id="supervisor_novo_email" name="supervisor_novo_email" maxlength="150" autocomplete="off"
+                            value="<%= campos.supervisor_novo_email || '' %>" data-resumo="E-mail do supervisor">
+                        <small>De preferência, um e-mail do Google (Gmail ou Google Workspace da empresa).</small>
+                    </div>
+                    <div class="form-field">
+                        <label for="supervisor_novo_funcao">Cargo ou função <span class="text-muted">(opcional)</span></label>
+                        <input type="text" id="supervisor_novo_funcao" name="supervisor_novo_funcao" maxlength="100"
+                            value="<%= campos.supervisor_novo_funcao || '' %>" data-resumo="Função do supervisor">
+                    </div>
+                </div>
+            </fieldset>
+        <% } %>
         <div class="form-field" data-supervisor-cpf>
             <label for="supervisor_cpf">CPF do supervisor</label>
             <input type="text" id="supervisor_cpf" name="supervisor_cpf" maxlength="14" inputmode="numeric" data-mascara="cpf" autocomplete="off"

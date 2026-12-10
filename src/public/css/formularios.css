@@ -218,6 +218,12 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 fieldset { border: 0; min-width: 0; }
 fieldset:disabled { opacity: 1; }
+/* Supervisor sem cadastro, informado no formulário do estágio */
+.supervisor-novo-opcao { margin: 6px 0 0; min-height: 36px; font-weight: 500; }
+.supervisor-novo-campos { grid-column: 1 / -1; margin: 4px 0 8px; padding: 14px 16px; border: 1px solid var(--borda-suave); border-left: 4px solid var(--azul-700); border-radius: var(--raio-campo); background: var(--azul-50); }
+.supervisor-novo-campos legend { font-weight: 700; color: var(--azul-900); padding: 0 4px; }
+.supervisor-novo-campos > p { margin: 0 0 10px; font-size: 14px; }
+html.alto-contraste .supervisor-novo-campos { background: #000; border-color: #fff; }
 /* Formulário longo dividido em seções com uma linha entre elas */
 .form-secao + .form-secao { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--borda-suave); }
 .form-secao h2 { margin-bottom: 14px; }

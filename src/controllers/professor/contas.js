@@ -5,6 +5,8 @@ const professoresModel = require('../../models/professores');
 const { ADMIN_PRINCIPAL_EMAIL } = require('../../config/constants');
 const { PAPEIS } = require('../../config/papeis');
 const { validarPapeis, papeisComoObjeto, papeisPermitidos } = require('../../services/papeisDaConta');
+const { avisarAcessoSupervisor } = require('../../services/acessoSupervisor');
+const notificacoesModel = require('../../models/notificacoes');
 
 async function aprovarSupervisorExterno(req, res) {
     const id = Number(req.params.id);
@@ -13,8 +15,13 @@ async function aprovarSupervisorExterno(req, res) {
         return res.redirect('/professor/usuarios');
     }
     const aprovado = await professoresModel.aprovarSupervisor(id);
+    let enviado = null;
+    if (aprovado) {
+        await notificacoesModel.resolverSupervisorPendente(id);
+        enviado = await avisarAcessoSupervisor(id);
+    }
     setFlash(req, aprovado ? 'success' : 'error', aprovado
-        ? 'Supervisor externo aprovado.'
+        ? `Supervisor externo aprovado.${enviado.ok && !enviado.desativado ? ' Ele recebeu um e-mail com o acesso.' : ''}`
         : 'Solicitação não encontrada ou já aprovada.');
     res.redirect('/professor/usuarios');
 }

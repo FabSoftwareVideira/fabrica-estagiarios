@@ -40,6 +40,13 @@ const TIPOS_EMAIL = [
         conteudo: 'Data, horário, local e convite para a agenda (.ics).',
     },
     {
+        chave: 'supervisor_acesso',
+        titulo: 'Acesso do supervisor externo',
+        quando: 'Quando a conta do supervisor externo é aprovada, inclusive a criada com os dados que o estudante informou no cadastro do estágio.',
+        para: 'Supervisor externo',
+        conteudo: 'Como entrar (conta Google do e-mail cadastrado) e quais estagiários ele acompanha.',
+    },
+    {
         chave: 'relatorio',
         titulo: 'Relatório de estágio',
         quando: 'Quando o estudante envia o relatório e quando o orientador o aprova ou devolve.',
