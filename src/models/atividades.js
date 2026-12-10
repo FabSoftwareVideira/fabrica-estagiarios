@@ -24,7 +24,8 @@ async function ultimaPorAluno(alunoId) {
     return rows[0] || null;
 }
 
-async function criar({ alunoId, data, horaInicio, horaFim, horas, descricao, empresaAtual, supervisorAtual, versaoAtual }) {
+// conexaoMcp: id da conexão do assistente de IA que registrou (origem 'assistente')
+async function criar({ alunoId, data, horaInicio, horaFim, horas, descricao, empresaAtual, supervisorAtual, versaoAtual, conexaoMcp = null }) {
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -46,8 +47,9 @@ async function criar({ alunoId, data, horaInicio, horaFim, horas, descricao, emp
             return null;
         }
         const { rows } = await client.query(
-            `INSERT INTO atividades (aluno_id, data, hora_inicio, hora_fim, horas, descricao) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-            [alunoId, data, horaInicio, horaFim, horas, descricao]);
+            `INSERT INTO atividades (aluno_id, data, hora_inicio, hora_fim, horas, descricao, origem, mcp_conexao_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+            [alunoId, data, horaInicio, horaFim, horas, descricao, conexaoMcp ? 'assistente' : 'sistema', conexaoMcp]);
         await client.query('COMMIT');
         return rows[0];
     } catch (e) {
@@ -107,7 +109,9 @@ async function atualizar({ atividadeId, alunoId, data, horaInicio, horaFim, hora
         const { rows } = await client.query(
             `UPDATE atividades
              SET data = $3, hora_inicio = $4, hora_fim = $5, horas = $6, descricao = $7,
-                 status_validacao = 'pendente', avaliado_por = NULL, avaliado_em = NULL
+                 status_validacao = 'pendente', avaliado_por = NULL, avaliado_em = NULL,
+                 -- editada pela tela: o texto passa a ser do estudante
+                 origem = 'sistema', mcp_conexao_id = NULL
              WHERE id = $1 AND aluno_id = $2
              RETURNING *`,
             [atividadeId, alunoId, data, horaInicio, horaFim, horas, descricao]

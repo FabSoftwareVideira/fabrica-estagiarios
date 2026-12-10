@@ -1,7 +1,7 @@
 // Assistentes de IA no navegador: copiar o endereço, autorizar e voltar ao
 // assistente mesmo quando o retorno dele repassa a outro domínio (caso do Gemini),
 // e o aviso de remover o conector depois de desconectar.
-const { test, expect, PESSOAS, entrarComo } = require('./apoio');
+const { test, expect, PESSOAS, entrarComo, sql, analisarAcessibilidade, resumir } = require('./apoio');
 
 const ENDERECO = 'http://127.0.0.1:4100/mcp';
 
@@ -54,4 +54,16 @@ test('Permitir volta ao assistente mesmo com retorno que repassa a outro domíni
     await page.getByRole('button', { name: 'Desconectar' }).click();
     await expect(page.getByText('Falta remover o conector no assistente.')).toBeVisible();
     await expect(page.getByRole('link', { name: /Conectores do ChatGPT/ })).toHaveAttribute('href', 'https://chatgpt.com/settings/connectors');
+});
+
+test('supervisor vê o selo da atividade registrada pelo assistente, sem violar a acessibilidade', async ({ page, context, request }) => {
+    await sql(request, `INSERT INTO atividades (aluno_id, data, hora_inicio, hora_fim, horas, descricao, origem)
+        VALUES ($1, '2026-12-07', '08:00', '12:00', 4, 'Poda das macieiras', 'assistente')`, [PESSOAS.ana]);
+    await entrarComo(context, PESSOAS.supervisor);
+    await page.goto(`/professor/aluno/${PESSOAS.ana}?aba=atividades`);
+
+    const linha = page.getByRole('row', { name: /Poda das macieiras/ });
+    await expect(linha.locator('.selo-assistente')).toHaveText('pelo assistente');
+    const { violations: violacoes } = await analisarAcessibilidade(page);
+    expect(violacoes, resumir(violacoes)).toEqual([]);
 });

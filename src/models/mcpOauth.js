@@ -161,7 +161,7 @@ async function revogarPorToken(clientId, token) {
 // Uma linha por conexão em uso: as que nunca trocaram o código não aparecem.
 async function listarConexoes(usuarioId) {
     const { rows } = await pool.query(
-        `SELECT x.id, x.criada_em, x.ultimo_uso_em, c.metadados->>'client_name' AS nome_cliente,
+        `SELECT x.id, x.criada_em, x.ultimo_uso_em, x.escopos, c.metadados->>'client_name' AS nome_cliente,
                 c.metadados->>'client_uri' AS site_cliente
          FROM mcp_conexoes x JOIN mcp_clientes c ON c.client_id = x.client_id
          WHERE x.usuario_id = $1 AND x.revogada_em IS NULL

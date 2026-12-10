@@ -21,7 +21,10 @@ const { setFlash, usuarioDoAcesso } = require('../middleware/auth');
 const { criarProvedor } = require('./provedorOauth');
 const { criarServidorMcp } = require('./ferramentas');
 const { criarServidorEquipe } = require('./ferramentasEquipe');
-const { ESCOPO_LEITURA, ESCOPO_EQUIPE, CAMINHO_MCP, CAMINHO_CONSENTIMENTO, escopoDoUsuario } = require('./config');
+const {
+    ESCOPO_LEITURA, ESCOPO_EQUIPE, ESCOPO_ATIVIDADES, CAMINHO_MCP, CAMINHO_CONSENTIMENTO,
+    escopoDoUsuario, escoposConcedidos, mcpAtividadesHabilitado,
+} = require('./config');
 
 // ── Protocolo ────────────────────────────────────────────────────────────
 function rotasProtocolo({ emissor, recurso, escopos }, { limites = true } = {}) {
@@ -67,7 +70,12 @@ function rotasProtocolo({ emissor, recurso, escopos }, { limites = true } = {}) 
             if (!req.auth.scopes.includes(escopo)) return recusar(res, 403, 'insufficient_scope', 'Conecte o assistente de novo para atualizar a autorização.');
 
             // sem estado: um servidor e um transporte por requisição, respostas em JSON
-            const servidor = escopo === ESCOPO_LEITURA ? criarServidorMcp(user.id) : criarServidorEquipe(user, { conexaoId });
+            // registrar atividades: ligado no sistema e concedido nesta conexão (as antigas só leem)
+            const atividades = !mcpAtividadesHabilitado() ? 'desligado'
+                : req.auth.scopes.includes(ESCOPO_ATIVIDADES) ? 'liberado' : 'reconectar';
+            const servidor = escopo === ESCOPO_LEITURA
+                ? criarServidorMcp(user.id, { conexaoId, atividades })
+                : criarServidorEquipe(user, { conexaoId });
             const transporte = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
             res.on('close', () => {
                 transporte.close();
@@ -137,6 +145,7 @@ function rotasTelas({ recurso }, { entrarComGoogle }) {
             pedido,
             motivo: motivoDaRecusa(req.session.user),
             equipe: escopoDoUsuario(req.session.user) === ESCOPO_EQUIPE,
+            registraAtividades: escoposConcedidos(req.session.user).includes(ESCOPO_ATIVIDADES),
             nomeAssistente: nomeDoAssistente(pedido.cliente),
             destino: new URL(pedido.redirectUri).host || pedido.redirectUri,
             campos: {
@@ -151,12 +160,12 @@ function rotasTelas({ recurso }, { entrarComGoogle }) {
         if (!pedido) return res.status(400).render('mcp_consentimento', { pedido: null, motivo: 'pedido_invalido' });
         const usuario = req.session.user;
         if (!usuario) return res.redirect('/login');
-        const escopo = escopoDoUsuario(usuario);
-        if (req.body.decisao !== 'permitir' || !escopo) {
+        const escopos = escoposConcedidos(usuario);
+        if (req.body.decisao !== 'permitir' || !escopos.length) {
             return voltarAoAssistente(res, pedido, { error: 'access_denied', error_description: 'Autorização negada' });
         }
         const codigo = await oauth.autorizar({
-            clientId: pedido.clientId, usuarioId: usuario.id, escopos: [escopo], recurso: recurso.href,
+            clientId: pedido.clientId, usuarioId: usuario.id, escopos, recurso: recurso.href,
             codeChallenge: pedido.codeChallenge, redirectUri: pedido.redirectUri,
         });
         voltarAoAssistente(res, pedido, { code: codigo });

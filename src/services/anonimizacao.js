@@ -64,7 +64,7 @@ const REGRAS = {
 const MANTIDAS = {
     usuarios: ['avatar_emoji', 'tipo'],
     alunos: ['curso', 'status', 'horario_trabalho', 'ano_curso'],
-    atividades: ['status_validacao'],
+    atividades: ['status_validacao', 'origem'],
     bancas: ['sala', 'situacao'],
     configuracoes_emails: ['chave'],
     // instruções institucionais do setor de estágios, sem dado pessoal

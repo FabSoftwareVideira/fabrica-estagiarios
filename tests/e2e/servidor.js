@@ -7,6 +7,7 @@
 process.env.APP_ENV = 'test';
 process.env.MCP_HABILITADO = 'true';
 process.env.MCP_EQUIPE_HABILITADO = 'true';
+process.env.MCP_ATIVIDADES_HABILITADO = 'true';
 process.env.APP_URL = 'http://127.0.0.1:4100';
 
 const express = require('express');

@@ -1,10 +1,12 @@
 // Liga o servidor MCP (assistentes de IA) e diz em que endereço ele responde.
 // MCP_HABILITADO=true liga para estudantes; MCP_EQUIPE_HABILITADO=true libera
-// também orientador, supervisor do IFC, setor de estágios e administrador.
+// também orientador, supervisor do IFC, setor de estágios e administrador;
+// MCP_ATIVIDADES_HABILITADO=true deixa o estudante registrar atividades pelo assistente.
 // APP_URL é o endereço público do sistema: vira o emissor do OAuth e a base do
 // recurso protegido (APP_URL + /mcp).
 const ESCOPO_LEITURA = 'estagio:leitura'; // estudante: o próprio estágio
 const ESCOPO_EQUIPE = 'estagios:equipe'; // equipe: os estudantes que a pessoa acompanha
+const ESCOPO_ATIVIDADES = 'estagio:atividades'; // estudante: registrar atividades (além da leitura)
 const CAMINHO_MCP = '/mcp';
 const CAMINHO_CONSENTIMENTO = '/oauth/consentimento';
 
@@ -16,6 +18,10 @@ function mcpEquipeHabilitado() {
     return mcpHabilitado() && process.env.MCP_EQUIPE_HABILITADO === 'true';
 }
 
+function mcpAtividadesHabilitado() {
+    return mcpHabilitado() && process.env.MCP_ATIVIDADES_HABILITADO === 'true';
+}
+
 // Quem pode conectar um assistente e com qual escopo. O supervisor externo
 // (cargo 'supervisor', de fora do IFC) não conecta.
 function escopoDoUsuario(user) {
@@ -23,6 +29,14 @@ function escopoDoUsuario(user) {
     if (user.tipo === 'aluno') return ESCOPO_LEITURA;
     if (user.tipo === 'professor' && user.cargo !== 'supervisor' && mcpEquipeHabilitado()) return ESCOPO_EQUIPE;
     return null;
+}
+
+// Tudo o que a autorização concede: o escopo do papel e, ao estudante, o de
+// registrar atividades quando ligado.
+function escoposConcedidos(user) {
+    const escopo = escopoDoUsuario(user);
+    if (!escopo) return [];
+    return escopo === ESCOPO_LEITURA && mcpAtividadesHabilitado() ? [escopo, ESCOPO_ATIVIDADES] : [escopo];
 }
 
 // null quando desligado; erro de configuração quando ligado sem APP_URL válido.
@@ -40,7 +54,7 @@ function configuracaoMcp() {
     return {
         emissor: base,
         recurso: new URL(CAMINHO_MCP, base),
-        escopos: mcpEquipeHabilitado() ? [ESCOPO_LEITURA, ESCOPO_EQUIPE] : [ESCOPO_LEITURA],
+        escopos: [ESCOPO_LEITURA, ...(mcpAtividadesHabilitado() ? [ESCOPO_ATIVIDADES] : []), ...(mcpEquipeHabilitado() ? [ESCOPO_EQUIPE] : [])],
     };
 }
 
@@ -80,6 +94,6 @@ function linksDeConexao(recurso) {
 }
 
 module.exports = {
-    ESCOPO_LEITURA, ESCOPO_EQUIPE, CAMINHO_MCP, CAMINHO_CONSENTIMENTO, NOME_CONECTOR,
-    mcpHabilitado, mcpEquipeHabilitado, escopoDoUsuario, configuracaoMcp, linksDeConexao,
+    ESCOPO_LEITURA, ESCOPO_EQUIPE, ESCOPO_ATIVIDADES, CAMINHO_MCP, CAMINHO_CONSENTIMENTO, NOME_CONECTOR,
+    mcpHabilitado, mcpEquipeHabilitado, mcpAtividadesHabilitado, escopoDoUsuario, escoposConcedidos, configuracaoMcp, linksDeConexao,
 };

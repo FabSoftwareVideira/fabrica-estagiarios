@@ -5,7 +5,9 @@ equipe do IFC também pode consultar os estágios que acompanha. O sistema expõ
 [MCP](https://modelcontextprotocol.io) em `https://<domínio>/mcp`. O assistente se conecta a ele depois que a
 pessoa entra com o Google e autoriza a conexão.
 
-- **Só leitura.** Nada é registrado, alterado ou enviado pelo assistente.
+- **Só leitura, com uma exceção.** Com `MCP_ATIVIDADES_HABILITADO`, o estudante pode registrar atividades pelo
+  assistente (veja [Registrar atividades pelo assistente](#registrar-atividades-pelo-assistente)). Nada mais é
+  registrado, alterado ou enviado.
 - **Cada um vê o que vê nas telas.** O estudante vê só o próprio estágio. Orientador e supervisor do IFC veem os
   estudantes do próprio painel. Setor de estágios e administrador veem todos.
 - **Supervisor externo (de empresa) não conecta.** A tela de consentimento mostra "Indisponível para supervisores
@@ -14,6 +16,7 @@ pessoa entra com o Google e autoriza a conexão.
 | Quem | Escopo OAuth | Variável que libera |
 |---|---|---|
 | Estudante | `estagio:leitura` | `MCP_HABILITADO=true` |
+| Estudante, para registrar atividades | `estagio:atividades` (junto com `estagio:leitura`) | `MCP_HABILITADO=true` **e** `MCP_ATIVIDADES_HABILITADO=true` |
 | Orientador, supervisor do IFC, setor de estágios, administrador | `estagios:equipe` | `MCP_HABILITADO=true` **e** `MCP_EQUIPE_HABILITADO=true` |
 
 O escopo não depende do que o assistente pede: vale o do papel de quem autoriza. Os papéis são conferidos de novo a
@@ -35,6 +38,26 @@ não são enviadas ao assistente. Os dados vêm das mesmas regras das telas:
 - etapas: `src/utils/etapasEstagio.js`, a mesma lógica da tela do estudante na área do professor;
 - horas: `alunosModel.buscarPorUsuarioId`;
 - quem ainda espera a aprovação: `aguardandoAprovacao`.
+
+## Registrar atividades pelo assistente
+
+Com `MCP_ATIVIDADES_HABILITADO=true`, o estudante ganha a ferramenta `registrar_atividade` (data, início, fim e
+descrição). Exemplo: "registra hoje das 8h às 12h: poda das macieiras".
+
+- **Mesmas regras da tela "Nova atividade".** Usa `validarDadosAtividade` e `atividadesModel.criar`: até 6 horas por
+  atividade e por dia, nada aos domingos, término depois do início, descrição de até 140 caracteres, só com o estágio
+  em andamento (não arquivado nem encerrado). O supervisor recebe o aviso de atividades novas, como pela tela.
+- **Entra aguardando validação.** O assistente não valida, não altera e não exclui atividades; correções são feitas na
+  tela, enquanto a atividade não for validada.
+- **Marcada para o supervisor.** A atividade grava `origem = 'assistente'` e a conexão (`mcp_conexao_id`, migração
+  `047_atividade_pelo_assistente.sql`). O supervisor e o estudante veem o selo "pelo assistente" na lista. Se o
+  estudante editar a atividade pela tela, ela volta a ser do sistema.
+- **"Hoje" em Brasília.** A descrição da ferramenta traz a data de hoje no fuso de Brasília, e a resposta repete o dia
+  da semana e a data gravados, para o assistente não errar o dia.
+- **Escopo próprio.** O consentimento avisa que o assistente poderá "registrar atividades em seu nome", e a lista de
+  assistentes conectados mostra "consulta e registra atividades". Quem conectou antes da variável continua só
+  consultando: a ferramenta responde que é preciso desconectar e conectar de novo. Desligando a variável, a ferramenta
+  some na hora, mesmo para quem tem o escopo.
 
 ## O que a equipe consulta
 
@@ -120,6 +143,7 @@ também cai sozinha quando a conta é desativada no sistema.
 |---|---|---|
 | `MCP_HABILITADO` | `true` | Liga o `/mcp`, o OAuth e as telas de consentimento e de assistentes conectados, para estudantes. Sem ela (ou com outro valor), essas rotas respondem 404 |
 | `MCP_EQUIPE_HABILITADO` | `true` | Libera também a equipe interna. Sem ela, só estudantes conectam, e quem da equipe já estava conectado passa a ser recusado. Ligue depois do aval da instituição sobre a LGPD (veja Privacidade) |
+| `MCP_ATIVIDADES_HABILITADO` | `true` | Deixa o estudante registrar atividades pelo assistente (ferramenta `registrar_atividade`). Sem ela, o estudante só consulta |
 | `APP_URL` | `https://<domínio>` | Já existe (links dos e-mails). Precisa ser o endereço público com HTTPS e **sem caminho nem barra no fim**: vira o emissor do OAuth e o recurso `https://<domínio>/mcp` |
 
 Não é preciso credencial nova no Google: o consentimento usa o mesmo login do sistema (`GOOGLE_*`). Depois de mudar a

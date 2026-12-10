@@ -64,7 +64,14 @@
                     <li>as horas validadas, as que aguardam validação e quanto falta;</li>
                     <li>as etapas pendentes (FAA, FAC, relatório, FAPO, banca e ata).</li>
                 </ul>
-                <p>Ele <strong>não</strong> consegue registrar atividades, alterar dados nem ver outros estudantes.
+                <% if (typeof registraAtividades !== 'undefined' && registraAtividades) { %>
+                    <p>E vai poder <strong>registrar atividades em seu nome</strong>, quando você pedir. Elas entram como
+                        aguardando validação, com a marca "registrada pelo assistente", e o supervisor confere como as demais.
+                        Confira a data, o horário e a descrição antes de confirmar no assistente.</p>
+                    <p>Ele <strong>não</strong> consegue validar, alterar ou excluir atividades, mexer nas fichas nem ver outros estudantes.
+                <% } else { %>
+                    <p>Ele <strong>não</strong> consegue registrar atividades, alterar dados nem ver outros estudantes.
+                <% } %>
                     Essas informações passam a ser enviadas ao serviço do assistente (<%= destino %>), conforme a política de privacidade dele.
                     Você pode desconectar quando quiser em <a href="/conta/assistentes">Assistentes conectados</a>.</p>
                 <form method="POST" action="/oauth/consentimento" class="form-acoes">

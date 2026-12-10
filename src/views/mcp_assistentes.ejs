@@ -26,7 +26,7 @@
                     <% conexoes.forEach((c) => { %>
                         <li>
                             <strong><%= c.nome_cliente || 'Assistente sem nome' %></strong>
-                            <small class="text-muted">· autorizado em <%= dataBr(c.criada_em) %><%= c.ultimo_uso_em ? ` · último uso em ${dataBr(c.ultimo_uso_em)}` : '' %></small>
+                            <small class="text-muted">· <%= String(c.escopos || '').split(' ').includes('estagio:atividades') ? 'consulta e registra atividades' : (equipe ? 'consulta' : 'só consulta') %> · autorizado em <%= dataBr(c.criada_em) %><%= c.ultimo_uso_em ? ` · último uso em ${dataBr(c.ultimo_uso_em)}` : '' %></small>
                             <form method="POST" action="/conta/assistentes/<%= c.id %>/revogar" class="form-inline">
                                 <button type="submit" class="btn btn-secondary">Desconectar</button>
                             </form>

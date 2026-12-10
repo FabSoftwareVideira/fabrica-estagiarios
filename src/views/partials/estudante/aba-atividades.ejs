@@ -35,7 +35,7 @@
                                             <%= atividade.hora_inicio.slice(0, 5) %> – <%= atividade.hora_fim.slice(0, 5) %>
                                         <% } else { %>—<% } %>
                                     </td>
-                                    <td class="activity-description" title="<%= atividade.descricao %>"><%= atividade.descricao %></td>
+                                    <td class="activity-description" title="<%= atividade.descricao %>"><%= atividade.descricao %><%- include('../selo_assistente', { atividade }) %></td>
                                     <td><%= Number(atividade.horas) %>h</td>
                                     <td><%- include('../status_atividade', { atividade }) %></td>
                                     <td class="activity-actions">

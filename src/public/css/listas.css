@@ -310,3 +310,12 @@ html.alto-contraste .pendencia-atraso .pendencia-tempo { color: #ffd700; border-
 html.alto-contraste .trilha-mini li { background: #555; }
 html.alto-contraste .trilha-mini li.is-feito, html.alto-contraste .trilha-mini li.is-atual { background: #ffd700; }
 html.alto-contraste .ultimo-registro.is-parado, html.alto-contraste .painel-recorte { color: #ffd700; }
+
+/* Atividade registrada pelo assistente de IA */
+.selo-assistente {
+  display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 1px 8px; border-radius: var(--raio-chip);
+  font-size: 12px; font-weight: 600; white-space: nowrap; vertical-align: middle;
+  background: var(--azul-100); color: var(--azul-800); border: 1px solid var(--azul-200);
+}
+.selo-assistente svg { flex: none; }
+html.alto-contraste .selo-assistente { background: #000; color: #fff; border-color: #fff; }
