@@ -32,13 +32,4 @@ async function salvar(alunoId, supervisor, dados, contexto) {
     return rows.length > 0;
 }
 
-async function listarPorSupervisor(supervisorId) {
-    const { rows } = await pool.query(`SELECT a.usuario_id, a.status, a.encerrado_em, u.nome,
-        a.empresa, f.aluno_id IS NOT NULL AS tem_fac
-        FROM alunos a JOIN usuarios u ON u.id = a.usuario_id
-        LEFT JOIN facs f ON f.aluno_id = a.usuario_id
-        WHERE a.supervisor_id = $1 AND a.arquivado = false AND a.status <> 'lista_espera'
-        ORDER BY u.nome`, [supervisorId]);
-    return rows;
-}
-module.exports = { buscarPorAluno, salvar, listarPorSupervisor };
+module.exports = { buscarPorAluno, salvar };

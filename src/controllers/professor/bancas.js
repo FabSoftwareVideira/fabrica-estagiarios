@@ -11,6 +11,7 @@ const { podeVerAluno } = require('../../utils/acessoAluno');
 const { veTodosOsEstagios } = require('../../config/papeis');
 const { enviarCsv } = require('../../utils/respostas');
 const relatoriosModel = require('../../models/relatorios');
+const { agruparAgenda, bancasSemAta } = require('../../utils/agendaBancas');
 
 // Campos cuja mudança justifica avisar os participantes de novo.
 const CAMPOS_DO_CONVITE = ['data', 'hora_inicio', 'hora_fim', 'sala', 'link_reuniao', 'observacoes', 'orientador_id', 'avaliador_1_id', 'avaliador_2_id', 'convidar_supervisor'];
@@ -19,10 +20,15 @@ const AVISO_SEM_EMAIL = ' Não foi possível enviar o aviso por e-mail; avise os
 
 const AVISO_DESATIVADO = ' Os convites de banca por e-mail estão desativados pelo setor de estágios; avise os participantes por outro meio.';
 
-function filtrosDaAgenda(query) {
+// "Minhas bancas" é o padrão de quem orienta ou avalia; a gestão (setor de
+// estágios e administração) começa vendo todas. ?ver= troca; ?minhas=1 continua valendo.
+function filtrosDaAgenda(query, user) {
+    const verTodasPorPadrao = veTodosOsEstagios(user);
+    const ver = query.ver === 'todas' || query.ver === 'minhas' ? query.ver
+        : (query.minhas === '1' ? 'minhas' : (verTodasPorPadrao ? 'todas' : 'minhas'));
     const filtros = { inicio: typeof query.inicio === 'string' ? query.inicio : agoraBrasilia().data,
         fim: typeof query.fim === 'string' ? query.fim : '', situacao: typeof query.situacao === 'string' ? query.situacao : '',
-        minhas: query.minhas === '1' ? '1' : '' };
+        minhas: ver === 'minhas' ? '1' : '' };
     if ((filtros.inicio && !dataIsoValida(filtros.inicio)) || (filtros.fim && !dataIsoValida(filtros.fim))
         || (filtros.inicio && filtros.fim && filtros.fim < filtros.inicio)
         || (filtros.situacao && !Object.hasOwn(SITUACOES_BANCA, filtros.situacao))) {
@@ -33,11 +39,24 @@ function filtrosDaAgenda(query) {
 
 async function listar(req, res) {
     let filtros;
-    try { filtros = filtrosDaAgenda(req.query); } catch (e) { return res.status(e.status).send(e.message); }
-    const participanteId = filtros.minhas ? req.session.user.id : null;
-    const [agenda, disponiveis] = await Promise.all([bancas.listar({ ...filtros, participanteId }), bancas.listarAlunosDisponiveis(req.session.user)]);
-    res.render('professor_bancas', { agenda, disponiveis, filtros, situacoes: SITUACOES_BANCA, gestor: veTodosOsEstagios(req.session.user),
-        queryCsv: new URLSearchParams(filtros).toString() });
+    try { filtros = filtrosDaAgenda(req.query, req.session.user); } catch (e) { return res.status(e.status).send(e.message); }
+    const user = req.session.user;
+    const hoje = agoraBrasilia().data;
+    const participanteId = filtros.minhas ? user.id : null;
+    const [agenda, disponiveis, minhasAteHoje] = await Promise.all([
+        bancas.listar({ ...filtros, participanteId }),
+        bancas.listarAlunosDisponiveis(user),
+        // bancas do orientador que já ocorreram e esperam a ata, fora do período filtrado
+        bancas.listar({ fim: hoje, participanteId: user.id }),
+    ]);
+    const ver = filtros.minhas ? 'minhas' : 'todas';
+    // os links das abas mantêm o período e a situação escolhidos
+    const consultaAba = (v) => new URLSearchParams({ inicio: filtros.inicio, fim: filtros.fim, situacao: filtros.situacao, ver: v }).toString();
+    res.render('professor_bancas', {
+        grupos: agruparAgenda(agenda, hoje), total: agenda.length, semAta: bancasSemAta(minhasAteHoje, user.id, hoje),
+        disponiveis, filtros, ver, consultaAba, situacoes: SITUACOES_BANCA, gestor: veTodosOsEstagios(user),
+        queryCsv: consultaAba(ver),
+    });
 }
 
 function nova(req, res) {
@@ -47,7 +66,7 @@ function nova(req, res) {
 
 async function exportar(req, res) {
     let filtros;
-    try { filtros = filtrosDaAgenda(req.query); } catch (e) { return res.status(e.status).send(e.message); }
+    try { filtros = filtrosDaAgenda(req.query, req.session.user); } catch (e) { return res.status(e.status).send(e.message); }
     const agenda = await bancas.listar({ ...filtros, participanteId: filtros.minhas ? req.session.user.id : null });
     const linhas = [['Estudante','Matrícula','Empresa','Orientador','Avaliador 1','Avaliador 2','Data','Início','Término','Fuso','Sala/local','Link','Situação','Observações'],
         ...agenda.map((b) => [b.aluno_nome,b.matricula,b.empresa,b.orientador_nome,b.avaliador_1_nome,b.avaliador_2_nome,

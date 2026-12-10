@@ -28,23 +28,6 @@
 .ficha-status { font-size: 14px; display: inline-flex; align-items: center; gap: 8px; }
 .ficha-item .button-group { margin-top: auto; }
 
-/* Painel do orientador */
-.lista-cartoes { display: grid; gap: 14px; }
-.orientando {
-  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) auto; gap: 12px 24px; align-items: center;
-  padding: 18px 20px; background: var(--superficie); border: 1px solid var(--borda-suave); border-left: 5px solid var(--azul-700);
-  border-radius: var(--raio-cartao); box-shadow: var(--sombra);
-}
-.orientando.pronto { border-left-color: var(--verde-600); }
-.orientando.encerrado { border-left-color: var(--borda); }
-.orientando h3 { margin: 0; font-size: 17px; }
-.orientando h3 a { color: var(--azul-900); text-decoration: none; }
-.orientando h3 a:hover { text-decoration: underline; }
-.orientando .meta { font-size: 14px; color: var(--texto-suave); }
-.orientando-fichas { display: flex; flex-wrap: wrap; gap: 8px; }
-.orientando-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-.secao-titulo { font-size: 18px; margin: 26px 0 12px; color: var(--azul-900); display: flex; align-items: center; gap: 10px; }
-html.alto-contraste .secao-titulo { color: #ffd700; }
 .contagem { background: var(--azul-100); color: var(--azul-800); border-radius: 999px; font-size: 13px; padding: 1px 10px; font-weight: 700; }
 
 .form-cancelar-desligamento { display: inline-flex; margin: 0; }

@@ -183,10 +183,16 @@ test('painel e agenda destacam as bancas em que o professor participa', async ()
     assert.doesNotMatch(painelAvaliador, /Sala 20/);
     assert.doesNotMatch(await (await http('/professor/dashboard', { user: 103 })).text(), /Sala 20/);
 
-    const todas = await (await http('/professor/bancas', { user: 102 })).text();
-    assert.match(todas, /Sala 12/); assert.match(todas, /Sala 20/); assert.match(todas, /Você é avaliador 1/);
-    const minhas = await (await http('/professor/bancas?minhas=1', { user: 102 })).text();
-    assert.match(minhas, /Sala 12/); assert.doesNotMatch(minhas, /Sala 20/);
+    // a agenda começa em "Minhas bancas": as que o professor orienta, avalia
+    // ou em que supervisiona o estudante (102 supervisiona Bruno, da Sala 20)
+    const padrao = await (await http('/professor/bancas', { user: 102 })).text();
+    assert.match(padrao, /Sala 12/); assert.match(padrao, /Sala 20/); assert.match(padrao, /Você é avaliador 1/);
+    const orientadorDaAna = await (await http('/professor/bancas', { user: 101 })).text();
+    assert.match(orientadorDaAna, /Sala 12/); assert.doesNotMatch(orientadorDaAna, /Sala 20/);
+    const minhas = await (await http('/professor/bancas?minhas=1', { user: 101 })).text();
+    assert.doesNotMatch(minhas, /Sala 20/);
+    const todas = await (await http('/professor/bancas?ver=todas', { user: 101 })).text();
+    assert.match(todas, /Sala 12/); assert.match(todas, /Sala 20/);
 });
 test('quem desativou os avisos de banca no perfil não recebe e-mail nem entra no convite', async () => {
     const { usarConfiguracaoEmail } = require('../src/services/conviteBanca');

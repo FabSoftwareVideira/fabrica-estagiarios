@@ -2,24 +2,36 @@
 const { setFlash } = require('../../middleware/auth');
 const atividadesModel = require('../../models/atividades');
 const faasModel = require('../../models/faas');
-const facsModel = require('../../models/facs');
-const faresModel = require('../../models/fares');
+const pendenciasModel = require('../../models/pendenciasProfessor');
 const { gerarFaaPdf } = require('../../services/faaPdf');
 const { gerarFichaAcompanhamentoPdf } = require('../../services/fichaAcompanhamentoPdf');
-const { RESULTADOS } = require('../../utils/ata');
+const { DOCUMENTOS, montarFichas } = require('../../utils/fichasProfessor');
 const { dataParaInput } = require('../../utils/datas');
 const { enviarPdf } = require('../../utils/respostas');
 
-async function painel(req, res) {
-    const orientandos = await faresModel.listarPorOrientador(req.session.user.id);
+// Tela Fichas: uma tabela por recorte (horas cumpridas, encerrados e
+// supervisionados), com uma célula por documento.
+const ABAS = ['cumpridas', 'encerrados', 'supervisionados'];
 
-    res.render('professor_fichas', {
-        supervisionados: await facsModel.listarPorSupervisor(req.session.user.id),
-        prontos: orientandos.filter((o) => o.status === 'concluido' && !o.encerrado_em),
-        andamento: orientandos.filter((o) => o.status === 'em_andamento'),
-        encerrados: orientandos.filter((o) => o.encerrado_em),
-        RESULTADOS,
+async function painel(req, res) {
+    const user = req.session.user;
+    const fichas = montarFichas({
+        estudantes: await pendenciasModel.listarSituacoes(user.id),
+        professorId: user.id,
+        ano: req.query.ano,
     });
+    const papeis = user.papeis || {};
+    // quem só supervisiona não tem orientandos; o recorte de supervisionados
+    // aparece para quem supervisiona alguém
+    const mostraOrientandos = Boolean(papeis.orientador) || fichas.cumpridas.length > 0 || fichas.totalEncerrados > 0;
+    const mostraSupervisionados = fichas.supervisionados.length > 0 || (!mostraOrientandos && Boolean(papeis.supervisor));
+    const disponiveis = ABAS.filter((a) => (a === 'supervisionados' ? mostraSupervisionados : mostraOrientandos));
+    let aba = ABAS.includes(req.query.aba) && disponiveis.includes(req.query.aba) ? req.query.aba : null;
+    // sem escolha, abre no primeiro recorte que tem alguém
+    const contagem = { cumpridas: fichas.cumpridas.length, encerrados: fichas.totalEncerrados, supervisionados: fichas.supervisionados.length };
+    if (!aba) aba = disponiveis.find((a) => contagem[a] > 0) || disponiveis[0];
+
+    res.render('professor_fichas', { fichas, aba, abas: disponiveis, DOCUMENTOS });
 }
 
 // ── Fichas do aluno para impressão (quem pode ver o estudante) ────────

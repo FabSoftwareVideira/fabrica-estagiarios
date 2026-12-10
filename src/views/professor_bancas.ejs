@@ -14,53 +14,95 @@
     </div>
     <%
         const prontos = disponiveis.filter((a) => a.relatorio_situacao === 'aprovado');
-        const semRelatorio = disponiveis.filter((a) => a.relatorio_situacao !== 'aprovado');
-        const textoRelatorio = { enviado: 'relatório aguarda a sua avaliação', devolvido: 'relatório devolvido para ajustes', rascunho: 'relatório em preenchimento' };
+        const aguardandoRelatorio = disponiveis.length - prontos.length;
+        const meuPapel = (b) => Number(user.id) === Number(b.orientador_id) ? 'orientador'
+            : Number(user.id) === Number(b.avaliador_1_id) ? 'avaliador 1' : Number(user.id) === Number(b.avaliador_2_id) ? 'avaliador 2' : '';
+        const classeSituacao = (s) => s === 'cancelada' ? 'status-invalidated' : s === 'realizada' ? 'status-completed' : 'status-progress';
     %>
-    <% if (disponiveis.length) { %>
-        <section class="card"><h2>Agendar uma banca</h2>
-            <% if (prontos.length) { %>
-                <form action="/professor/bancas/nova" method="GET" class="agenda-new">
-                    <div class="form-field"><label for="aluno_id">Estudante com o relatório aprovado</label><select id="aluno_id" name="aluno_id" required>
-                        <option value="">Selecione o estudante</option>
-                        <% prontos.forEach((a) => { %><option value="<%= a.usuario_id %>"><%= a.nome %> · <%= a.orientador_nome %></option><% }) %>
-                    </select></div><button type="submit"><%- icone('mais') %> Agendar banca</button>
-                </form>
-            <% } %>
-            <% if (semRelatorio.length) { %>
-                <div class="agenda-aguardando">
-                    <p class="text-muted">A banca só pode ser agendada depois que o relatório de estágio for aprovado. Aguardando o relatório:</p>
-                    <ul>
-                        <% semRelatorio.forEach((a) => { %><li><a href="/professor/aluno/<%= a.usuario_id %>/relatorio"><%= a.nome %></a> · <%= textoRelatorio[a.relatorio_situacao] || 'relatório não enviado' %></li><% }) %>
-                    </ul>
-                </div>
-            <% } %>
+
+    <% if (semAta.length) { %>
+        <section class="card agenda-sem-ata" aria-labelledby="titulo-sem-ata">
+            <h2 id="titulo-sem-ata"><%- icone('alerta') %> <%= semAta.length === 1 ? 'Uma banca já ocorreu e aguarda a ata' : `${semAta.length} bancas já ocorreram e aguardam a ata` %></h2>
+            <ul class="agenda-linhas">
+                <% semAta.forEach((b) => { %>
+                    <li class="agenda-linha">
+                        <span class="agenda-quando"><strong><%= dataBr(b.data) %></strong> <span><%= b.diaSemana %>, <%= b.hora_inicio %></span></span>
+                        <span class="agenda-quem"><a href="/professor/aluno/<%= b.aluno_id %>"><strong><%= b.aluno_nome %></strong></a> <span class="text-muted"><%= b.sala %></span></span>
+                        <span class="agenda-acoes"><a class="btn btn-success btn-sm" href="/professor/aluno/<%= b.aluno_id %>/fare"><%- icone('arquivo') %> Preencher a ata</a></span>
+                    </li>
+                <% }) %>
+            </ul>
         </section>
     <% } %>
+
+    <% if (prontos.length) { %>
+        <section class="card"><h2>Agendar uma banca</h2>
+            <form action="/professor/bancas/nova" method="GET" class="agenda-new">
+                <div class="form-field"><label for="aluno_id">Estudante com o relatório aprovado</label><select id="aluno_id" name="aluno_id" required>
+                    <option value="">Selecione o estudante</option>
+                    <% prontos.forEach((a) => { %><option value="<%= a.usuario_id %>"><%= a.nome %> · <%= a.orientador_nome %></option><% }) %>
+                </select></div><button type="submit"><%- icone('mais') %> Agendar banca</button>
+            </form>
+        </section>
+    <% } else if (aguardandoRelatorio) { %>
+        <p class="text-muted agenda-aguardando-nota">
+            <%= aguardandoRelatorio === 1 ? 'Um orientando cumpriu as horas e aguarda' : `${aguardandoRelatorio} orientandos cumpriram as horas e aguardam` %> o relatório aprovado para agendar a banca.
+            Acompanhe em <a href="/professor/dashboard#pendencias">Suas pendências</a>.
+        </p>
+    <% } %>
+
+    <nav class="dashboard-tab-list agenda-abas" aria-label="Quais bancas mostrar">
+        <a href="/professor/bancas?<%= consultaAba('minhas') %>" class="dashboard-tab <%= ver === 'minhas' ? 'is-active' : '' %>" <%- ver === 'minhas' ? 'aria-current="page"' : '' %>>Minhas bancas</a>
+        <a href="/professor/bancas?<%= consultaAba('todas') %>" class="dashboard-tab <%= ver === 'todas' ? 'is-active' : '' %>" <%- ver === 'todas' ? 'aria-current="page"' : '' %>>Todas as bancas</a>
+    </nav>
+
     <form class="card agenda-filters" method="GET" action="/professor/bancas">
+        <input type="hidden" name="ver" value="<%= ver %>">
         <div class="form-field"><label for="inicio">De</label><input type="date" id="inicio" name="inicio" value="<%= filtros.inicio %>"></div>
         <div class="form-field"><label for="fim">Até</label><input type="date" id="fim" name="fim" value="<%= filtros.fim %>"></div>
         <div class="form-field"><label for="situacao">Situação</label><select id="situacao" name="situacao"><option value="">Todas</option><% Object.entries(situacoes).forEach(([id, nome]) => { %><option value="<%= id %>" <%= filtros.situacao === id ? 'selected' : '' %>><%= nome %></option><% }) %></select></div>
-        <label class="agenda-minhas"><input type="checkbox" name="minhas" value="1" <%= filtros.minhas ? 'checked' : '' %>> Somente as minhas</label>
-        <button type="submit" class="btn-secondary">Filtrar</button><a class="btn btn-ghost" href="/professor/bancas?inicio=&fim=&situacao=">Ver histórico</a>
+        <button type="submit" class="btn-secondary">Filtrar</button><a class="btn btn-ghost" href="/professor/bancas?ver=<%= ver %>&amp;inicio=&amp;fim=&amp;situacao=">Ver histórico</a>
     </form>
-    <p class="text-muted agenda-count"><%= agenda.length %> banca(s) encontrada(s). Somente o orientador do estagiário agenda ou altera a banca.</p>
-    <% if (!agenda.length) { %><section class="card"><h2>Nenhuma banca neste período</h2><p class="empty-state">Escolha um estudante acima para agendar ou ajuste os filtros para consultar outras datas.</p></section><% } %>
-    <div class="agenda-list">
-        <% agenda.forEach((b) => { %>
-            <article class="card agenda-card">
-                <div class="agenda-date"><%- icone('calendario') %><strong><%= dataBr(b.data) %></strong><span><%= b.hora_inicio %>–<%= b.hora_fim %></span><small>Brasília</small></div>
-                <div class="agenda-content">
+    <p class="text-muted agenda-count"><%= total %> banca(s) encontrada(s). Somente o orientador do estagiário agenda ou altera a banca.</p>
+
+    <% if (!total) { %>
+        <section class="card"><h2>Nenhuma banca neste período</h2><p class="empty-state"><%= ver === 'minhas' ? 'Veja "Todas as bancas" ou ajuste os filtros para consultar outras datas.' : 'Ajuste os filtros para consultar outras datas.' %></p></section>
+    <% } %>
+
+    <% grupos.forEach((g) => { %>
+        <section class="card agenda-grupo" aria-labelledby="grupo-<%= g.chave %>">
+            <h2 id="grupo-<%= g.chave %>"><%= g.titulo %> <span class="contagem"><%= g.bancas.length %></span></h2>
+            <ul class="agenda-linhas">
+                <% g.bancas.forEach((b) => { %>
                     <% const podeAbrir = gestor || [b.orientador_id, b.avaliador_1_id, b.avaliador_2_id, b.supervisor_id].some((id) => id != null && Number(id) === Number(user.id)); %>
-                    <div class="card-header"><h2><% if (podeAbrir) { %><a href="/professor/aluno/<%= b.aluno_id %>"><%= b.aluno_nome %></a><% } else { %><%= b.aluno_nome %><% } %></h2><span class="student-badges"><% const meuPapel = Number(user.id) === Number(b.orientador_id) ? 'orientador' : Number(user.id) === Number(b.avaliador_1_id) ? 'avaliador 1' : Number(user.id) === Number(b.avaliador_2_id) ? 'avaliador 2' : ''; %><% if (meuPapel) { %><span class="status status-banca">Você é <%= meuPapel %></span><% } %><%- include('partials/status', { classe: b.situacao === 'cancelada' ? 'status-invalidated' : b.situacao === 'realizada' ? 'status-completed' : 'status-progress', label: situacoes[b.situacao] }) %></span></div>
-                    <p><strong>Local:</strong> <%= b.sala %><% if (b.link_reuniao) { %> · <a href="<%= b.link_reuniao %>" target="_blank" rel="noopener noreferrer">Acessar reunião</a><% } %></p>
-                    <dl class="agenda-people"><div><dt>Orientador</dt><dd><%= b.orientador_nome %></dd></div><div><dt>Avaliador 1</dt><dd><%= b.avaliador_1_nome %></dd></div><div><dt>Avaliador 2</dt><dd><%= b.avaliador_2_nome %></dd></div><% if (b.convidar_supervisor && b.supervisor_nome) { %><div><dt>Supervisor (convidado)</dt><dd><%= b.supervisor_nome %></dd></div><% } %></dl>
-                    <% if (b.observacoes) { %><p class="text-muted"><%= b.observacoes %></p><% } %>
-                    <div class="card-actions"><% if (podeAbrir) { %><a class="btn btn-secondary btn-sm" href="/professor/aluno/<%= b.aluno_id %>/banca"><%= Number(user.id) === Number(b.orientador_id) ? 'Gerenciar' : 'Detalhes' %></a><% } %><% if (Number(user.id) === Number(b.orientador_id)) { %><a class="btn btn-ghost btn-sm" href="/professor/aluno/<%= b.aluno_id %>/fare">Ata da banca</a><% } %></div>
-                </div>
-            </article>
-        <% }) %>
-    </div>
+                    <% const papel = meuPapel(b); %>
+                    <li class="agenda-linha<%= b.situacao === 'cancelada' ? ' is-cancelada' : '' %>">
+                        <span class="agenda-quando">
+                            <strong><%= dataBr(b.data) %></strong>
+                            <span><%= b.diaSemana %>, <%= b.hora_inicio %>–<%= b.hora_fim %></span>
+                        </span>
+                        <span class="agenda-quem">
+                            <% if (podeAbrir) { %><a href="/professor/aluno/<%= b.aluno_id %>"><strong><%= b.aluno_nome %></strong></a><% } else { %><strong><%= b.aluno_nome %></strong><% } %>
+                            <span class="agenda-selos">
+                                <% if (papel) { %><span class="status status-banca">Você é <%= papel %></span><% } %>
+                                <%- include('partials/status', { classe: classeSituacao(b.situacao), label: situacoes[b.situacao] }) %>
+                            </span>
+                            <span class="agenda-pessoas">Orientador: <%= b.orientador_nome %> · Avaliadores: <%= b.avaliador_1_nome %> e <%= b.avaliador_2_nome %><% if (b.convidar_supervisor && b.supervisor_nome) { %> · Supervisor (convidado): <%= b.supervisor_nome %><% } %></span>
+                            <% if (b.observacoes) { %><span class="agenda-pessoas"><%= b.observacoes %></span><% } %>
+                        </span>
+                        <span class="agenda-local">
+                            <%- icone('home', 14) %> <%= b.sala %>
+                            <% if (b.link_reuniao) { %><a href="<%= b.link_reuniao %>" target="_blank" rel="noopener noreferrer">Acessar reunião</a><% } %>
+                        </span>
+                        <span class="agenda-acoes">
+                            <% if (podeAbrir) { %><a class="btn btn-secondary btn-sm" href="/professor/aluno/<%= b.aluno_id %>/banca"><%= Number(user.id) === Number(b.orientador_id) ? 'Gerenciar' : 'Detalhes' %></a><% } %>
+                            <% if (Number(user.id) === Number(b.orientador_id)) { %><a class="btn btn-ghost btn-sm" href="/professor/aluno/<%= b.aluno_id %>/fare">Ata da banca</a><% } %>
+                        </span>
+                    </li>
+                <% }) %>
+            </ul>
+        </section>
+    <% }) %>
 </main>
 <%- include('partials/footer') %>
 </body></html>

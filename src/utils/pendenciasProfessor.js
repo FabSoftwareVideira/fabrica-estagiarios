@@ -193,4 +193,4 @@ function montarPainel({ estudantes, solicitacoes = [], professorId, hoje = new D
     };
 }
 
-module.exports = { montarPainel, diasDesde, rotuloDias, DIAS_PARADO };
+module.exports = { montarPainel, diasDesde, rotuloDias, jaChegou, DIAS_PARADO };

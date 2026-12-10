@@ -33,8 +33,6 @@
   .ata-layout { grid-template-columns: 1fr; }
   .ata-resumo { position: static; order: 2; }
   .atividade-layout { grid-template-columns: minmax(0, 1fr); }
-  .orientando { grid-template-columns: 1fr; }
-  .orientando-acoes { justify-content: flex-start; }
   .users-list-heading { flex-direction: column; align-items: stretch; }
   .users-filter-form { width: 100%; }
   .user-form-layout { grid-template-columns: 1fr; }

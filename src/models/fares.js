@@ -127,32 +127,6 @@ async function desmarcarAtaSipac(alunoId) {
     return rowCount > 0;
 }
 
-// painel "Fichas" do orientador: todos os orientandos ativos, com o andamento
-// de cada ficha (FAA do aluno, FAPO e ata do orientador)
-async function listarPorOrientador(orientadorId) {
-    const { rows } = await pool.query(
-        `SELECT a.usuario_id, a.status, a.empresa, a.carga_horaria, a.encerrado_em,
-                u.nome, a.matricula,
-                COALESCE((SELECT SUM(horas) FROM atividades
-                          WHERE aluno_id = a.usuario_id AND status_validacao = 'validada' AND contabilizar), 0) AS horas_realizadas,
-                (f.aluno_id IS NOT NULL) AS tem_faa,
-                (p.aluno_id IS NOT NULL) AS tem_fapo,
-                (r.aluno_id IS NOT NULL) AS tem_ata,
-                r.resultado
-         FROM alunos a
-         JOIN usuarios u ON u.id = a.usuario_id
-         LEFT JOIN faas f ON f.aluno_id = a.usuario_id
-         LEFT JOIN fapos p ON p.aluno_id = a.usuario_id
-         LEFT JOIN fares r ON r.aluno_id = a.usuario_id
-         WHERE a.orientador_id = $1
-           AND a.arquivado = false
-           AND a.status <> 'lista_espera'
-         ORDER BY u.nome`,
-        [orientadorId]
-    );
-    return rows.map((row) => ({ ...row, horas_realizadas: Number(row.horas_realizadas) }));
-}
-
 module.exports = {
     BANCA_VAZIA,
     buscarPorAluno,
@@ -161,5 +135,4 @@ module.exports = {
     reabrir,
     marcarAtaSipac,
     desmarcarAtaSipac,
-    listarPorOrientador,
 };

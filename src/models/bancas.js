@@ -21,12 +21,13 @@ async function buscarPorAluno(alunoId) {
     const { rows } = await pool.query(`${SELECT} WHERE b.aluno_id = $1`, [alunoId]);
     return normalizar(rows[0]);
 }
-// participanteId (opcional) restringe às bancas em que o professor é orientador ou avaliador.
+// participanteId (opcional) restringe às bancas em que o professor é orientador,
+// avaliador ou supervisor do estudante.
 async function listar({ inicio = '', fim = '', situacao = '', participanteId = null } = {}) {
     const { rows } = await pool.query(`${SELECT}
         WHERE ($1::date IS NULL OR b.data >= $1::date) AND ($2::date IS NULL OR b.data <= $2::date)
         AND ($3::text = '' OR b.situacao = $3)
-        AND ($4::integer IS NULL OR $4::integer IN (b.orientador_id, b.avaliador_1_id, b.avaliador_2_id))
+        AND ($4::integer IS NULL OR $4::integer IN (b.orientador_id, b.avaliador_1_id, b.avaliador_2_id, a.supervisor_id))
         ORDER BY b.data, b.hora_inicio, u.nome`, [inicio || null, fim || null, situacao, participanteId || null]);
     return rows.map(normalizar);
 }

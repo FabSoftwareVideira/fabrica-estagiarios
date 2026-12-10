@@ -529,14 +529,16 @@ test('reabrir: orientador volta à ata; administrador também pode; outros não'
 });
 
 // ── Painel de fichas e fichas para impressão ────────────────────────────
-test('painel de fichas separa prontos, em andamento e encerrados', async () => {
-    const orientandos = await faresModel.listarPorOrientador(orientadora);
-    assert.deepEqual(orientandos.map((o) => o.nome), ['Ana Andrade', 'Bruno Brito', 'Davi Dias']);
-    assert.equal(orientandos.find((o) => o.nome === 'Bruno Brito').horas_realizadas, 4);
-
+test('painel de fichas separa horas cumpridas e encerrados', async () => {
     const painel = await amb.pedir('/professor/fichas', { como: orientadora });
     assert.equal(painel.status, 200);
-    assert.match(await painel.text(), /Bruno Brito/);
+    const html = await painel.text();
+    // abre em "Horas cumpridas": Bruno sim; Ana (em andamento) e Davi (encerrado) não
+    assert.match(html, /Bruno Brito/);
+    assert.doesNotMatch(html, /Ana Andrade|Davi Dias/);
+    assert.match(html, /4\/\d+h/);
+    const encerrados = await (await amb.pedir('/professor/fichas?aba=encerrados', { como: orientadora })).text();
+    assert.match(encerrados, /Davi Dias/); assert.doesNotMatch(encerrados, /Bruno Brito/);
 
     // administrador puro não orienta nem supervisiona
     assert.equal((await amb.pedir('/professor/fichas', { como: admin })).local, '/professor/inicio');

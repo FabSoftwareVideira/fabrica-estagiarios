@@ -272,3 +272,56 @@ html.alto-contraste .modal-cabecalho h2, html.alto-contraste .modal-subtitulo { 
 .emails-item:has(input:not(:checked)) .emails-titulo { color: var(--texto-suave); }
 .emails-item:has(input:not(:checked)) .emails-titulo::after { content: " · desligado"; font-weight: 600; font-size: 13px; color: var(--vermelho-600); }
 html.alto-contraste .emails-titulo { color: #ffd700; }
+
+/* ===========================
+   Fichas: uma linha por estudante, uma célula por documento
+=========================== */
+.fichas-abas .dashboard-tab, .agenda-abas .dashboard-tab { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.fichas-filtro-ano { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.fichas-filtro-ano select { width: auto; }
+.tabela-fichas th abbr { text-decoration: none; cursor: help; }
+.tabela-fichas td:first-child { min-width: 200px; }
+.fichas-meta { display: block; font-size: 13px; color: var(--texto-suave); }
+.ficha-celula { white-space: nowrap; }
+.ficha-selo {
+  display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: var(--raio-chip);
+  border: 1px solid transparent; text-decoration: none; line-height: 1.4;
+}
+a.ficha-selo:hover { text-decoration: underline; }
+.ficha-fazer { background: var(--amarelo-100); color: var(--amarelo-700); border-color: #f2d36b; }
+.ficha-aguardando { background: #eef0f3; color: #4b5563; border-color: #d4d8de; }
+.ficha-pronto { background: var(--verde-100); color: var(--verde-700); border-color: #a7d6a1; }
+.ficha-nada { color: var(--texto-suave); }
+.tabela-fichas tr.tem-pendencia td:first-child { box-shadow: inset 3px 0 0 var(--amarelo-700); }
+.fichas-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 13px; color: var(--texto-suave); }
+html.alto-contraste .ficha-selo { background: #000; color: #fff; border-color: #fff; }
+html.alto-contraste .ficha-fazer { color: #ffd700; border-color: #ffd700; }
+
+/* ===========================
+   Agenda de bancas: grupos por período, uma linha por banca
+=========================== */
+.agenda-aguardando-nota { margin: 0 0 16px; }
+.agenda-abas { margin-bottom: 12px; }
+.agenda-grupo { margin-bottom: 16px; }
+.agenda-grupo > h2, .agenda-sem-ata > h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 0 0 4px; }
+.agenda-sem-ata { border-left: 4px solid var(--amarelo-700); margin-bottom: 18px; }
+.agenda-sem-ata > h2 svg { width: 18px; height: 18px; color: var(--amarelo-700); }
+.agenda-linhas { list-style: none; margin: 0; padding: 0; }
+.agenda-linha {
+  display: grid; grid-template-columns: 150px minmax(0, 1fr) minmax(140px, 220px) auto; gap: 8px 20px; align-items: center;
+  padding: 12px 0; border-top: 1px solid var(--borda-suave);
+}
+.agenda-sem-ata .agenda-linha { grid-template-columns: 150px minmax(0, 1fr) auto; }
+.agenda-linha.is-cancelada .agenda-quando, .agenda-linha.is-cancelada .agenda-quem > a { text-decoration: line-through; color: var(--texto-suave); }
+.agenda-quando { display: flex; flex-direction: column; }
+.agenda-quando > span { font-size: 13px; color: var(--texto-suave); }
+.agenda-quem { display: flex; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.agenda-selos { display: flex; flex-wrap: wrap; gap: 6px; }
+.agenda-pessoas { font-size: 13px; color: var(--texto-suave); }
+.agenda-local { display: flex; flex-direction: column; gap: 2px; font-size: 14px; overflow-wrap: anywhere; }
+.agenda-local svg { width: 14px; height: 14px; vertical-align: -2px; color: var(--azul-700); }
+.agenda-acoes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+@media (max-width: 720px) {
+  .agenda-linha, .agenda-sem-ata .agenda-linha { grid-template-columns: 1fr; }
+  .agenda-acoes { justify-content: flex-start; }
+}

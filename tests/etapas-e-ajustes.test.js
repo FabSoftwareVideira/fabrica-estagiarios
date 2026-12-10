@@ -38,7 +38,7 @@ test('banca: o supervisor que também orienta outros estudantes não agenda a ba
     assert.equal((await agendar(orientadora)).status, 422);
     assert.match(await (await amb.pedir(`/professor/aluno/${ana}/banca`, { como: orientadora })).text(), /só pode ser agendada com o relatório de estágio aprovado/);
     const agendaSemRelatorio = await (await amb.pedir('/professor/bancas', { como: orientadora })).text();
-    assert.match(agendaSemRelatorio, /Aguardando o relatório:/);
+    assert.match(agendaSemRelatorio, /aguardam? o relatório aprovado para agendar a banca/);
     assert.doesNotMatch(agendaSemRelatorio, /Estudante com o relatório aprovado/);
     await aprovarRelatorioDaAna();
 

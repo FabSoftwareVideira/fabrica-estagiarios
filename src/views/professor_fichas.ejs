@@ -18,97 +18,90 @@
         <div class="page-head">
             <div>
                 <h1>Fichas de estágio</h1>
-                <p>Preencha as avaliações dos seus supervisionados e as fichas e atas dos seus orientandos.</p>
+                <p>Cada linha é um estudante e cada coluna, um documento. Em amarelo, o que é a sua vez de fazer.</p>
             </div>
         </div>
 
-        <h2 class="secao-titulo">Avaliações dos meus supervisionados <span class="contagem"><%= supervisionados.length %></span></h2>
-        <% if (!supervisionados.length) { %><div class="card"><p class="empty-state">Nenhum estudante supervisionado.</p></div><% } %>
-        <div class="lista-cartoes">
-            <% supervisionados.forEach((aluno) => { %>
-                <article class="orientando"><div><h3><a href="/professor/aluno/<%= aluno.usuario_id %>"><%= aluno.nome %></a></h3><p class="meta"><%= aluno.empresa || 'Empresa não informada' %></p></div>
-                    <span><%= aluno.tem_fac ? 'FAC preenchida' : 'FAC pendente' %></span>
-                    <div class="orientando-acoes">
-                        <% if (aluno.status === 'concluido' || aluno.tem_fac) { %>
-                            <a class="btn btn-secondary btn-sm" href="/professor/aluno/<%= aluno.usuario_id %>/fac"><%= aluno.encerrado_em ? 'Consultar FAC' : (aluno.tem_fac ? 'Editar FAC' : 'Preencher FAC') %></a>
-                        <% } else { %><span class="text-muted">Disponível ao cumprir as horas</span><% } %>
-                    </div>
-                </article>
-            <% }) %>
+        <%
+            const rotulos = { cumpridas: 'Horas cumpridas', encerrados: 'Encerrados', supervisionados: 'Supervisionados' };
+            const contagens = { cumpridas: fichas.cumpridas.length, encerrados: fichas.totalEncerrados, supervisionados: fichas.supervisionados.length };
+            const linhas = fichas[aba];
+            const documentos = aba === 'supervisionados' ? DOCUMENTOS.filter((d) => d.chave === 'fac') : DOCUMENTOS;
+            const vazio = {
+                cumpridas: 'Nenhum orientando cumpriu as horas ainda. Quando isso acontecer, ele aparece aqui com as fichas da etapa final.',
+                encerrados: fichas.ano ? `Nenhum estágio encerrado em ${fichas.ano}.` : 'Nenhum estágio encerrado ainda.',
+                supervisionados: 'Nenhum estudante supervisionado.',
+            };
+        %>
+
+        <% if (abas.length > 1) { %>
+            <nav class="dashboard-tab-list fichas-abas" aria-label="Recortes das fichas">
+                <% abas.forEach((chave) => { %>
+                    <a href="/professor/fichas?aba=<%= chave %>" class="dashboard-tab <%= aba === chave ? 'is-active' : '' %>" <%- aba === chave ? 'aria-current="page"' : '' %>><%= rotulos[chave] %> <span class="tab-contador"><%= contagens[chave] %></span></a>
+                <% }) %>
+            </nav>
+        <% } %>
+
+        <div class="card">
+            <% if (aba === 'encerrados' && fichas.anos.length > 1) { %>
+                <form method="GET" action="/professor/fichas" class="fichas-filtro-ano">
+                    <input type="hidden" name="aba" value="encerrados">
+                    <label for="ano">Encerrados em</label>
+                    <select id="ano" name="ano" data-auto-submit>
+                        <option value="">Todos os anos</option>
+                        <% fichas.anos.forEach((a) => { %><option value="<%= a %>" <%= fichas.ano === a ? 'selected' : '' %>><%= a %></option><% }) %>
+                    </select>
+                    <noscript><button type="submit" class="btn-secondary">Filtrar</button></noscript>
+                </form>
+            <% } %>
+
+            <% if (!linhas.length) { %>
+                <p class="empty-state"><%= vazio[aba] %></p>
+            <% } else { %>
+                <div class="table-wrap">
+                    <table class="tabela-fichas">
+                        <thead>
+                            <tr>
+                                <th>Estudante</th>
+                                <% documentos.forEach((d) => { %><th><abbr title="<%= d.descricao %>"><%= d.titulo %></abbr></th><% }) %>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% linhas.forEach((e) => { %>
+                                <% const temVez = Object.values(e.celulas).some((c) => c.estado === 'fazer'); %>
+                                <tr<% if (temVez) { %> class="tem-pendencia"<% } %>>
+                                    <td>
+                                        <a href="/professor/aluno/<%= e.usuario_id %>"><strong><%= e.nome %></strong></a>
+                                        <span class="fichas-meta">
+                                            <% if (e.encerrado_em) { %>Encerrado em <%= dataBr(e.encerrado_em) %><% if (e.resultadoTexto) { %> · <%= e.resultadoTexto %><% } %>
+                                            <% } else { %><%= e.empresa || 'Empresa não informada' %> · <%= Number(e.horas_realizadas) %>/<%= e.carga_horaria %>h<% } %>
+                                        </span>
+                                    </td>
+                                    <% documentos.forEach((d) => { %>
+                                        <% const c = e.celulas[d.chave] || { estado: 'nada', rotulo: '—' }; %>
+                                        <td class="ficha-celula">
+                                            <% if (c.href) { %>
+                                                <a href="<%= c.href %>" class="ficha-selo ficha-<%= c.estado %>" aria-label="<%= d.titulo %> de <%= e.nome %>: <%= c.rotulo %>"><%= c.rotulo %></a>
+                                            <% } else if (c.estado === 'nada') { %>
+                                                <span class="ficha-nada" aria-label="<%= d.titulo %>: ainda não é a hora">—</span>
+                                            <% } else { %>
+                                                <span class="ficha-selo ficha-<%= c.estado %>"><%= c.rotulo %></span>
+                                            <% } %>
+                                        </td>
+                                    <% }) %>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="fichas-legenda">
+                    <span class="ficha-selo ficha-fazer">Sua vez</span>
+                    <span class="ficha-selo ficha-aguardando">Com outra pessoa</span>
+                    <span class="ficha-selo ficha-pronto">Pronto</span>
+                    <span class="ficha-nada">—</span> ainda não é a hora
+                </p>
+            <% } %>
         </div>
-        <% const rotuloResultado = RESULTADOS; %>
-
-        <h2 class="secao-titulo">Prontos para a banca <span class="contagem"><%= prontos.length %></span></h2>
-        <% if (prontos.length === 0) { %>
-            <div class="card"><p class="empty-state">Nenhum orientando cumpriu todas as horas ainda. Quando isso acontecer, ele aparece aqui.</p></div>
-        <% } else { %>
-            <div class="lista-cartoes">
-                <% prontos.forEach((o) => { %>
-                    <article class="orientando pronto">
-                        <div>
-                            <h3><a href="/professor/aluno/<%= o.usuario_id %>"><%= o.nome %></a></h3>
-                            <p class="meta"><%= o.empresa || 'Empresa não informada' %> · <%= o.horas_realizadas %>/<%= o.carga_horaria %>h</p>
-                        </div>
-                        <div class="orientando-fichas" aria-label="Situação das fichas">
-                            <span class="status <%= o.tem_faa ? 'status-completed' : 'status-waiting' %>">FAA <%= o.tem_faa ? 'recebida' : 'pendente' %></span>
-                            <span class="status <%= o.tem_fapo ? 'status-completed' : 'status-banca' %>">FAPO <%= o.tem_fapo ? 'salva' : 'a preencher' %></span>
-                            <span class="status <%= o.tem_ata ? 'status-progress' : 'status-banca' %>">Ata <%= o.tem_ata ? 'em rascunho' : 'a preencher' %></span>
-                        </div>
-                        <div class="orientando-acoes">
-                            <a href="/professor/aluno/<%= o.usuario_id %>/banca" class="btn btn-secondary btn-sm"><%- icone('calendario') %> Agendamento</a>
-                            <a href="/professor/aluno/<%= o.usuario_id %>/fapo" class="btn btn-secondary btn-sm"><%- icone('caneta') %> FAPO</a>
-                            <a href="/professor/aluno/<%= o.usuario_id %>/fare" class="btn btn-success btn-sm"><%- icone('arquivo') %> <%= o.tem_ata ? 'Continuar ata' : 'Preencher ata' %></a>
-                        </div>
-                    </article>
-                <% }) %>
-            </div>
-        <% } %>
-
-        <h2 class="secao-titulo">Estágio em andamento <span class="contagem"><%= andamento.length %></span></h2>
-        <% if (andamento.length === 0) { %>
-            <div class="card"><p class="empty-state">Nenhum orientando com estágio em andamento.</p></div>
-        <% } else { %>
-            <div class="lista-cartoes">
-                <% andamento.forEach((o) => { %>
-                    <article class="orientando">
-                        <div>
-                            <h3><a href="/professor/aluno/<%= o.usuario_id %>"><%= o.nome %></a></h3>
-                            <p class="meta"><%= o.empresa || 'Empresa não informada' %></p>
-                        </div>
-                        <div>
-                            <% const pct = o.carga_horaria > 0 ? Math.min(100, Math.round((o.horas_realizadas / o.carga_horaria) * 100)) : 0; %>
-                            <p class="meta"><%= o.horas_realizadas %> de <%= o.carga_horaria %>h validadas</p>
-                            <%- include('partials/progresso', { percentual: pct }) %>
-                        </div>
-                        <div class="orientando-acoes">
-                            <%- include('partials/status', { classe: 'status-progress', label: "Em andamento" }) %>
-                        </div>
-                    </article>
-                <% }) %>
-            </div>
-        <% } %>
-
-        <h2 class="secao-titulo">Encerrados <span class="contagem"><%= encerrados.length %></span></h2>
-        <% if (encerrados.length === 0) { %>
-            <div class="card"><p class="empty-state">Nenhum estágio encerrado ainda.</p></div>
-        <% } else { %>
-            <div class="lista-cartoes">
-                <% encerrados.forEach((o) => { %>
-                    <article class="orientando encerrado">
-                        <div>
-                            <h3><a href="/professor/aluno/<%= o.usuario_id %>"><%= o.nome %></a></h3>
-                            <p class="meta">Encerrado em <%= dataBr(o.encerrado_em) %><% if (o.resultado) { %> · <%= rotuloResultado[o.resultado] %><% } %></p>
-                        </div>
-                        <div><%- include('partials/status', { classe: 'status-completed', label: "Encerrado" }) %></div>
-                        <div class="orientando-acoes">
-                            <a href="/professor/aluno/<%= o.usuario_id %>/fare/pdf" class="btn btn-success btn-sm"><%- icone('baixar') %> Ata</a>
-                            <a href="/professor/aluno/<%= o.usuario_id %>/fapo/pdf" class="btn btn-secondary btn-sm"><%- icone('baixar') %> FAPO</a>
-                            <a href="/professor/aluno/<%= o.usuario_id %>/fare" class="btn btn-ghost btn-sm">Detalhes</a>
-                        </div>
-                    </article>
-                <% }) %>
-            </div>
-        <% } %>
     </main>
 
     <%- include('partials/footer') %>
