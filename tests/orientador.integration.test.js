@@ -426,9 +426,9 @@ test('FAPO: rascunho, validação, salvar e PDF', async () => {
     assert.match(amb.flash(orientadora).message, /Rascunho da FAPO salvo/);
     assert.match(await (await amb.pedir(rota, { como: orientadora })).text(), /Ainda pensando/);
 
-    for (const corpo of [{ nota: '', data_assinatura: '2026-11-12' }, { nota: '10.5', data_assinatura: '2026-11-12' }, { nota: '8', data_assinatura: 'ontem' }]) {
-        await amb.pedir(rota, { como: orientadora, corpo: { acao: 'salvar', ...corpo } });
-        assert.match(amb.flash(orientadora).message, /nota entre 0 e 10/);
+    for (const corpo of [{ nota: '' }, { nota: '10.5' }, { nota: '10,5' }, { nota: '95' }, { nota: '8,55' }, { nota: '8', data_assinatura: 'ontem' }]) {
+        await amb.pedir(rota, { como: orientadora, corpo: { acao: 'salvar', data_assinatura: '2026-11-12', ...corpo } });
+        assert.match(amb.flash(orientadora).message, /A nota vai de 0 a 10/, JSON.stringify(corpo));
     }
     assert.equal((await amb.pedir(`${rota}/pdf`, { como: orientadora })).local, rota);
 
@@ -436,9 +436,14 @@ test('FAPO: rascunho, validação, salvar e PDF', async () => {
     assert.match(amb.flash(orientadora).message, /FAPO salva/);
     assert.equal((await faposModel.buscarPorAluno(bruno)).nota, 8.5);
 
-    const gerado = await amb.pedir(rota, { como: orientadora, corpo: { nota: '9', comentarios: 'Ótimo', data_assinatura: '2026-11-12' } });
-    assert.equal(nomeDoArquivo(gerado), 'FAPO-Bruno-Brito.pdf');
-    await pdf(gerado);
+    // salvar não baixa o PDF: volta para a tela, que oferece "Baixar PDF"
+    const salvo = await amb.pedir(rota, { como: orientadora, corpo: { nota: '9,5', comentarios: 'Ótimo', data_assinatura: '2026-11-12' } });
+    assert.equal(salvo.local, rota);
+    assert.equal((await faposModel.buscarPorAluno(bruno)).nota, 9.5);
+    const tela = await (await amb.pedir(rota, { como: orientadora })).text();
+    assert.match(tela, /name="nota"[^>]*value="9,5"/);
+    assert.match(tela, /Baixar PDF/);
+    assert.doesNotMatch(tela, /Salvar e baixar PDF|Salvar sem baixar/);
     assert.equal(nomeDoArquivo(await amb.pedir(`${rota}/pdf`, { como: orientadora })), 'FAPO-Bruno-Brito.pdf');
 });
 

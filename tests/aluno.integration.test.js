@@ -218,30 +218,36 @@ test('FAA: rascunho guarda o que foi digitado; salvar valida as notas e resposta
     assert.match(amb.flash(bruno).message, /Rascunho da FAA salvo/);
     assert.match(await (await amb.pedir('/aluno/faa', { como: bruno })).text(), /Rascunho do período/);
 
-    for (const extra of [{ nota_3: '11' }, { nota_4: '' }, { q_2: 'talvez' }, { data_assinatura: '2026-13-01' }, { periodo: '' }]) {
+    for (const extra of [{ nota_3: '11' }, { nota_3: '10,5' }, { nota_5: '85' }, { nota_6: '8,55' }, { nota_7: 'oito' }, { nota_4: '' },
+        { q_2: 'talvez' }, { data_assinatura: '2026-13-01' }, { periodo: '' }]) {
         await amb.pedir('/aluno/faa', { como: bruno, corpo: faa({ acao: 'salvar', ...extra }) });
-        assert.match(amb.flash(bruno).message, /notas entre 0 e 10/, JSON.stringify(extra));
+        assert.match(amb.flash(bruno).message, /Cada nota vai de 0 a 10/, JSON.stringify(extra));
     }
+    assert.equal((await amb.sql('SELECT COUNT(*)::int AS n FROM faas')).at(0).n, 0);
 
-    await amb.pedir('/aluno/faa', { como: bruno, corpo: faa({ acao: 'salvar' }) });
+    // vírgula ou ponto na casa decimal
+    await amb.pedir('/aluno/faa', { como: bruno, corpo: faa({ acao: 'salvar', nota_1: '8,5', nota_2: '7.5', nota_3: '10' }) });
     assert.match(amb.flash(bruno).message, /Ficha salva/);
     const [salva] = await amb.sql('SELECT empresa, notas, respostas FROM faas WHERE aluno_id = $1', [bruno]);
     assert.equal(salva.empresa, 'Agro Vale');
-    assert.deepEqual(salva.notas, Array(10).fill(9));
+    assert.deepEqual(salva.notas, [8.5, 7.5, 10, 9, 9, 9, 9, 9, 9, 9]);
+    assert.match(await (await amb.pedir('/aluno/faa', { como: bruno })).text(), /name="nota_1"[^>]*value="8,5"/);
     assert.equal(salva.respostas.length, 7);
 });
 
-test('FAA: gera o PDF ao salvar e depois pela ficha salva', async () => {
+test('FAA: salvar não baixa o PDF; ele sai pela ficha salva', async () => {
     const semFicha = await amb.pedir('/aluno/faa/pdf', { como: bruno });
     assert.equal(semFicha.local, '/aluno/faa');
 
     const r = await amb.pedir('/aluno/faa', { como: bruno, corpo: faa() });
-    assert.equal(nomeDoArquivo(r), 'FAA-Bruno-Brito.pdf');
-    assert.equal((await pdf(r)).getPageCount(), 2);
+    assert.equal(r.local, '/aluno/faa');
+    const tela = await (await amb.pedir('/aluno/faa', { como: bruno })).text();
+    assert.match(tela, /Baixar PDF/);
+    assert.doesNotMatch(tela, /Salvar e baixar PDF|Salvar sem baixar/);
 
     const depois = await amb.pedir('/aluno/faa/pdf', { como: bruno });
     assert.equal(nomeDoArquivo(depois), 'FAA-Bruno-Brito.pdf');
-    await pdf(depois);
+    assert.equal((await pdf(depois)).getPageCount(), 2);
 });
 
 test('FAA: sem empresa cadastrada ou com estágio encerrado não é salva', async () => {

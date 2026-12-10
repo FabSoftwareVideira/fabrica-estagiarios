@@ -35,6 +35,9 @@ app.set('views', path.join(__dirname, 'views'));
 app.locals.icone = icone;
 app.locals.dataIso = dataParaInput;
 app.locals.dataBr = formatarDataBr;
+const { atributosNota, notaNoCampo } = require('./utils/nota');
+app.locals.atributosNota = atributosNota;
+app.locals.notaNoCampo = notaNoCampo;
 
 app.disable('x-powered-by');
 app.use(cabecalhosSeguranca({ https: isProd }));

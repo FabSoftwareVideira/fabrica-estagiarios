@@ -128,6 +128,7 @@ async function criarAmbiente({ antesDasRotas, navegador = false, porta = 0 } = {
     app.set('view engine', 'ejs');
     app.set('views', path.join(RAIZ, 'src/views'));
     app.locals.icone = require('../../src/utils/icones').icone;
+    Object.assign(app.locals, (({ atributosNota, notaNoCampo }) => ({ atributosNota, notaNoCampo }))(require('../../src/utils/nota')));
     app.locals.dataIso = require('../../src/utils/datas').dataParaInput;
     app.locals.dataBr = require('../../src/utils/datas').formatarDataBr;
     // assistentes de IA: só quando o teste liga MCP_HABILITADO (ver tests/mcp-*.test.js)

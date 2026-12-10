@@ -59,7 +59,38 @@ function iniciarAta(form) {
     calcular();
 }
 
+// Nota de 0 a 10, com vírgula ou ponto e até data-nota-casas decimais.
+// Devolve null quando não vale (campo vazio também).
+function lerNotaCampo(input) {
+    const casas = Number(input.dataset.notaCasas) || 1;
+    const bruto = input.value.trim().replace(',', '.');
+    const partes = bruto.match(/^(\d{1,2})(?:\.(\d+))?$/);
+    if (!partes || (partes[2] && partes[2].replace(/0+$/, '').length > casas)) return null;
+    const numero = Number(bruto);
+    return numero >= 0 && numero <= 10 ? numero : null;
+}
+
+// Mensagem clara no próprio campo (vale para FAA, FAPO e FAC)
+function conferirNota(input) {
+    const casas = Number(input.dataset.notaCasas) || 1;
+    const valor = input.value.trim();
+    let mensagem = '';
+    if (valor && lerNotaCampo(input) === null) {
+        const numero = Number(valor.replace(',', '.'));
+        mensagem = Number.isFinite(numero) && (numero > 10 || numero < 0)
+            ? 'A nota vai de 0 a 10.'
+            : `Use até ${casas === 1 ? 'uma casa decimal' : 'duas casas decimais'}, com vírgula (ex.: ${casas === 1 ? '8,5' : '8,75'}).`;
+    }
+    input.setCustomValidity(mensagem);
+    return !mensagem;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-nota]').forEach((input) => {
+        input.addEventListener('input', () => conferirNota(input));
+        input.addEventListener('blur', () => { if (!conferirNota(input)) input.reportValidity(); });
+    });
+
     // calcula a nota final da FAA enquanto o aluno preenche as notas
     const notasFaa = document.querySelectorAll('[data-faa-nota]');
     const mediaFaa = document.getElementById('faa-media');
@@ -67,8 +98,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (notasFaa.length > 0 && mediaFaa) {
         const atualizarMedia = () => {
             const soma = Array.from(notasFaa).reduce((total, input) => {
-                const nota = Number(input.value);
-                return total + (Number.isFinite(nota) ? nota : 0);
+                const nota = lerNotaCampo(input);
+                return total + (nota === null ? 0 : nota);
             }, 0);
             mediaFaa.textContent = (soma / notasFaa.length).toFixed(2).replace('.', ',');
         };

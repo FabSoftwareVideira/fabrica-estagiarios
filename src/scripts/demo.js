@@ -62,6 +62,7 @@ async function iniciar() {
     const app = express();
     app.set('view engine', 'ejs'); app.set('views', path.join(__dirname, '../views'));
     app.locals.icone = require('../utils/icones').icone;
+    Object.assign(app.locals, (({ atributosNota, notaNoCampo }) => ({ atributosNota, notaNoCampo }))(require('../utils/nota')));
     app.locals.dataBr = require('../utils/datas').formatarDataBr;
     app.locals.dataIso = require('../utils/datas').dataParaInput;
     app.locals.demoMode = true;

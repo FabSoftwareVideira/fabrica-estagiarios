@@ -12,6 +12,7 @@ const TELAS = [
     { nome: 'orientador: estagiários', rota: '/professor/dashboard', como: PESSOAS.orientadora },
     { nome: 'orientador: fichas', rota: '/professor/fichas', como: PESSOAS.orientadora },
     { nome: 'orientador: agenda de bancas', rota: '/professor/bancas', como: PESSOAS.orientadora },
+    { nome: 'orientador: FAPO', rota: `/professor/aluno/${PESSOAS.bruno}/fapo`, como: PESSOAS.orientadora },
     { nome: 'setor: acompanhamento', rota: '/professor/acompanhamento', como: PESSOAS.servidora },
     { nome: 'administração', rota: '/professor/administracao', como: PESSOAS.admin },
     { nome: 'supervisor externo', rota: '/professor/dashboard', como: PESSOAS.externo },

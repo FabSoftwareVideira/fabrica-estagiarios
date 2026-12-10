@@ -1,5 +1,6 @@
 const { dataLocalIso } = require('./datas');
 const { ehCurso } = require('../config/cursos');
+const { lerNota } = require('./nota');
 
 const CRITERIOS_FAC = [
     ['Interesse', 'Preocupação para conhecer os aspectos relacionados ao trabalho/empresa.'],
@@ -37,9 +38,9 @@ function lerFac(body, cursoAluno) {
         }
     }
     valores.notas = CRITERIOS_FAC.map(([titulo], i) => {
-        const bruto = typeof body[`nota_${i}`] === 'string' ? body[`nota_${i}`].trim().replace(',', '.') : '';
-        const numero = bruto === '' ? NaN : Number(bruto);
-        if (!Number.isFinite(numero) || numero < 0 || numero > 10 || Math.abs(numero * 100 - Math.round(numero * 100)) > 1e-8) {
+        const bruto = typeof body[`nota_${i}`] === 'string' ? body[`nota_${i}`].trim() : '';
+        const numero = lerNota(bruto, 2);
+        if (numero === null) {
             erros.push(`${titulo}: informe uma nota de 0 a 10, com até duas casas decimais.`);
             return bruto;
         }

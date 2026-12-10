@@ -7,6 +7,7 @@ const { gerarFaaPdf, formatarDataBr } = require('../../services/faaPdf');
 const { dataLocalIso, dataIsoValida, dataParaInput } = require('../../utils/datas');
 const { conferirFormulario } = require('../../utils/versaoEstagio');
 const { enviarPdf } = require('../../utils/respostas');
+const { lerNota } = require('../../utils/nota');
 
 async function formulario(req, res) {
     const faaSalva = await faasModel.buscarPorAluno(req.session.user.id);
@@ -45,7 +46,7 @@ async function salvar(req, res) {
         return res.redirect('/aluno/dashboard?aba=fichas');
     }
 
-    const acao = ['salvar', 'rascunho'].includes(req.body.acao) ? req.body.acao : 'salvar_pdf';
+    const acao = req.body.acao === 'rascunho' ? 'rascunho' : 'salvar';
     // a empresa é a cadastrada no estágio pelo professor, nunca digitada pelo aluno
     const empresa = (req.aluno.empresa || '').trim();
 
@@ -78,7 +79,7 @@ async function salvar(req, res) {
     const atividades = (req.body.atividades || '').trim();
     const comentarios = (req.body.comentarios || '').trim();
     const notasBrutas = Array.from({ length: 10 }, (_, i) => req.body[`nota_${i + 1}`]);
-    const notas = notasBrutas.map((nota) => Number(nota));
+    const notas = notasBrutas.map((nota) => lerNota(nota, 1));
     const respostas = Array.from({ length: 7 }, (_, i) => req.body[`q_${i + 1}`]);
     const respostasValidas = ['sim', 'nao', 'mais_menos'];
 
@@ -87,12 +88,11 @@ async function salvar(req, res) {
     const dadosInvalidos = !periodo
         || !atividades
         || !dataIsoValida(dataAssinatura)
-        || notasBrutas.some((nota) => String(nota ?? '').trim() === '')
-        || notas.some((nota) => !Number.isFinite(nota) || nota < 0 || nota > 10)
+        || notas.some((nota) => nota === null)
         || respostas.some((resposta) => !respostasValidas.includes(resposta));
 
     if (dadosInvalidos) {
-        setFlash(req, 'error', 'Preencha todos os campos obrigatórios com notas entre 0 e 10.');
+        setFlash(req, 'error', 'Preencha todos os campos obrigatórios. Cada nota vai de 0 a 10, com até uma casa decimal (ex.: 8,5).');
         return res.redirect('/aluno/faa');
     }
 
@@ -114,29 +114,8 @@ async function salvar(req, res) {
         return res.redirect('/aluno/faa');
     }
 
-    if (acao === 'salvar') {
-        setFlash(req, 'success', 'Ficha salva. Você pode alterá-la e gerar o PDF quando quiser.');
-        return res.redirect('/aluno/faa');
-    }
-
-    try {
-        const pdfBytes = await gerarFaaPdf({
-            aluno: req.aluno,
-            empresa,
-            periodo,
-            notas,
-            atividades,
-            respostas,
-            comentarios,
-            dataAssinatura,
-        });
-
-        return enviarPdf(res, 'FAA', req.aluno.nome, pdfBytes);
-    } catch (err) {
-        console.error('[aluno/faa] erro ao gerar PDF:', err.message);
-        setFlash(req, 'error', 'A ficha foi salva, mas não foi possível gerar o PDF. Tente novamente.');
-        return res.redirect('/aluno/faa');
-    }
+    setFlash(req, 'success', 'Ficha salva. O PDF fica disponível no botão "Baixar PDF". Você pode alterá-la enquanto o estágio estiver aberto.');
+    return res.redirect('/aluno/faa');
 }
 
 async function pdf(req, res) {

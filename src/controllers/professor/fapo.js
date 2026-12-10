@@ -6,6 +6,7 @@ const fichasRascunhosModel = require('../../models/fichasRascunhos');
 const { gerarFapoPdf } = require('../../services/fapoPdf');
 const { conferirFormulario } = require('../../utils/versaoEstagio');
 const { enviarPdf } = require('../../utils/respostas');
+const { lerNota } = require('../../utils/nota');
 const { dataLocalIso, dataIsoValida, dataParaInput } = require('../../utils/datas');
 
 async function formulario(req, res) {
@@ -26,7 +27,7 @@ async function formulario(req, res) {
 async function salvar(req, res) {
     if (!conferirFormulario(req, res, `/professor/aluno/${req.params.id}/fapo`)) return;
     const contexto = { versao: req.aluno.versao_estagio, papel: 'orientador_id', usuarioId: req.session.user.id };
-    const acao = ['salvar', 'rascunho'].includes(req.body.acao) ? req.body.acao : 'salvar_pdf';
+    const acao = req.body.acao === 'rascunho' ? 'rascunho' : 'salvar';
     if (acao === 'rascunho') {
         const campo = (valor, limite = 1500) => typeof valor === 'string' ? valor.slice(0, limite) : '';
         try {
@@ -42,19 +43,14 @@ async function salvar(req, res) {
         }
         return res.redirect(`/professor/aluno/${req.params.id}/fapo`);
     }
-    const notaBruta = req.body.nota;
-    const nota = Number(notaBruta);
+    const nota = lerNota(req.body.nota, 1);
     const comentarios = (req.body.comentarios || '').trim();
     const dataAssinatura = req.body.data_assinatura || '';
 
-    const dadosInvalidos = String(notaBruta ?? '').trim() === ''
-        || !Number.isFinite(nota)
-        || nota < 0
-        || nota > 10
-        || !dataIsoValida(dataAssinatura);
+    const dadosInvalidos = nota === null || !dataIsoValida(dataAssinatura);
 
     if (dadosInvalidos) {
-        setFlash(req, 'error', 'Preencha todos os campos obrigatórios com nota entre 0 e 10.');
+        setFlash(req, 'error', 'Preencha todos os campos obrigatórios. A nota vai de 0 a 10, com até uma casa decimal (ex.: 8,5).');
         return res.redirect(`/professor/aluno/${req.params.id}/fapo`);
     }
 
@@ -74,26 +70,8 @@ async function salvar(req, res) {
         return res.redirect(`/professor/aluno/${req.params.id}/fapo`);
     }
 
-    if (acao === 'salvar') {
-        setFlash(req, 'success', 'FAPO salva. O estagiário poderá gerar o PDF na área de fichas.');
-        return res.redirect(`/professor/aluno/${req.params.id}/fapo`);
-    }
-
-    try {
-        const pdfBytes = await gerarFapoPdf({
-            aluno: req.aluno,
-            empresa: req.aluno.empresa || '',
-            nota,
-            comentarios,
-            dataAssinatura,
-        });
-
-        return enviarPdf(res, 'FAPO', req.aluno.nome, pdfBytes);
-    } catch (err) {
-        console.error('[professor/fapo] erro ao gerar PDF:', err.message);
-        setFlash(req, 'error', 'A FAPO foi salva, mas não foi possível gerar o PDF. Tente novamente.');
-        return res.redirect(`/professor/aluno/${req.params.id}/fapo`);
-    }
+    setFlash(req, 'success', 'FAPO salva. O PDF fica disponível no botão "Baixar PDF" e na área de fichas do estagiário.');
+    return res.redirect(`/professor/aluno/${req.params.id}/fapo`);
 }
 
 async function pdf(req, res) {

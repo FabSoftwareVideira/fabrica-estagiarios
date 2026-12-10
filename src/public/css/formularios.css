@@ -14,6 +14,14 @@ html.alto-contraste .card h2, html.alto-contraste .card h3 { color: #ffd700; }
 .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 12px; }
 .card-header h2, .card-header h3 { margin-bottom: 0; }
 .card-actions, .form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+/* Voltar à esquerda, como link; as ações do formulário à direita */
+.form-actions-voltar { justify-content: space-between; align-items: center; }
+.form-actions-voltar .button-group { margin-left: auto; }
+.link-voltar { padding-left: 4px; }
+@media (max-width: 600px) {
+  .form-actions-voltar { flex-direction: column-reverse; align-items: stretch; }
+  .form-actions-voltar .button-group { margin-left: 0; }
+}
 
 .text-muted { color: var(--texto-suave); font-size: 14px; }
 .text-center { text-align: center; }

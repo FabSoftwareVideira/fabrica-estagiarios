@@ -43,7 +43,7 @@ test('FAA permite salvar rascunho parcial e continuar após nova requisição', 
     const html = await tela.text();
     assert.equal(tela.status, 200);
     assert.match(html, /value="01\/09\/2026 a 30\/09\/2026"/);
-    assert.match(html, /name="nota_1"[^>]*value="8\.5"/);
+    assert.match(html, /name="nota_1"[^>]*value="8,5"/);
     assert.match(html, /Salvar rascunho/);
     const finalizacao = await requisitar('/aluno/faa', {
         user: 1, method: 'POST',
@@ -88,10 +88,10 @@ test('FAPO e FAC permitem salvar e retomar rascunhos parciais', async () => {
     const facTela = await requisitar('/professor/aluno/1/fac', { user: 101 });
     assert.equal(facTela.status, 200);
     const facTelaHtml = await facTela.text();
-    assert.match(facTelaHtml, /value="7\.5"/);
+    assert.match(facTelaHtml, /value="7,5"/);
     assert.match(facTelaHtml, /id="empresa"[^>]*maxlength="60"/);
     assert.match(facTelaHtml, /id="periodo"[^>]*maxlength="35"/);
-    assert.match(facTelaHtml, /id="nota_0"[^>]*step="0\.01"/);
+    assert.match(facTelaHtml, /id="nota_0"[^>]*data-nota-casas="2"/);
     assert.match(facTelaHtml, /id="atividades"[^>]*rows="2"/);
     assert.match(facTelaHtml, /id="atividades"[^>]*maxlength="300"/);
     assert.match(facTelaHtml, /id="comentarios"[^>]*rows="2"/);

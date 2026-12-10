@@ -44,6 +44,7 @@ function prepararEstagio() {
         const app = express();
         app.set('view engine', 'ejs'); app.set('views', path.join(raiz, 'src/views'));
         app.locals.icone = require('../../src/utils/icones').icone;
+        Object.assign(app.locals, (({ atributosNota, notaNoCampo }) => ({ atributosNota, notaNoCampo }))(require('../../src/utils/nota')));
         app.locals.dataBr = require('../../src/utils/datas').formatarDataBr;
         app.locals.dataIso = require('../../src/utils/datas').dataParaInput;
         app.use(express.urlencoded({ extended: true }));

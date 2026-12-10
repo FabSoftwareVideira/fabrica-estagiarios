@@ -78,7 +78,7 @@
             ];
 
             const mediaInicial = notasSalvas.length === 10
-                ? (notasSalvas.reduce((soma, nota) => soma + Number(nota), 0) / notasSalvas.length)
+                ? (notasSalvas.reduce((soma, nota) => soma + Number(String(nota).replace(',', '.')), 0) / notasSalvas.length)
                     .toFixed(2)
                     .replace('.', ',')
                 : '0,00';
@@ -119,9 +119,9 @@
                                 <span class="faa-nota-num"><%= criterio.numero %></span>
                                 <%= criterio.titulo %>
                             </label>
-                            <input type="number" id="nota_<%= indice + 1 %>" name="nota_<%= indice + 1 %>"
-                                min="0" max="10" step="0.1" required data-faa-nota
-                                value="<%= notasSalvas[indice] != null ? notasSalvas[indice] : '' %>">
+                            <input type="text" id="nota_<%= indice + 1 %>" name="nota_<%= indice + 1 %>"
+                                <%- atributosNota(1) %> placeholder="0 a 10" required data-faa-nota
+                                value="<%= notaNoCampo(notasSalvas[indice]) %>">
                         </div>
                     <% }) %>
                 </div>
@@ -159,15 +159,16 @@
 
             </fieldset>
 
-            <div class="button-group form-actions">
-                <% if (!somenteLeitura) { %>
-                    <button type="submit" name="acao" value="rascunho" class="btn-secondary" formnovalidate>Salvar rascunho</button>
-                    <button type="submit" name="acao" value="salvar_pdf" class="btn-success">Salvar e baixar PDF</button>
-                    <button type="submit" name="acao" value="salvar" class="btn-secondary">Salvar sem baixar</button>
-                <% } else if (faaSalva) { %>
-                    <a href="/aluno/faa/pdf" class="btn btn-success"><%- icone('baixar') %> Baixar PDF</a>
-                <% } %>
-                <a href="/aluno/dashboard?aba=fichas" class="btn btn-secondary">Voltar às fichas</a>
+            <div class="form-actions form-actions-voltar">
+                <a href="/aluno/dashboard?aba=fichas" class="btn btn-ghost link-voltar"><%- icone('esquerda') %> Voltar às fichas</a>
+                <div class="button-group">
+                    <% if (!somenteLeitura) { %>
+                        <button type="submit" name="acao" value="rascunho" class="btn-secondary" formnovalidate>Salvar rascunho</button>
+                        <button type="submit" name="acao" value="salvar" class="btn-success"><%- icone('check') %> Salvar</button>
+                    <% } else if (faaSalva) { %>
+                        <a href="/aluno/faa/pdf" class="btn btn-success"><%- icone('baixar') %> Baixar PDF</a>
+                    <% } %>
+                </div>
             </div>
         </form>
     </main>
