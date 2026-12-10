@@ -1,13 +1,18 @@
-<%# Tabela de estagiários (orientador ou supervisor interno, inclusive administrador).
+<%# Tabela de estagiários: orientador ou supervisor interno (inclusive administrador) e
+    supervisor externo, que vê só os próprios supervisionados, sem a coluna de papel e com a
+    situação no vocabulário dele (em andamento ou concluído).
     Parâmetros: alunos, filtros, user, links, painelProfessor (etapas e pendências de cada estudante) %>
 <% const situacaoDe = (a) => (locals.painelProfessor ? painelProfessor.porAluno.get(Number(a.usuario_id)) : null); %>
+<% const externo = user.cargo === 'supervisor'; %>
+<% const situacaoExterno = (a, st) => (st.chave === 'desligado' ? st
+    : (a.status === 'concluido' ? { classe: 'status-completed', label: 'Concluído' } : { classe: 'status-progress', label: 'Em andamento' })); %>
 <div class="table-wrap">
     <table class="tabela-estagiarios">
         <thead>
             <tr>
                 <%- include('th_ordenavel', { campo: 'nome', label: 'Nome', links }) %>
-                <th>Papel</th>
-                <th>Orientador / Supervisor</th>
+                <% if (!externo) { %><th>Papel</th><% } %>
+                <th><%= externo ? 'Orientador' : 'Orientador / Supervisor' %></th>
                 <%- include('th_ordenavel', { campo: 'horas', label: 'Horas', links }) %>
                 <th>Etapa atual</th>
                 <%- include('th_ordenavel', { campo: 'status', label: 'Status', links }) %>
@@ -17,7 +22,8 @@
         <tbody>
             <% if (alunos.length === 0) { %>
                 <tr>
-                    <td colspan="7"><%= filtros.arquivados ? 'Nenhum estagiário arquivado encontrado.' : 'Nenhum estagiário encontrado com os filtros atuais.' %></td>
+                    <td colspan="<%= externo ? 6 : 7 %>"><%= externo ? 'Nenhum supervisionado encontrado com os filtros atuais.'
+                        : (filtros.arquivados ? 'Nenhum estagiário arquivado encontrado.' : 'Nenhum estagiário encontrado com os filtros atuais.') %></td>
                 </tr>
             <% } else { alunos.forEach((a) => { %>
                 <% const sit = situacaoDe(a); %>
@@ -26,15 +32,20 @@
                 <% const pct = carga > 0 ? Math.min(100, Math.round((realizadas / carga) * 100)) : 0; %>
                 <tr<% if (sit && sit.minha) { %> class="tem-pendencia"<% } %>>
                     <td><% if (podeAbrirEstudante(user, a)) { %><a href="/professor/aluno/<%= a.usuario_id %>"><strong><%= a.nome %></strong></a><% } else { %><strong><%= a.nome %></strong><% } %></td>
-                    <td>
+                    <% if (!externo) { %><td>
                         <% if (Number(a.orientador_id) === Number(user.id)) { %><%- include('../status', { classe: 'status-progress', label: 'Orientando' }) %><% } %>
                         <% if (Number(a.supervisor_id) === Number(user.id)) { %><%- include('../status', { classe: 'status-completed', label: 'Supervisionado' }) %><% } %>
                         <% if (a.desligamento_id && Number(a.desligamento_supervisor_id) === Number(user.id)) { %><%- include('../status', { classe: 'status-waiting', label: 'Ex-supervisionado' }) %><% } %>
-                    </td>
+                    </td><% } %>
+                    <% if (externo) { %>
+                    <td><%= a.orientador_nome || '—' %><br><span class="text-muted"><%= (a.desligamento_id ? a.desligamento_empresa : a.empresa) || 'Empresa não informada' %></span></td>
+                    <% } else { %>
                     <td>Orientador: <%= a.orientador_nome || '—' %><br>Supervisor: <% if (a.desligamento_id) { %><span class="text-muted">desligado por <%= a.desligamento_supervisor_nome || '—' %> em <%= dataBr(a.desligado_em) %></span><% } else { %><%= a.supervisor_nome || '—' %><% } %></td>
+                    <% } %>
                     <td class="celula-horas">
                         <%= realizadas %> / <%= a.carga_horaria %>h
                         <% if (sit) { %><%- include('../progresso', { percentual: pct, classe: 'progress-mini', rotulo: `${pct}% das horas validadas` }) %><% } %>
+                        <% if (externo && a.desligamento_id) { %><span class="ultimo-registro">Desligado em <%= dataBr(a.desligado_em) %></span><% } %>
                         <% if (Number(a.horas_pendentes) > 0) { %><span class="text-muted hours-pending">+<%= a.horas_pendentes %>h pendentes</span><% } %>
                         <% if (sit && sit.diasSemRegistro != null) { %>
                             <span class="ultimo-registro<%= sit.parado ? ' is-parado' : '' %>"><%= sit.diasSemRegistro === 0 ? 'Registrou hoje' : `Último registro ${sit.diasSemRegistro === 1 ? 'há 1 dia' : `há ${sit.diasSemRegistro} dias`}` %></span>
@@ -57,7 +68,7 @@
                             <span class="text-muted">—</span>
                         <% } %>
                     </td>
-                    <td><% const st = estagioStatus(a); %><%- include('../status', { classe: st.classe, label: st.label }) %></td>
+                    <td><% const st = externo ? situacaoExterno(a, estagioStatus(a)) : estagioStatus(a); %><%- include('../status', { classe: st.classe, label: st.label }) %></td>
                     <td><%- include('../aluno_acoes', { a, user }) %></td>
                 </tr>
             <% }) } %>

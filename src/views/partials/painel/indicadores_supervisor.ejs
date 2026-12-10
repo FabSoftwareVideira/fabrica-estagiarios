@@ -1,0 +1,21 @@
+<%# Números do painel do supervisor externo, no vocabulário dele (em andamento ou
+    concluído). Parâmetro: painelProfessor (src/utils/pendenciasProfessor.js) %>
+<% const c = painelProfessor.contagem; %>
+<nav class="painel-indicadores" aria-label="Resumo dos seus supervisionados">
+    <a href="#pendencias" class="painel-indicador<%= c.pendencias ? ' is-alerta' : '' %>">
+        <span class="painel-indicador-rotulo">Precisam de você</span>
+        <strong class="painel-indicador-numero"><%= c.pendencias %></strong>
+    </a>
+    <a href="/professor/dashboard?f=1&amp;situacao=andamento" class="painel-indicador">
+        <span class="painel-indicador-rotulo">Em andamento</span>
+        <strong class="painel-indicador-numero"><%= c.emAndamento %></strong>
+    </a>
+    <a href="#pendencias" class="painel-indicador<%= c.horasAValidar ? ' is-atencao' : '' %>">
+        <span class="painel-indicador-rotulo">Horas a validar</span>
+        <strong class="painel-indicador-numero"><%= String(c.horasAValidar).replace('.', ',') %>h</strong>
+    </a>
+    <a href="/professor/dashboard?f=1&amp;situacao=concluido" class="painel-indicador">
+        <span class="painel-indicador-rotulo">Concluídos</span>
+        <strong class="painel-indicador-numero"><%= c.faseFinal %></strong>
+    </a>
+</nav>

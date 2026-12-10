@@ -131,3 +131,37 @@ test('as pendências mais antigas vêm primeiro e mudam de cor com o tempo', () 
     assert.equal(porAluno.get(4).atual, null);
     assert.equal(diasDesde(null, hoje), null);
 });
+
+test('o supervisor externo vê as próprias pendências, os indicadores e a mesma tabela do orientador', async () => {
+    const { externo } = PESSOAS;
+    let html = await painel(externo);
+    // Bruno cumpriu as horas: a FAC é do supervisor externo
+    assert.match(pendencias(html), /Preencher a FAC<\/strong>\s*<span>Bruno Brito/);
+    assert.doesNotMatch(pendencias(html), /Com outras pessoas|FAPO|SIPAC/);
+    assert.equal(indicador(html, 'Precisam de você'), 1);
+    assert.equal(indicador(html, 'Concluídos'), 1);
+    assert.match(html, /Horas a validar<\/span>\s*<strong class="painel-indicador-numero">0h/);
+    assert.doesNotMatch(html, /Sem registrar há/);
+    assert.match(html, new RegExp(`<a href="/professor/aluno/${bruno}/fac" class="etapa-minha"><strong>Você:</strong> preencher a FAC`));
+    // o destaque antigo de FAC deu lugar às pendências
+    assert.doesNotMatch(html, /fac-destaque/);
+
+    await amb.sql(`INSERT INTO atividades (aluno_id, data, hora_inicio, hora_fim, horas, descricao, status_validacao)
+        VALUES ($1, CURRENT_DATE, '08:00', '09:30', 1.5, 'Colheita', 'pendente')`, [bruno]);
+    html = await painel(externo);
+    assert.match(html, /Horas a validar<\/span>\s*<strong class="painel-indicador-numero">1,5h/);
+    assert.match(pendencias(html), /Validar 1,5h de atividades<\/strong>\s*<span>Bruno Brito/);
+
+    // em andamento e sem nada a validar: a etapa é do estudante, com o último registro
+    await amb.sql("DELETE FROM atividades WHERE aluno_id = $1 AND status_validacao = 'pendente'", [bruno]);
+    await amb.sql("UPDATE alunos SET status = 'em_andamento', relatorio_atualizado_em = NOW() - INTERVAL '4 days' WHERE usuario_id = $1", [bruno]);
+    html = await painel(externo);
+    assert.match(pendencias(html), /Nada esperando por você agora/);
+    assert.match(html, /Horas de estágio · estudante e supervisor/);
+    assert.match(html, /Último registro há 4 dias/);
+    // na tabela, sem papel e com a situação no vocabulário do supervisor externo
+    assert.doesNotMatch(html, /<th>Papel<\/th>/);
+    assert.match(html, />Em andamento<\/span>/);
+    assert.match(html, /aria-label="1 de 4 etapas concluídas"/);
+    assert.equal(indicador(html, 'Em andamento'), 1);
+});

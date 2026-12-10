@@ -47,47 +47,8 @@
 html.alto-contraste .secao-titulo { color: #ffd700; }
 .contagem { background: var(--azul-100); color: var(--azul-800); border-radius: 999px; font-size: 13px; padding: 1px 10px; font-weight: 700; }
 
-/* Cards dos supervisionados (painel do supervisor) */
-.supervisionados-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-.supervisionado-card {
-  display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; background: var(--superficie);
-  border: 1px solid var(--borda-suave); border-left: 5px solid var(--azul-700);
-  border-radius: var(--raio-cartao); box-shadow: var(--sombra);
-}
-.supervisionado-card.is-pendente { border-left-color: var(--verde-600); }
-/* desligado: aparece na lista como os demais, com o aviso e o botão de cancelar */
-.supervisionado-card.is-desligado { border-left-color: #f5c5a3; }
-.supervisionado-aviso { font-size: 13px; color: var(--texto-suave); margin-top: 6px; }
 .form-cancelar-desligamento { display: inline-flex; margin: 0; }
 .acomp-cancelar { margin-top: 6px; }
-.supervisionado-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.supervisionado-head h3 { margin: 0; font-size: 17px; }
-.supervisionado-head h3 a { color: var(--azul-900); text-decoration: none; }
-.supervisionado-head h3 a:hover { text-decoration: underline; }
-.supervisionado-meta { font-size: 14px; color: var(--texto-suave); margin: 0; }
-.supervisionado-orientador { font-size: 13px; margin-top: 4px; }
-.supervisionado-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 8px; }
-
-/* Destaque de FAC pendente (painel do supervisor) */
-.fac-destaque {
-  border-left: 5px solid var(--verde-600);
-  background: linear-gradient(180deg, var(--verde-100), var(--superficie) 160px);
-}
-.fac-destaque-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 16px; }
-.fac-destaque-head h2 { margin: 0 0 4px; font-size: 19px; color: var(--azul-900); display: flex; align-items: center; gap: 8px; }
-.fac-destaque-head h2 svg { width: 20px; height: 20px; flex: none; color: var(--verde-700); }
-.fac-destaque-head p { margin: 0; font-size: 14px; }
-.fac-destaque-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-.fac-destaque-card {
-  display: flex; flex-direction: column; gap: 12px; padding: 16px 18px;
-  background: var(--superficie); border: 1px solid var(--verde-600); border-radius: var(--raio-cartao);
-}
-.fac-destaque-card:hover { box-shadow: var(--sombra); }
-.fac-destaque-card h3 { margin: 0; font-size: 16px; }
-.fac-destaque-card h3 a { color: var(--azul-900); text-decoration: none; }
-.fac-destaque-card h3 a:hover { text-decoration: underline; }
-.fac-destaque-card p { margin: 2px 0 0; font-size: 13px; }
-.fac-destaque-card .btn { align-self: flex-start; }
 
 /* ===========================
    Detalhes do aluno (professor)

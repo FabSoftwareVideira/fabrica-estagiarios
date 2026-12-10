@@ -105,7 +105,8 @@ function aguardandoOutros(e, professorId) {
 }
 
 // Etapas no formato de etapasDoEstagio, a partir da linha da consulta.
-function etapasDe(e) {
+// externo: o supervisor externo vê só as etapas que lhe cabem.
+function etapasDe(e, externo) {
     return etapasDoEstagio({
         aluno: e,
         encerrado: Boolean(e.encerrado_em),
@@ -118,12 +119,13 @@ function etapasDe(e) {
         banca: e.banca_situacao ? { situacao: e.banca_situacao, data: e.banca_data, hora_inicio: e.banca_hora } : null,
         relatorio: e.relatorio_situacao ? { situacao: e.relatorio_situacao } : null,
         mostrarNotas: false,
+        externo,
     });
 }
 
 // estudantes: linhas de listarSituacoes; solicitacoes: estágios enviados por
 // estudantes que escolheram o professor como orientador (listarSolicitacoes).
-function montarPainel({ estudantes, solicitacoes = [], professorId, hoje = new Date() }) {
+function montarPainel({ estudantes, solicitacoes = [], professorId, hoje = new Date(), externo = false }) {
     const minhas = [];
     const aguardando = new Map(AGUARDANDO.map((g) => [g.tipo, { ...g, estudantes: [] }]));
     const porAluno = new Map();
@@ -149,7 +151,7 @@ function montarPainel({ estudantes, solicitacoes = [], professorId, hoje = new D
         const parado = diasSemRegistro != null && diasSemRegistro > DIAS_PARADO;
         if (parado) parados.push(e.usuario_id);
 
-        const etapas = etapasDe(e);
+        const etapas = etapasDe(e, externo);
         // encerrado: o que ficou para trás (ex.: relatório entregue fora do sistema)
         // não é mais etapa atual; só falta, se faltar, o registro da ata no SIPAC
         const atual = e.encerrado_em
@@ -183,6 +185,10 @@ function montarPainel({ estudantes, solicitacoes = [], professorId, hoje = new D
             emAndamento: estudantes.filter((e) => e.status === 'em_andamento').length,
             parados: parados.length,
             faseFinal: estudantes.filter((e) => e.status === 'concluido').length,
+            // horas que só o professor, como supervisor, pode validar
+            horasAValidar: estudantes
+                .filter((e) => Number(e.supervisor_id) === Number(professorId) && !e.encerrado_em)
+                .reduce((soma, e) => soma + Number(e.horas_pendentes || 0), 0),
         },
     };
 }

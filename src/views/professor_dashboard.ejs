@@ -17,12 +17,8 @@
         <%- include('partials/flash') %>
         <%- include('partials/breadcrumb', { itens: [{ texto: supervisor ? 'Supervisionados' : 'Estagiários' }] }) %>
 
-        <% if (supervisor && typeof facPendentes !== 'undefined' && facPendentes.length) { %>
-            <%- include('partials/painel/fac_pendentes', { facPendentes }) %>
-        <% } %>
-
         <% if (locals.painelProfessor) { %>
-            <%- include('partials/painel/indicadores_professor', { painelProfessor }) %>
+            <%- include(supervisor ? 'partials/painel/indicadores_supervisor' : 'partials/painel/indicadores_professor', { painelProfessor }) %>
             <%- include('partials/painel/pendencias', { painelProfessor }) %>
         <% } %>
 
@@ -36,17 +32,7 @@
             <% if (filtros.parados) { %>
                 <p class="painel-recorte"><%- icone('alerta') %> Mostrando quem está há mais de <%= painelProfessor.diasParado %> dias sem registrar atividades. <a href="/professor/dashboard">Mostrar todos</a></p>
             <% } %>
-            <% if (supervisor) { %>
-                <% if (alunos.length === 0) { %>
-                    <p class="empty-state">Nenhum supervisionado encontrado com os filtros atuais.</p>
-                <% } else { %>
-                    <div class="supervisionados-grid">
-                        <% alunos.forEach((a) => { %><%- include('partials/painel/supervisionado_card', { a }) %><% }) %>
-                    </div>
-                <% } %>
-            <% } else { %>
-                <%- include('partials/painel/tabela_estagiarios') %>
-            <% } %>
+            <%- include('partials/painel/tabela_estagiarios') %>
 
             <%- include('partials/paginacao', {
                 pagina, totalPaginas, total,

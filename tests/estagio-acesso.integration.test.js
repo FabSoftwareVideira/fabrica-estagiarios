@@ -149,9 +149,9 @@ test('supervisor externo só vê estudantes atribuídos e não acessa funções 
     assert.match(concluidoHtml, /FAC/);
     assert.match(concluidoHtml, /Horas cumpridas — preencha a FAC/);
 
-    // o painel do supervisor usa cards (sem tabela) e destaca a FAC ao cumprir as horas
-    assert.match(html, /supervisionado-card/);
-    assert.doesNotMatch(html, /<table/);
+    // o painel do supervisor usa a mesma tabela do orientador, sem a coluna de papel
+    assert.match(html, /<table class="tabela-estagiarios">/);
+    assert.doesNotMatch(html, /<th>Papel<\/th>/);
 
     // o supervisor filtra apenas por "Em andamento" ou "Concluído"
     assert.match(html, /name="situacao" value="andamento"/);
@@ -162,25 +162,24 @@ test('supervisor externo só vê estudantes atribuídos e não acessa funções 
 
     const painelConcluido = await requisitar('/professor/dashboard?f=1', { user: 105, cargo: 'supervisor' });
     const painelConcluidoHtml = await painelConcluido.text();
-    assert.match(painelConcluidoHtml, /supervisionado-card/);
-    assert.doesNotMatch(painelConcluidoHtml, /<table/);
+    assert.match(painelConcluidoHtml, /<table class="tabela-estagiarios">/);
     assert.match(painelConcluidoHtml, /Preencher FAC/);
     assert.match(painelConcluidoHtml, /href="\/professor\/aluno\/1\/fac"/);
     assert.doesNotMatch(painelConcluidoHtml, /Avaliações FAC/);
 
-    // card em destaque reúne quem concluiu as horas e está com FAC pendente
-    assert.match(painelConcluidoHtml, /fac-destaque/);
-    assert.match(painelConcluidoHtml, /id="fac-pendentes"/);
+    // as pendências reúnem quem concluiu as horas e está com FAC pendente
+    assert.match(painelConcluidoHtml, /id="pendencias"/);
+    assert.match(painelConcluidoHtml, /Preencher a FAC<\/strong>/);
 
-    // filtros simplificados: em andamento esconde o concluído da lista (o destaque permanece)
+    // filtros simplificados: em andamento esconde o concluído da lista (a pendência permanece)
     const somenteAndamento = await requisitar('/professor/dashboard?f=1&situacao=andamento', { user: 105, cargo: 'supervisor' });
     const andamentoHtml = await somenteAndamento.text();
     assert.match(andamentoHtml, /Nenhum supervisionado encontrado/);
-    assert.match(andamentoHtml, /fac-destaque/);
+    assert.match(andamentoHtml, /Preencher a FAC<\/strong>/);
 
     const somenteConcluido = await requisitar('/professor/dashboard?f=1&situacao=concluido', { user: 105, cargo: 'supervisor' });
     const concluidoFiltroHtml = await somenteConcluido.text();
-    assert.match(concluidoFiltroHtml, /supervisionado-card/);
+    assert.match(concluidoFiltroHtml, /<table class="tabela-estagiarios">/);
     assert.match(concluidoFiltroHtml, /Concluído/);
 
     // a página separada de avaliações foi removida do menu e das rotas

@@ -89,12 +89,14 @@ async function dashboard(req, res) {
 
     const filtros = { q: busca, status, situacao: situacoesSupervisor, arquivados, parados };
 
-    // pendências, indicadores e etapas de cada estudante (orientador e supervisor do IFC)
+    // pendências, indicadores e situação de cada estudante: para quem orienta e
+    // para quem supervisiona, inclusive o supervisor externo (validar horas e FAC)
     const paraAprovar = isSupervisor ? [] : await rascunhosModel.listarSolicitacoes({ orientadorId: req.session.user.id });
-    const painelProfessor = isSupervisor ? null : montarPainel({
+    const painelProfessor = montarPainel({
         estudantes: await pendenciasModel.listarSituacoes(req.session.user.id),
         solicitacoes: paraAprovar,
         professorId: req.session.user.id,
+        externo: isSupervisor,
     });
 
     const consultar = () => alunosModel.listar({
@@ -114,10 +116,6 @@ async function dashboard(req, res) {
 
     // bancas em que o professor participa aparecem em destaque no painel
     const minhasBancas = isSupervisor ? [] : await bancasModel.listarProximasDoProfessor(req.session.user.id);
-    // destaque do supervisor: quem cumpriu as horas e ainda falta a FAC
-    const facPendentes = isSupervisor
-        ? await alunosModel.listarPendentesFac(req.session.user.id)
-        : [];
 
     let resultado = await consultar();
     const totalPaginas = Math.max(1, Math.ceil(resultado.total / TAMANHO_PAGINA));
@@ -143,7 +141,6 @@ async function dashboard(req, res) {
         ordenacao,
         minhasBancas,
         paraAprovar,
-        facPendentes,
         painelProfessor,
         links: criarLinksDoPainel({ aba, filtros, ordenacao, supervisor: isSupervisor }),
     });
