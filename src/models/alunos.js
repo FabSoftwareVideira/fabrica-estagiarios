@@ -106,9 +106,15 @@ const CONDICOES_STATUS = {
     concluido: "a.status = 'concluido'",
 };
 
-async function listar({ status, busca, arquivados, limite, offset, ordenarPor, direcao, orientadorId, supervisorId, professorId }) {
+async function listar({ status, busca, arquivados, limite, offset, ordenarPor, direcao, orientadorId, supervisorId, professorId, somenteIds = null }) {
     const valores = [Boolean(arquivados)];
     const filtros = ['a.arquivado = $1'];
+
+    // recorte já calculado (ex.: estudantes parados, no painel do professor)
+    if (Array.isArray(somenteIds)) {
+        valores.push(somenteIds.map(Number));
+        filtros.push(`a.usuario_id = ANY($${valores.length}::int[])`);
+    }
 
     if (professorId != null) {
         valores.push(professorId);

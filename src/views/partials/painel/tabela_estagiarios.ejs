@@ -1,12 +1,15 @@
-<%# Tabela de estagiários (orientador ou supervisor interno, inclusive administrador). Parâmetros: alunos, filtros, user, links %>
+<%# Tabela de estagiários (orientador ou supervisor interno, inclusive administrador).
+    Parâmetros: alunos, filtros, user, links, painelProfessor (etapas e pendências de cada estudante) %>
+<% const situacaoDe = (a) => (locals.painelProfessor ? painelProfessor.porAluno.get(Number(a.usuario_id)) : null); %>
 <div class="table-wrap">
-    <table>
+    <table class="tabela-estagiarios">
         <thead>
             <tr>
                 <%- include('th_ordenavel', { campo: 'nome', label: 'Nome', links }) %>
                 <th>Papel</th>
                 <th>Orientador / Supervisor</th>
                 <%- include('th_ordenavel', { campo: 'horas', label: 'Horas', links }) %>
+                <th>Etapa atual</th>
                 <%- include('th_ordenavel', { campo: 'status', label: 'Status', links }) %>
                 <th>Ações</th>
             </tr>
@@ -14,10 +17,14 @@
         <tbody>
             <% if (alunos.length === 0) { %>
                 <tr>
-                    <td colspan="6"><%= filtros.arquivados ? 'Nenhum estagiário arquivado encontrado.' : 'Nenhum estagiário encontrado com os filtros atuais.' %></td>
+                    <td colspan="7"><%= filtros.arquivados ? 'Nenhum estagiário arquivado encontrado.' : 'Nenhum estagiário encontrado com os filtros atuais.' %></td>
                 </tr>
             <% } else { alunos.forEach((a) => { %>
-                <tr>
+                <% const sit = situacaoDe(a); %>
+                <% const carga = Number(a.carga_horaria) || 0; %>
+                <% const realizadas = Number(a.horas_realizadas) || 0; %>
+                <% const pct = carga > 0 ? Math.min(100, Math.round((realizadas / carga) * 100)) : 0; %>
+                <tr<% if (sit && sit.minha) { %> class="tem-pendencia"<% } %>>
                     <td><% if (podeAbrirEstudante(user, a)) { %><a href="/professor/aluno/<%= a.usuario_id %>"><strong><%= a.nome %></strong></a><% } else { %><strong><%= a.nome %></strong><% } %></td>
                     <td>
                         <% if (Number(a.orientador_id) === Number(user.id)) { %><%- include('../status', { classe: 'status-progress', label: 'Orientando' }) %><% } %>
@@ -25,9 +32,30 @@
                         <% if (a.desligamento_id && Number(a.desligamento_supervisor_id) === Number(user.id)) { %><%- include('../status', { classe: 'status-waiting', label: 'Ex-supervisionado' }) %><% } %>
                     </td>
                     <td>Orientador: <%= a.orientador_nome || '—' %><br>Supervisor: <% if (a.desligamento_id) { %><span class="text-muted">desligado por <%= a.desligamento_supervisor_nome || '—' %> em <%= dataBr(a.desligado_em) %></span><% } else { %><%= a.supervisor_nome || '—' %><% } %></td>
-                    <td>
-                        <%= Number(a.horas_realizadas) %> / <%= a.carga_horaria %>h
-                        <% if (Number(a.horas_pendentes) > 0) { %><br><span class="text-muted hours-pending">+<%= a.horas_pendentes %>h pendentes</span><% } %>
+                    <td class="celula-horas">
+                        <%= realizadas %> / <%= a.carga_horaria %>h
+                        <% if (sit) { %><%- include('../progresso', { percentual: pct, classe: 'progress-mini', rotulo: `${pct}% das horas validadas` }) %><% } %>
+                        <% if (Number(a.horas_pendentes) > 0) { %><span class="text-muted hours-pending">+<%= a.horas_pendentes %>h pendentes</span><% } %>
+                        <% if (sit && sit.diasSemRegistro != null) { %>
+                            <span class="ultimo-registro<%= sit.parado ? ' is-parado' : '' %>"><%= sit.diasSemRegistro === 0 ? 'Registrou hoje' : `Último registro ${sit.diasSemRegistro === 1 ? 'há 1 dia' : `há ${sit.diasSemRegistro} dias`}` %></span>
+                        <% } %>
+                    </td>
+                    <td class="celula-etapa">
+                        <% if (sit) { %>
+                            <% const feitas = sit.etapas.filter((e) => e.feito).length; %>
+                            <ol class="trilha-mini" aria-label="<%= feitas %> de <%= sit.etapas.length %> etapas concluídas">
+                                <% sit.etapas.forEach((e) => { %><li class="<%= e.feito ? 'is-feito' : (e.atual ? 'is-atual' : '') %>" title="<%= e.titulo %><%= e.feito ? ' (concluída)' : (e.atual ? ' (atual)' : '') %>"></li><% }) %>
+                            </ol>
+                            <% if (sit.minha) { %>
+                                <a href="<%= sit.minha.href %>" class="etapa-minha"><strong>Você:</strong> <%= sit.minha.titulo.charAt(0).toLowerCase() + sit.minha.titulo.slice(1) %></a>
+                            <% } else if (sit.atual) { %>
+                                <span class="etapa-outros"><%= sit.atual.titulo %> · <%= sit.atual.quem.toLowerCase() %></span>
+                            <% } else { %>
+                                <span class="etapa-outros">Processo concluído</span>
+                            <% } %>
+                        <% } else { %>
+                            <span class="text-muted">—</span>
+                        <% } %>
                     </td>
                     <td><% const st = estagioStatus(a); %><%- include('../status', { classe: st.classe, label: st.label }) %></td>
                     <td><%- include('../aluno_acoes', { a, user }) %></td>

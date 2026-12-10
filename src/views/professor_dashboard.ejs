@@ -21,8 +21,9 @@
             <%- include('partials/painel/fac_pendentes', { facPendentes }) %>
         <% } %>
 
-        <% if (locals.paraAprovar && paraAprovar.length) { %>
-            <%- include('partials/painel/para_aprovar', { paraAprovar }) %>
+        <% if (locals.painelProfessor) { %>
+            <%- include('partials/painel/indicadores_professor', { painelProfessor }) %>
+            <%- include('partials/painel/pendencias', { painelProfessor }) %>
         <% } %>
 
         <%- include('partials/painel/filtros') %>
@@ -32,6 +33,9 @@
         <% } %>
 
         <div class="card">
+            <% if (filtros.parados) { %>
+                <p class="painel-recorte"><%- icone('alerta') %> Mostrando quem está há mais de <%= painelProfessor.diasParado %> dias sem registrar atividades. <a href="/professor/dashboard">Mostrar todos</a></p>
+            <% } %>
             <% if (supervisor) { %>
                 <% if (alunos.length === 0) { %>
                     <p class="empty-state">Nenhum supervisionado encontrado com os filtros atuais.</p>

@@ -1,0 +1,20 @@
+<%# Números do painel do professor, cada um leva ao recorte correspondente. Parâmetro: painelProfessor %>
+<% const c = painelProfessor.contagem; %>
+<nav class="painel-indicadores" aria-label="Resumo dos seus estagiários">
+    <a href="#pendencias" class="painel-indicador<%= c.pendencias ? ' is-alerta' : '' %>">
+        <span class="painel-indicador-rotulo">Precisam de você</span>
+        <strong class="painel-indicador-numero"><%= c.pendencias %></strong>
+    </a>
+    <a href="/professor/dashboard?f=1&amp;status=em_andamento" class="painel-indicador">
+        <span class="painel-indicador-rotulo">Cumprindo horas</span>
+        <strong class="painel-indicador-numero"><%= c.emAndamento %></strong>
+    </a>
+    <a href="/professor/dashboard?f=1&amp;parados=1" class="painel-indicador<%= c.parados ? ' is-atencao' : '' %>">
+        <span class="painel-indicador-rotulo">Sem registrar há +<%= painelProfessor.diasParado %> dias</span>
+        <strong class="painel-indicador-numero"><%= c.parados %></strong>
+    </a>
+    <a href="/professor/dashboard?f=1&amp;status=aguardando_banca&amp;status=encerrado" class="painel-indicador">
+        <span class="painel-indicador-rotulo">Horas cumpridas</span>
+        <strong class="painel-indicador-numero"><%= c.faseFinal %></strong>
+    </a>
+</nav>

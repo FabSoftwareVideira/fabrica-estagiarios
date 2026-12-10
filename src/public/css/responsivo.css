@@ -42,6 +42,10 @@
 }
 
 @media (max-width: 720px) {
+  .painel-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pendencia { flex-wrap: wrap; }
+  .pendencia-texto { flex-basis: calc(100% - 100px); }
+  .pendencia .btn { width: 100%; }
   body { font-size: 16px; }
   .container { width: var(--largura-conteudo); margin-top: 16px; }
   .utility-links { display: none; }

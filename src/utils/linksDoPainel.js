@@ -10,6 +10,7 @@ function criarLinksDoPainel({ aba, filtros, ordenacao, supervisor }) {
         } else {
             filtros.status.forEach((s) => params.append('status', s));
             if (filtros.arquivados) params.set('arquivados', '1');
+            if (filtros.parados) params.set('parados', '1');
         }
         if (atual.campo) {
             params.set('ordenar', atual.campo);

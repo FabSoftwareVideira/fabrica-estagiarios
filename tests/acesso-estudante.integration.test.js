@@ -129,8 +129,8 @@ test('o orientador escolhido revisa e aprova; os demais professores não', async
     await amb.sql("UPDATE professores SET cpf = '11144477735' WHERE usuario_id = $1", [supervisor]);
     const { id, alunoId } = await cadastrar();
     const tela = `/professor/estagios/novo?rascunho=${id}`;
-    assert.match(await (await amb.pedir('/professor/dashboard', { como: orientadora })).text(), /1 estágio aguarda a sua aprovação[\s\S]*Nova Pessoa/);
-    assert.doesNotMatch(await (await amb.pedir('/professor/dashboard', { como: outroProfessor })).text(), /aguarda a sua aprovação/);
+    assert.match(await (await amb.pedir('/professor/dashboard', { como: orientadora })).text(), /Aprovar o estágio<\/strong>\s*<span>Nova Pessoa/);
+    assert.doesNotMatch(await (await amb.pedir('/professor/dashboard', { como: outroProfessor })).text(), /Aprovar o estágio/);
 
     for (const como of [outroProfessor, externo]) {
         assert.equal((await amb.pedir(tela, { como })).local, '/professor/dashboard');

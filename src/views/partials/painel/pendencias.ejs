@@ -1,0 +1,37 @@
+<%# O que espera o professor agora, das mais antigas para as mais novas, e o que
+    está com outras pessoas. Parâmetro: painelProfessor (src/utils/pendenciasProfessor.js) %>
+<% const { minhas, aguardando } = painelProfessor; %>
+<section class="card painel-pendencias" id="pendencias" aria-labelledby="titulo-pendencias">
+    <h2 id="titulo-pendencias" class="painel-pendencias-titulo">
+        <%- icone('check') %> Suas pendências
+        <% if (minhas.length) { %><span class="painel-pendencias-contagem"><%= minhas.length %></span><% } %>
+    </h2>
+    <% if (!minhas.length) { %>
+        <p class="painel-pendencias-vazio">Nada esperando por você agora.</p>
+    <% } else { %>
+        <ul class="painel-pendencias-lista">
+            <% minhas.forEach((p) => { %>
+                <li class="pendencia pendencia-<%= p.urgencia %>">
+                    <span class="pendencia-tempo" title="Esperando desde <%= p.desde ? dataBr(p.desde) : '—' %>"><%= p.rotuloDias || '—' %></span>
+                    <span class="pendencia-texto">
+                        <strong><%= p.titulo %></strong>
+                        <span><%= p.nome %><% if (p.detalhe) { %> · <%= p.detalhe %><% } %></span>
+                    </span>
+                    <a href="<%= p.href %>" class="btn btn-secondary btn-sm" aria-label="<%= p.acao %>: <%= p.titulo.toLowerCase() %> de <%= p.nome %>"><%= p.acao %></a>
+                </li>
+            <% }) %>
+        </ul>
+    <% } %>
+    <% if (aguardando.length) { %>
+        <details class="painel-aguardando">
+            <summary>Com outras pessoas: <%= aguardando.map((g) => `${g.rotulo} (${g.estudantes.length})`).join(' · ') %></summary>
+            <ul>
+                <% aguardando.forEach((g) => { %>
+                    <li><strong><%= g.rotulo %>:</strong>
+                        <% g.estudantes.forEach((e, i) => { %><a href="/professor/aluno/<%= e.id %>"><%= e.nome %></a><%= i < g.estudantes.length - 1 ? ', ' : '' %><% }) %>
+                    </li>
+                <% }) %>
+            </ul>
+        </details>
+    <% } %>
+</section>

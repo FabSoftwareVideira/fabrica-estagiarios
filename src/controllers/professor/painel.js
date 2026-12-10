@@ -4,6 +4,8 @@ const { criarLinksDoPainel } = require('../../utils/linksDoPainel');
 const usuariosModel = require('../../models/usuarios');
 const bancasModel = require('../../models/bancas');
 const rascunhosModel = require('../../models/estagiosRascunhos');
+const pendenciasModel = require('../../models/pendenciasProfessor');
+const { montarPainel } = require('../../utils/pendenciasProfessor');
 const { temAlunosProprios, telaInicial } = require('../../config/papeis');
 
 const TAMANHO_PAGINA = 10;
@@ -48,6 +50,8 @@ async function dashboard(req, res) {
 
     const busca = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
     const arquivados = !isSupervisor && req.query.arquivados === '1';
+    // indicador "Parados": só quem está sem registrar atividades há muito tempo
+    const parados = !isSupervisor && !arquivados && req.query.parados === '1';
     const campoOrdenacao = CAMPOS_ORDENACAO.includes(req.query.ordenar) ? req.query.ordenar : null;
     const direcao = req.query.dir === 'desc' ? 'desc' : 'asc';
     const ordenacao = { campo: campoOrdenacao, direcao };
@@ -59,6 +63,7 @@ async function dashboard(req, res) {
         || req.query.situacao !== undefined
         || req.query.q
         || arquivados
+        || parados
         || req.query.pagina !== undefined;
 
     // O supervisor não distingue as fases internas do estágio: enxerga apenas
@@ -82,7 +87,15 @@ async function dashboard(req, res) {
     let pagina = parseInt(req.query.pagina, 10);
     if (!Number.isFinite(pagina) || pagina < 1) pagina = 1;
 
-    const filtros = { q: busca, status, situacao: situacoesSupervisor, arquivados };
+    const filtros = { q: busca, status, situacao: situacoesSupervisor, arquivados, parados };
+
+    // pendências, indicadores e etapas de cada estudante (orientador e supervisor do IFC)
+    const paraAprovar = isSupervisor ? [] : await rascunhosModel.listarSolicitacoes({ orientadorId: req.session.user.id });
+    const painelProfessor = isSupervisor ? null : montarPainel({
+        estudantes: await pendenciasModel.listarSituacoes(req.session.user.id),
+        solicitacoes: paraAprovar,
+        professorId: req.session.user.id,
+    });
 
     const consultar = () => alunosModel.listar({
         status,
@@ -96,11 +109,11 @@ async function dashboard(req, res) {
         offset: (pagina - 1) * TAMANHO_PAGINA,
         ordenarPor: campoOrdenacao,
         direcao,
+        somenteIds: parados ? painelProfessor.parados : null,
     });
 
     // bancas em que o professor participa aparecem em destaque no painel
     const minhasBancas = isSupervisor ? [] : await bancasModel.listarProximasDoProfessor(req.session.user.id);
-    const paraAprovar = isSupervisor ? [] : await rascunhosModel.listarSolicitacoes({ orientadorId: req.session.user.id });
     // destaque do supervisor: quem cumpriu as horas e ainda falta a FAC
     const facPendentes = isSupervisor
         ? await alunosModel.listarPendentesFac(req.session.user.id)
@@ -131,6 +144,7 @@ async function dashboard(req, res) {
         minhasBancas,
         paraAprovar,
         facPendentes,
+        painelProfessor,
         links: criarLinksDoPainel({ aba, filtros, ordenacao, supervisor: isSupervisor }),
     });
 }

@@ -4,6 +4,7 @@
     <form action="/professor/dashboard" method="GET" class="filters-form">
         <input type="hidden" name="f" value="1">
         <input type="hidden" name="aba" value="<%= aba %>">
+        <% if (filtros.parados) { %><input type="hidden" name="parados" value="1"><% } %>
         <% if (ordenacao && ordenacao.campo) { %>
             <input type="hidden" name="ordenar" value="<%= ordenacao.campo %>">
             <input type="hidden" name="dir" value="<%= ordenacao.direcao %>">

@@ -236,7 +236,6 @@ html.alto-contraste .proximo-passo { background: #000; border-color: #ffd700; }
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   margin-bottom: 18px; border-left: 4px solid var(--amarelo-700);
 }
-.para-aprovar { flex: 1; min-width: 0; }
 .card-destaque { border-left: 4px solid var(--amarelo-700); }
 .nav-contagem {
   background: var(--amarelo-100); color: var(--amarelo-700); border-radius: 999px;
@@ -247,3 +246,67 @@ html.alto-contraste .proximo-passo { background: #000; border-color: #ffd700; }
 .pending-requests-banner svg { width: 18px; height: 18px; }
 html.alto-contraste .approval-section { border-top-color: #ffd700; }
 html.alto-contraste .approval-avatar { color: #ffd700; }
+
+/* ===========================
+   Painel do professor: indicadores, pendências e etapas na lista
+=========================== */
+
+.painel-indicadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.painel-indicador {
+  display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; text-decoration: none;
+  background: var(--superficie); border: 1px solid var(--borda-suave); border-radius: var(--raio-cartao); color: var(--texto);
+}
+.painel-indicador:hover { border-color: var(--azul-700); }
+.painel-indicador-rotulo { font-size: 13px; color: var(--texto-suave); }
+.painel-indicador-numero { font-size: 26px; line-height: 1.2; color: var(--azul-900); }
+.painel-indicador.is-alerta .painel-indicador-numero { color: var(--vermelho-600); }
+.painel-indicador.is-atencao .painel-indicador-numero { color: var(--amarelo-700); }
+
+.painel-pendencias { margin-bottom: 18px; }
+.painel-pendencias-titulo { display: flex; align-items: center; gap: 8px; font-size: 18px; margin: 0 0 8px; }
+.painel-pendencias-titulo svg { width: 18px; height: 18px; color: var(--verde-700); }
+.painel-pendencias-contagem { background: var(--amarelo-100); color: var(--amarelo-700); border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1; padding: 4px 8px; }
+.painel-pendencias-vazio { color: var(--texto-suave); }
+.painel-pendencias-lista { list-style: none; margin: 0; padding: 0; }
+.pendencia { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--borda-suave); }
+.pendencia-tempo {
+  flex: none; min-width: 84px; text-align: center; font-size: 12px; font-weight: 700; padding: 3px 8px;
+  border-radius: var(--raio-chip); background: #eef0f3; color: #4b5563;
+}
+.pendencia-atencao .pendencia-tempo { background: var(--amarelo-100); color: var(--amarelo-700); }
+.pendencia-atraso .pendencia-tempo { background: var(--vermelho-100); color: var(--vermelho-600); }
+.pendencia-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pendencia-texto > span { font-size: 14px; color: var(--texto-suave); }
+.pendencia .btn { flex: none; }
+.painel-aguardando { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--borda-suave); font-size: 14px; color: var(--texto-suave); }
+.painel-aguardando > summary { cursor: pointer; }
+.painel-aguardando ul { margin: 8px 0 0; padding-left: 18px; }
+.painel-aguardando li { margin: 4px 0; }
+
+.painel-recorte { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 8px; font-size: 14px; color: var(--amarelo-700); }
+.painel-recorte svg { width: 16px; height: 16px; }
+
+.celula-horas { white-space: nowrap; }
+.celula-horas .hours-pending, .ultimo-registro { display: block; font-size: 13px; }
+.ultimo-registro { color: var(--texto-suave); }
+.ultimo-registro.is-parado { color: var(--vermelho-600); font-weight: 700; }
+.progress.progress-mini { height: 6px; margin: 4px 0; max-width: 140px; box-shadow: none; }
+
+.celula-etapa { min-width: 190px; font-size: 14px; }
+.trilha-mini { display: flex; gap: 3px; list-style: none; margin: 0 0 4px; padding: 0; }
+.trilha-mini li { width: 14px; height: 6px; border-radius: 3px; background: var(--borda); }
+.trilha-mini li.is-feito { background: var(--verde-600); }
+.trilha-mini li.is-atual { background: var(--azul-700); }
+.etapa-minha { font-weight: 600; }
+.etapa-outros { color: var(--texto-suave); }
+.tabela-estagiarios tr.tem-pendencia td:first-child { box-shadow: inset 3px 0 0 var(--amarelo-700); }
+
+html.alto-contraste .painel-indicador-numero,
+html.alto-contraste .painel-indicador.is-alerta .painel-indicador-numero,
+html.alto-contraste .painel-indicador.is-atencao .painel-indicador-numero { color: #ffd700; }
+html.alto-contraste .pendencia-tempo { background: #000; color: #fff; border: 1px solid #fff; }
+html.alto-contraste .pendencia-atencao .pendencia-tempo,
+html.alto-contraste .pendencia-atraso .pendencia-tempo { color: #ffd700; border-color: #ffd700; }
+html.alto-contraste .trilha-mini li { background: #555; }
+html.alto-contraste .trilha-mini li.is-feito, html.alto-contraste .trilha-mini li.is-atual { background: #ffd700; }
+html.alto-contraste .ultimo-registro.is-parado, html.alto-contraste .painel-recorte { color: #ffd700; }
