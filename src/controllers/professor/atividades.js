@@ -39,6 +39,11 @@ async function alterarValidacao(req, res, status) {
         return res.redirect('/professor/aluno/' + req.params.id);
     }
 
+    if (resultado.bloqueadoPelaFac) {
+        setFlash(req, 'error', 'A FAC já foi registrada com estas horas. Atividades validadas não podem mais ser invalidadas. Se houver erro, procure o setor de estágios.');
+        return res.redirect('/professor/aluno/' + req.params.id + '?aba=atividades');
+    }
+
     await resolver('atividades_novas', aluno.usuario_id);
     await avisar(`atividade_${status}`, aluno.usuario_id, aluno.usuario_id);
     if (status === 'validada') {

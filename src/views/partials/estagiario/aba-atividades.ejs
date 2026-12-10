@@ -14,6 +14,9 @@
         <p class="text-muted">
             A validação das horas é responsabilidade do supervisor atribuído ao estágio.
             Ao invalidar uma atividade, as horas deixam de contar e <%= user.cargo === 'supervisor' ? 'o supervisionado precisará' : 'o estagiário precisará' %> registrar outra.
+            <% if (fac) { %>
+                <strong>A FAC já foi registrada: as atividades validadas ficam travadas e não podem mais ser invalidadas.</strong>
+            <% } %>
             <% if (!aluno.arquivado && !podeValidarAtividades) { %>
                 Você pode consultar as atividades, mas somente o supervisor pode validá-las ou invalidá-las.
             <% } %>
@@ -70,6 +73,8 @@
                                                     </svg>
                                                 </button>
                                             </form>
+                                        <% } else if (a.status_validacao === 'validada' && fac) { %>
+                                            <span class="text-muted atividade-travada" title="A FAC já foi registrada: a validação não pode ser desfeita"><%- icone('cadeado', 16) %><span class="sr-only">Validação travada pela FAC</span></span>
                                         <% } else if (a.status_validacao === 'validada') { %>
                                             <form action="/professor/aluno/<%= aluno.usuario_id %>/atividade/<%= a.id %>/invalidar"
                                                 method="POST">

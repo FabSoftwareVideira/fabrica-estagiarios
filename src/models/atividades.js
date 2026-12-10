@@ -190,6 +190,17 @@ async function definirValidacao({ atividadeId, alunoId, status, validadorId }) {
             await client.query('ROLLBACK');
             return null;
         }
+        // Com a FAC registrada, a avaliação do supervisor já considerou essas horas:
+        // uma atividade validada não volta a ser invalidada (nem pendente).
+        if (status !== 'validada') {
+            const { rows: travada } = await client.query(
+                `SELECT 1 FROM atividades t JOIN facs f ON f.aluno_id = t.aluno_id
+                 WHERE t.id = $1 AND t.aluno_id = $2 AND t.status_validacao = 'validada'`, [atividadeId, alunoId]);
+            if (travada.length) {
+                await client.query('ROLLBACK');
+                return { bloqueadoPelaFac: true };
+            }
+        }
         const { rows: atividades } = await client.query(
             `UPDATE atividades
              SET status_validacao = $3::varchar,
