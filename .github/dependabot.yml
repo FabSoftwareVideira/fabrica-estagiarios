@@ -1,0 +1,61 @@
+# Dependabot: abre PRs de atualização toda segunda-feira.
+#
+# Os PRs vão para a branch "homologacao", nunca para a main: assim a atualização é
+# testada (workflow Testes roda em todo PR), publicada na homologação ao juntar, e
+# chega à main pelo merge --ff-only de sempre (ver docs/deploy.md).
+#
+# Atualizações menores (minor e patch) vêm agrupadas em um PR por ecossistema; as
+# maiores (major) vêm em PR próprio, porque podem quebrar algo.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: homologacao
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "deps"
+    labels: [dependencias]
+    groups:
+      producao:
+        dependency-type: production
+        update-types: [minor, patch]
+      desenvolvimento:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: homologacao
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: "ci"
+    labels: [dependencias]
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # imagem base do Dockerfile (node:25-alpine). Trocar a versão principal do Node é
+  # decisão do projeto (e precisa mudar também o node-version dos workflows), por isso fica de fora.
+  - package-ecosystem: docker
+    directory: /
+    target-branch: homologacao
+    schedule:
+      interval: weekly
+      day: monday
+      time: "07:00"
+      timezone: America/Sao_Paulo
+    commit-message:
+      prefix: "docker"
+    labels: [dependencias]
+    ignore:
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]

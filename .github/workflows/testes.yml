@@ -5,6 +5,7 @@ name: Testes
 # requests, para mostrar o resultado antes de juntar na main.
 # Os testes não precisam de banco instalado: usam um PostgreSQL em memória (PGlite).
 # O job "navegador" roda os testes no Chromium (Playwright) e a varredura de acessibilidade (axe-core).
+# Também confere vulnerabilidades dos pacotes de produção (npm audit) e roda nos PRs do Dependabot.
 
 on:
   pull_request:
@@ -32,6 +33,10 @@ jobs:
       - name: 📦 Instalar dependências
         run: npm ci
 
+      # só os pacotes que vão para a produção; falha com vulnerabilidade alta ou crítica
+      - name: 🛡️ Conferir vulnerabilidades das dependências
+        run: npm audit --omit=dev --audit-level=high
+
       # roda os testes e falha se a cobertura cair abaixo dos limites do package.json
       - name: 🧪 Rodar os testes com cobertura
         run: npm run test:coverage
@@ -53,8 +58,26 @@ jobs:
       - name: 📦 Instalar dependências
         run: npm ci
 
+      # o Chromium (~150 MB) fica em cache por versão do Playwright; muda só quando ele é atualizado
+      - name: 🔖 Versão do Playwright
+        id: playwright
+        run: echo "versao=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: 💾 Cache do Chromium
+        id: cache-chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.versao }}
+
       - name: 🌐 Instalar o Chromium do Playwright
+        if: steps.cache-chromium.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+
+      # com o navegador vindo do cache, faltam só as bibliotecas do sistema
+      - name: 🌐 Instalar as bibliotecas do Chromium
+        if: steps.cache-chromium.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       # tour, assistentes de IA e acessibilidade (axe-core, WCAG 2.1 AA) num navegador de verdade
       - name: 🧪 Rodar os testes no navegador
