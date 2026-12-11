@@ -37,7 +37,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@electric-sql/pglite": "^0.5.15",
+    "@electric-sql/pglite": "^0.6.2",
     "@playwright/test": "^1.65.2",
     "nodemon": "^3.1.14"
   },
