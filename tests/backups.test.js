@@ -102,7 +102,7 @@ test('baixar e excluir; nomes fora da pasta são recusados', async () => {
     fs.writeFileSync(path.join(dir, `${nome}.sha256`), 'x');
     const download = await amb.pedir(`/professor/administracao/backups/${nome}`, { como: admin });
     assert.equal(download.status, 200);
-    assert.match(download.headers.get('content-disposition'), /attachment; filename="estagiarios_manual_2026-11-20_101500\.dump"/);
+    assert.match(download.headers.get('content-disposition'), /attachment; filename="?estagiarios_manual_2026-11-20_101500\.dump"?$/);
     assert.equal(await download.text(), 'PGDMP conteúdo');
     for (const nomeRuim of ['..%2F..%2Fetc%2Fpasswd', '%2Fetc%2Fpasswd.dump', 'inexistente.dump']) {
         assert.equal((await amb.pedir(`/professor/administracao/backups/${nomeRuim}`, { como: admin })).status, 404, nomeRuim);

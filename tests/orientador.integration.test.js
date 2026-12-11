@@ -16,7 +16,8 @@ before(async () => { amb = await criarAmbiente(); });
 beforeEach(async () => { await amb.semear(); });
 after(async () => { await amb.fechar(); });
 
-const nomeDoArquivo = (r) => /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '')?.[1];
+// aspas opcionais (RFC 6266): o Express só as põe quando o nome precisa
+const nomeDoArquivo = (r) => /filename="?([^";]+)"?/.exec(r.headers.get('content-disposition') || '')?.[1];
 async function pdf(r) {
     assert.equal(r.status, 200);
     assert.equal(r.headers.get('content-type'), 'application/pdf');

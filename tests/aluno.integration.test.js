@@ -23,7 +23,8 @@ async function pdf(resposta) {
     return PDFDocument.load(bytes);
 }
 
-const nomeDoArquivo = (resposta) => /filename="([^"]+)"/.exec(resposta.headers.get('content-disposition') || '')?.[1];
+// aspas opcionais (RFC 6266): o Express só as põe quando o nome precisa
+const nomeDoArquivo = (resposta) => /filename="?([^";]+)"?/.exec(resposta.headers.get('content-disposition') || '')?.[1];
 
 // ── Acesso ─────────────────────────────────────────────────────────────────
 test('só estudantes entram na área /aluno; quem não entrou vai para o login', async () => {
