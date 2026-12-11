@@ -71,7 +71,7 @@ O código chega à produção em duas etapas: primeiro a branch `homologacao`, p
    - os testes no navegador e a acessibilidade;
    - vulnerabilidades altas ou críticas nos pacotes de produção (`npm audit --omit=dev --audit-level=high`).
 
-Depois do merge, a `homologacao` é publicada sozinha no ambiente de testes. Conferido lá, quem cuida do deploy leva o mesmo commit para a `main` com `git merge --ff-only homologacao`; a produção reconhece que ele já foi testado e não repete os testes. O passo a passo está em [Deploy](docs/deploy.md#levar-da-homologação-para-a-produção).
+Depois do merge, a `homologacao` é publicada sozinha no ambiente de testes. Conferido lá, quem cuida do deploy junta a `homologacao` na `main` e publica criando uma tag de versão (`v0.2.2`, por exemplo); os testes rodam de novo antes do deploy. O passo a passo está em [Deploy](docs/deploy.md#levar-da-homologação-para-a-produção).
 
 Toda segunda-feira o Dependabot abre pull requests para a `homologacao` atualizando os pacotes. Eles passam pelas mesmas verificações e seguem o mesmo caminho.
 

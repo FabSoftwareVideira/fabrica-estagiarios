@@ -6,7 +6,7 @@ A produção e a homologação rodam na mesma VPS, com [Dokploy](https://dokploy
 |---|---|---|
 | Arquivo | `docker-compose.yml` | `docker-compose.homologacao.yml` |
 | Variáveis | `.env.sample` | `.env.sample.homologacao` |
-| Publica com | push na `main` | push na `homologacao` |
+| Publica com | tag `v*` no topo da `main` | push na `homologacao` |
 | Workflow | `deploy.yml` | `deploy-homologacao.yml` |
 
 O GitHub Actions roda os testes e, se passarem, pede o deploy ao Dokploy. As migrações do banco são aplicadas antes de o sistema subir; se falharem, ele não sobe.
@@ -74,17 +74,27 @@ Para usar, envie as alterações para a branch `homologacao`, confira e faça o 
 
 ### Levar da homologação para a produção
 
-Use merge *fast-forward*, para a `main` receber exatamente o commit que já foi testado:
+Leve as alterações para a `main` e publique criando uma tag de versão:
 
 ```bash
 git checkout main
-git merge --ff-only homologacao
-git push origin main
+git merge homologacao
+git push origin main          # só atualiza a main; não publica nada
+git tag v0.2.2                # próxima versão
+git push origin v0.2.2        # testes completos e deploy de produção
 ```
 
-O deploy de produção vê que aquele commit já passou no workflow de homologação e pula os testes, indo direto para o deploy. Se o commit for outro (hotfix direto na `main` ou merge que cria commit novo), os testes rodam completos antes. Para forçar os testes, dispare o workflow à mão (**Actions › Deploy de produção › Run workflow**) e marque *Rodar os testes*.
+O push na `main` não publica: **só a tag `v*` publica**, sempre depois dos testes. Passar antes pela homologação é recomendado, mas não obrigatório.
 
-Tags `v*` servem só para marcar a versão (`git tag v0.1.25 && git push origin v0.1.25`); elas não disparam outro deploy.
+O Dokploy constrói a branch `main`, não a tag. Por isso crie a tag no último commit da `main`: se ela apontar para outro commit, o workflow avisa, e o que entra no ar é a `main`.
+
+Também dá para publicar sem tag nova, disparando o workflow à mão (**Actions › Deploy de produção › Run workflow**) na `main` (por exemplo, para refazer um deploy que falhou por um problema no servidor).
+
+Para que só quem cuida do deploy publique a produção:
+
+- um ruleset de **tags** com o padrão `v*` bloqueia criar, alterar e apagar tags de versão, com bypass só para administradores. Sem ele, qualquer colaborador com acesso de escrita poderia criar uma tag e disparar o deploy, inclusive de um commit com um workflow alterado;
+- um ruleset na `main` bloqueia push direto de quem não é administrador;
+- no environment `producao`, em **Deployment branches and tags**, deixe só a branch `main` e as tags `v*`.
 
 ### Dependências
 

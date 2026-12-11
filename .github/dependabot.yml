@@ -2,7 +2,7 @@
 #
 # Os PRs vão para a branch "homologacao", nunca para a main: assim a atualização é
 # testada (workflow Testes roda em todo PR), publicada na homologação ao juntar, e
-# chega à main pelo merge --ff-only de sempre (ver docs/deploy.md).
+# chega à main pelo caminho de sempre (ver docs/deploy.md).
 #
 # Atualizações menores (minor e patch) vêm agrupadas em um PR por ecossistema; as
 # maiores (major) vêm em PR próprio, porque podem quebrar algo.

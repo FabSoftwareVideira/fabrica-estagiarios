@@ -6,7 +6,7 @@ name: Deploy de produção
 # docker-compose.yml. Este workflow só confere o compose e pede o deploy
 # pela API do Dokploy.
 #
-# Secrets do repositório (Settings → Secrets and variables → Actions):
+# Secrets do environment producao (Settings → Environments → producao):
 #   DOKPLOY_URL         endereço do painel do Dokploy, ex.: https://dokploy.exemplo.br
 #   DOKPLOY_API_KEY     token gerado no Dokploy (Settings → Profile → API/CLI)
 #   DOKPLOY_COMPOSE_ID  id do recurso Docker Compose (aparece na URL do recurso no painel)
@@ -17,22 +17,17 @@ name: Deploy de produção
 # Com ela, o workflow espera a versão nova entrar no ar e falha se não entrar em
 # 15 minutos (por exemplo, quando o serviço migrar barra uma variável de ambiente).
 #
-# Commit que já passou na homologação (mesmo SHA, ou seja, merge fast-forward da
-# branch homologacao) não roda os testes de novo. Hotfix direto na main, ou merge que
-# gera commit novo, roda os testes completos. Ao disparar à mão dá para forçar os testes.
+# Fluxo: tag v* (ex.: v0.2.2) → testes completos → deploy. Push na main não publica.
+# Também dá para disparar à mão (Actions › Run workflow).
 #
-# Só o push na main publica. Tags v* marcam a versão, mas não disparam outro deploy.
+# Atenção: o Dokploy constrói a branch configurada no recurso (main), não a tag.
+# Se a tag não for o topo da main, o workflow só avisa; o que entra no ar é a main.
 
 on:
   push:
-    branches:
-      - main
+    tags:
+      - "v*"
   workflow_dispatch:
-    inputs:
-      forcar_testes:
-        description: Rodar os testes mesmo que o commit já tenha passado na homologação
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -42,38 +37,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  homologacao:
-    name: 🔁 Já passou na homologação?
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      aprovado: ${{ steps.consulta.outputs.aprovado }}
-    steps:
-      - name: 📂 Checkout do código
-        uses: actions/checkout@v4
-
-      - name: 🔍 Procurar deploy de homologação aprovado deste commit
-        id: consulta
-        if: ${{ !inputs.forcar_testes }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node .github/scripts/homologacao-aprovada.js "${GITHUB_SHA}"
-
   testes:
-    needs: homologacao
-    if: needs.homologacao.outputs.aprovado != 'true'
     uses: ./.github/workflows/testes.yml
 
   deploy:
-    # Só pede o deploy com os testes aprovados, aqui ou na homologação
-    needs: [homologacao, testes]
-    if: >-
-      !cancelled() &&
-      needs.homologacao.result == 'success' &&
-      (needs.testes.result == 'success' ||
-       (needs.testes.result == 'skipped' && needs.homologacao.outputs.aprovado == 'true'))
+    # Só pede o deploy com os testes aprovados
+    needs: testes
     name: 🚀 Deploy de produção
     runs-on: ubuntu-latest
     # o GitHub mostra o endereço e o histórico de deploys em Environments
@@ -86,6 +55,16 @@ jobs:
         with:
           # histórico completo: a conferência aceita um commit mais novo da mesma branch
           fetch-depth: 0
+
+      - name: 🏷️ Versão publicada
+        env:
+          REF_NOME: ${{ github.ref_name }}
+        run: |
+          echo "🏷️ Publicando **${REF_NOME}** (\`${GITHUB_SHA::7}\`)" >> "$GITHUB_STEP_SUMMARY"
+          topo="$(git rev-parse origin/main 2>/dev/null || true)"
+          if [[ -n "${topo}" && "${GITHUB_SHA}" != "${topo}" ]]; then
+            echo "::warning::${REF_NOME} (${GITHUB_SHA::7}) não é o topo da main (${topo::7}). O Dokploy constrói a main, então é ela que vai entrar no ar."
+          fi
 
       - name: 🛠️ Validar o docker-compose.yml
         run: |
