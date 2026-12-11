@@ -46,7 +46,7 @@ jobs:
       url: ${{ vars.URL_HOMOLOGACAO }}
     steps:
       - name: 📂 Checkout do código
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # histórico completo: a conferência aceita um commit mais novo da mesma branch
           fetch-depth: 0
