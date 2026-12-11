@@ -43,15 +43,20 @@ As variáveis de ambiente estão explicadas no próprio [.env.sample](.env.sampl
 
 ## Contribuir
 
-1. Crie uma branch a partir da `main`:
+O código chega à produção em duas etapas: primeiro a branch `homologacao`, publicada num ambiente de testes, depois a `main`, que é a produção. Por isso, toda contribuição parte da `homologacao` e volta para ela.
+
+1. Crie uma branch a partir da `homologacao`:
 
    ```bash
+   git switch homologacao
+   git pull
    git switch -c minha-alteracao
    ```
 
 2. Faça a alteração, com testes. O código segue o padrão MVC: rotas em `src/routes`, controllers em `src/controllers`, regras em `src/services`, consultas em `src/models` e telas em `src/views`.
 3. Mudou o banco? Crie um novo arquivo numerado em `db/migrations`. Não altere uma migração já publicada.
-4. Rode os testes. Eles usam um banco em memória: não mexem nos seus dados e não enviam e-mails.
+4. Mudou uma regra do estágio (quem faz o quê, prazos, avisos)? Atualize também o [docs/funcionamento.md](docs/funcionamento.md) e o passo correspondente da tela [Como funciona](src/config/comoFunciona.js).
+5. Rode os testes. Eles usam um banco em memória: não mexem nos seus dados e não enviam e-mails.
 
    ```bash
    docker compose -f docker-compose.dev.yml exec estagiarios-web npm test
@@ -61,7 +66,14 @@ As variáveis de ambiente estão explicadas no próprio [.env.sample](.env.sampl
 
    Mexeu em tela ou em JavaScript do navegador? Rode também os [testes no navegador](docs/testes-navegador.md) (`npm run test:e2e`), que conferem o comportamento das telas e a acessibilidade.
 
-5. Abra um pull request para a `main`. O GitHub roda os testes e exige cobertura mínima (`npm run test:coverage`).
+6. Abra um pull request para a `homologacao`. O GitHub confere:
+   - os testes, com cobertura mínima (`npm run test:coverage`);
+   - os testes no navegador e a acessibilidade;
+   - vulnerabilidades altas ou críticas nos pacotes de produção (`npm audit --omit=dev --audit-level=high`).
+
+Depois do merge, a `homologacao` é publicada sozinha no ambiente de testes. Conferido lá, quem cuida do deploy leva o mesmo commit para a `main` com `git merge --ff-only homologacao`; a produção reconhece que ele já foi testado e não repete os testes. O passo a passo está em [Deploy](docs/deploy.md#levar-da-homologação-para-a-produção).
+
+Toda segunda-feira o Dependabot abre pull requests para a `homologacao` atualizando os pacotes. Eles passam pelas mesmas verificações e seguem o mesmo caminho.
 
 Nunca envie ao repositório senhas, o arquivo `.env` ou dados reais de estudantes. Os arquivos `.env.sample*` são só exemplos.
 
