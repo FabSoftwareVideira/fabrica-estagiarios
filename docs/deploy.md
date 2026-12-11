@@ -86,6 +86,12 @@ O deploy de produção vê que aquele commit já passou no workflow de homologa�
 
 Tags `v*` servem só para marcar a versão (`git tag v0.1.25 && git push origin v0.1.25`); elas não disparam outro deploy.
 
+### Dependências
+
+- **Vulnerabilidades:** o workflow de testes roda `npm audit --omit=dev --audit-level=high`. Uma falha alta ou crítica em pacote usado na produção barra o deploy. Para ver o detalhe, rode o mesmo comando localmente; `npm audit fix` resolve a maioria.
+- **Dependabot** (`.github/dependabot.yml`): toda segunda-feira abre PRs para a branch `homologacao` com as atualizações de pacotes npm, Actions e imagem do Docker. As menores vêm agrupadas; as de versão principal, em PR próprio. Os testes rodam no PR; se passarem, junte na `homologacao`, confira lá e leve para a produção como de costume.
+- A versão principal do Node (imagem `node:25-alpine` e `node-version` dos workflows) não é atualizada pelo Dependabot: troque as duas juntas.
+
 ### Levar os dados da produção
 
 1. Na produção, em **Administração > Backups**, clique em **Fazer backup agora** e baixe o arquivo `.dump`.

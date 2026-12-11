@@ -19,7 +19,6 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "deps"
-    labels: [dependencias]
     groups:
       producao:
         dependency-type: production
@@ -38,7 +37,6 @@ updates:
       timezone: America/Sao_Paulo
     commit-message:
       prefix: "ci"
-    labels: [dependencias]
     groups:
       actions:
         patterns: ["*"]
@@ -55,7 +53,6 @@ updates:
       timezone: America/Sao_Paulo
     commit-message:
       prefix: "docker"
-    labels: [dependencias]
     ignore:
       - dependency-name: node
         update-types: ["version-update:semver-major"]
