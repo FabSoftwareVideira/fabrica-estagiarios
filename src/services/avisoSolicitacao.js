@@ -32,7 +32,7 @@ async function avisarOrientador(alunoId) {
     try {
         if (!await emailAtivo('estagio_aprovar')) return { ok: true, desativado: true };
         const { rows } = await pool.query(`
-            SELECT r.id, u.nome AS estudante, a.curso, o.nome AS orientador_nome, o.email AS orientador_email, c.nome AS concedente
+            SELECT r.id, u.nome AS estudante, a.curso, o.nome AS orientador_nome, o.email AS orientador_email, COALESCE(c.nome, r.dados #>> '{ficha,nome}') AS concedente
             FROM estagios_rascunhos r
             JOIN alunos a ON a.usuario_id = r.aluno_id
             JOIN usuarios u ON u.id = a.usuario_id

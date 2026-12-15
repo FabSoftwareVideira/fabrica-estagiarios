@@ -43,6 +43,11 @@ html.alto-contraste .curso-ambar { --curso-cor: #ffd700; }
   flex: none; width: 44px; height: 44px; display: grid; place-items: center;
   font-size: 24px; line-height: 1; border-radius: 50%; background: var(--curso-fundo);
 }
+.curso-emoji img { display: block; mix-blend-mode: multiply; }
+html.alto-contraste .curso-emoji img { mix-blend-mode: normal; border-radius: 50%; }
+@media (forced-colors: active) {
+  .curso-emoji img { mix-blend-mode: normal; border-radius: 50%; }
+}
 .curso-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .curso-nome { font-size: 16px; font-weight: 700; color: var(--curso-cor); }
 .curso-detalhe { font-size: 13px; font-weight: 500; color: var(--texto-suave); }
@@ -67,6 +72,7 @@ html.alto-contraste .curso-ambar { --curso-cor: #ffd700; }
 /* Meu perfil: dados e e-mails à esquerda e avatar à direita em telas largas */
 .perfil-layout { display: grid; gap: 0 20px; align-items: start; }
 .perfil-campo-largo { grid-column: 1 / -1; }
+.perfil-cancelamento-estagio { margin-top: 14px; }
 .perfil-emails { display: grid; gap: 14px; margin-top: 14px; }
 .perfil-emails .profile-email-preference { align-items: flex-start; margin: 0; }
 .perfil-emails .profile-email-preference small { display: block; font-weight: 400; font-size: 13px; color: var(--texto-suave); }

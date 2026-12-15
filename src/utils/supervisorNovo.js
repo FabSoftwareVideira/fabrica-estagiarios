@@ -7,6 +7,7 @@ const usuariosModel = require('../models/usuarios');
 const professoresModel = require('../models/professores');
 const { DOMINIO_PROFESSOR } = require('../config/constants');
 const { lerDocumento } = require('./documento');
+const { formatarNomeSupervisor, temDoisNomesSupervisor } = require('../public/js/estagio');
 
 const texto = (valor, max) => (typeof valor === 'string' ? valor.trim().replace(/\s+/g, ' ').slice(0, max) : '');
 
@@ -14,7 +15,7 @@ const texto = (valor, max) => (typeof valor === 'string' ? valor.trim().replace(
 function lerCampos(body) {
     return {
         supervisor_novo: body.supervisor_novo === '1' ? '1' : '',
-        supervisor_novo_nome: texto(body.supervisor_novo_nome, 150),
+        supervisor_novo_nome: formatarNomeSupervisor(texto(body.supervisor_novo_nome, 150)),
         supervisor_novo_email: texto(body.supervisor_novo_email, 150).toLowerCase(),
         supervisor_novo_funcao: texto(body.supervisor_novo_funcao, 100),
     };
@@ -25,9 +26,9 @@ function lerCampos(body) {
 // já usa o e-mail e ainda espera aprovação (é reaproveitada, sem criar outra).
 async function validar(dados) {
     const erros = [];
-    const nome = dados.supervisor_novo_nome || '';
+    const nome = formatarNomeSupervisor(texto(dados.supervisor_novo_nome, 150));
     const email = dados.supervisor_novo_email || '';
-    if (nome.length < 3) erros.push('Informe o nome completo do supervisor.');
+    if (!temDoisNomesSupervisor(nome)) erros.push('Informe o nome completo do supervisor, com pelo menos dois nomes.');
     let existenteId = null;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         erros.push('Informe um e-mail válido para o supervisor.');

@@ -6,6 +6,7 @@
     estágio antigo, sem concedente cadastrada), exigirSupervisor (opcional),
     permitirNovoSupervisor (opcional: informar os dados de um supervisor sem cadastro) %>
 <%
+    const ficha = typeof fichaDetalhada !== 'undefined' && fichaDetalhada;
     const novo = typeof exigir === 'undefined' || exigir;
     const legado = typeof empresaLegada !== 'undefined' && empresaLegada && !campos.concedente_id ? empresaLegada : '';
     const gestorDoSetor = Boolean(user && (user.cargo === 'admin' || (user.papeis && user.papeis.servidor)));
@@ -16,9 +17,31 @@
     // só sabem se ele já está cadastrado
     const grupos = [['Supervisores externos', supervisores], ['Professores e servidores', supervisoresInternos]];
 %>
-<div class="estagio-concedente-campos" data-estagio-concedente>
+<div class="estagio-concedente-campos" data-estagio-concedente <%= ficha ? 'data-ficha-concedente' : '' %>>
     <h3 class="form-subtitulo">Concedente</h3>
     <div class="form-grid">
+        <% if (ficha) { %>
+            <% const vinculoFicha = concedentesDaFicha.find(c => String(c.id) === ficha.referenciaConcedente); %>
+            <div class="form-field ficha-autocomplete" data-concedentes-ficha="<%= JSON.stringify(concedentesDaFicha) %>">
+                <label for="concedente-nome">Empresa ou pessoa concedente</label>
+                <input id="concedente-nome" name="concedente_nome" type="text" maxlength="200" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nomes-concedentes" value="<%= ficha.nome || '' %>" data-resumo="Concedente">
+                <input type="hidden" name="concedente_referencia" value="<%= vinculoFicha ? vinculoFicha.id : '' %>">
+                <div class="ficha-sugestoes" id="nomes-concedentes" role="listbox" aria-label="Concedentes cadastradas" hidden></div>
+                <small>Busque pelo nome ou pelo documento. Você também pode digitar os dados.</small>
+                <small data-vinculo-concedente role="status" <%= vinculoFicha ? '' : 'hidden' %>><%= vinculoFicha ? 'Dados vinculados ao cadastro da concedente.' : '' %></small>
+                <small data-convenio-info <%= ficha.convenio ? '' : 'hidden' %>>
+                    Convênio no SIGA: <output data-convenio-ficha data-resumo="Número do convênio (SIGA)" data-resumo-opcional><%= ficha.convenio || '' %></output>
+                </small>
+            </div>
+            <% if (!ocultarDocumentoFicha) { %>
+                <div class="form-field ficha-autocomplete">
+                    <label for="concedente-documento">CNPJ ou CPF da concedente</label>
+                    <input id="concedente-documento" name="concedente_documento" type="text" maxlength="18" autocomplete="off" <%= vinculoFicha ? '' : 'required' %> value="<%= ficha.documento || vinculoFicha?.documento || '' %>" aria-describedby="concedente-documento-dica" aria-controls="sugestoes-documento-concedente" role="combobox" aria-autocomplete="list" aria-expanded="false" data-consulta-url="<%= consultaDocumentoFicha %>">
+                    <div class="ficha-sugestoes" id="sugestoes-documento-concedente" role="listbox" aria-label="Sugestões pelo documento da concedente" hidden></div>
+                    <small id="concedente-documento-dica" data-documento-ficha-dica>Informe CPF, CNPJ numérico ou CNPJ alfanumérico.</small>
+                </div>
+            <% } %>
+        <% } else { %>
         <div class="form-field">
             <label for="concedente_id">Empresa ou pessoa concedente</label>
             <select id="concedente_id" name="concedente_id" <%= novo ? 'required' : '' %> data-resumo="Concedente" data-concedente-select>
@@ -36,9 +59,11 @@
                 <% } %>
             </small>
         </div>
+        <% } %>
         <div class="form-field">
             <label for="carga">Carga horária total <span class="text-muted">(horas)</span></label>
-            <input type="number" id="carga" name="carga_horaria" min="1" max="9999" required value="<%= cargaHoraria || 60 %>" data-resumo="Carga horária" data-resumo-sufixo=" horas">
+            <input type="number" id="carga" name="carga_horaria" min="1" max="9999" required value="<%= cargaHoraria || (ficha ? '' : 60) %>" data-resumo="Carga horária" data-resumo-destino="aluno" data-resumo-sufixo=" horas">
+            <% if (ficha) { %><small data-carga-instrucao></small><% } %>
         </div>
     </div>
 
@@ -52,7 +77,7 @@
                 <% grupos.filter(([, pessoas]) => pessoas.length).forEach(([rotulo, pessoas]) => { %>
                     <optgroup label="<%= rotulo %>">
                         <% pessoas.forEach((p) => { %>
-                            <option value="<%= p.id %>" data-cpf="<%= gestorDoSetor && p.cpf ? formatarDocumento(p.cpf) : '' %>" <%= !gestorDoSetor && p.cpf ? 'data-cpf-cadastrado' : '' %> <%= String(supervisorId || '') === String(p.id) ? 'selected' : '' %>><%= p.nome %></option>
+                            <option value="<%= p.id %>" <% if (ficha) { %>data-empresas="<%= JSON.stringify(p.empresas || []) %>"<% } %> data-cpf="<%= gestorDoSetor && p.cpf ? formatarDocumento(p.cpf) : '' %>" <%= !gestorDoSetor && p.cpf ? 'data-cpf-cadastrado' : '' %> <%= String(supervisorId || '') === String(p.id) ? 'selected' : '' %>><%= p.nome %></option>
                         <% }) %>
                     </optgroup>
                 <% }) %>
@@ -74,7 +99,8 @@
                     <div class="form-field">
                         <label for="supervisor_novo_nome">Nome completo</label>
                         <input type="text" id="supervisor_novo_nome" name="supervisor_novo_nome" maxlength="150" autocomplete="off"
-                            value="<%= campos.supervisor_novo_nome || '' %>" data-resumo="Nome do supervisor">
+                            value="<%= campos.supervisor_novo_nome || '' %>" data-resumo="Nome do supervisor" aria-describedby="supervisor-nome-dica">
+                        <small id="supervisor-nome-dica">Informe pelo menos dois nomes, por exemplo, Ana Silva.</small>
                     </div>
                     <div class="form-field">
                         <label for="supervisor_novo_email">E-mail</label>
@@ -113,7 +139,7 @@
             <% tiposEstagio.forEach((t) => { %>
                 <label class="opcao-pilula opcao-pilula-detalhe">
                     <input type="radio" name="tipo_estagio" value="<%= t.chave %>" <%= campos.tipo_estagio === t.chave ? 'checked' : '' %> <%= novo ? 'required' : '' %> data-resumo="Tipo de estágio">
-                    <span><strong><%= t.rotulo %></strong><small><%= t.detalhe %></small></span>
+                    <span><strong><%= t.rotulo %></strong><small><%= ficha ? (t.chave === 'obrigatorio' ? 'Faz parte do curso. Pode ter remuneração.' : 'Atividade opcional com bolsa e auxílio-transporte ou dispensa justificada.') : t.detalhe %></small></span>
                 </label>
             <% }) %>
         </div>
@@ -123,5 +149,25 @@
             data-resumo="Remuneração" data-resumo-sim="Remunerado" data-resumo-vazio="Não remunerado">
         <span>Estágio remunerado</span>
     </label>
+    <% if (ficha) { %>
+        <div class="form-field" data-campo-bolsa hidden>
+            <label for="valor-bolsa">Valor mensal da bolsa ou remuneração (R$)</label>
+            <input id="valor-bolsa" name="valor_bolsa" type="text" inputmode="decimal" maxlength="30" placeholder="R$ 0,00" data-moeda-ficha value="<%= ficha.bolsa || '' %>" data-resumo="Valor mensal">
+        </div>
+        <div data-transporte-ficha hidden>
+            <label class="check-line">
+                <input name="dispensa_transporte" type="checkbox" <%= ficha.dispensa ? 'checked' : '' %>>
+                Sem auxílio-transporte por estágio remoto ou condução fornecida pela empresa
+            </label>
+            <div class="form-field" data-campo-transporte>
+                <label for="valor-transporte">Auxílio-transporte por dia (R$)</label>
+                <input id="valor-transporte" name="valor_transporte" type="text" inputmode="decimal" maxlength="30" placeholder="R$ 0,00" data-moeda-ficha value="<%= ficha.transporte || '' %>" data-resumo="Auxílio-transporte diário">
+            </div>
+            <div class="form-field" data-campo-dispensa hidden>
+                <label for="motivo-dispensa">Motivo da dispensa</label>
+                <textarea id="motivo-dispensa" name="motivo_dispensa" maxlength="1000" data-resumo="Motivo da dispensa"><%= ficha.motivo || '' %></textarea>
+            </div>
+        </div>
+    <% } %>
     <p class="text-muted estagio-remunerado-aviso" data-remunerado-aviso hidden>Estágio obrigatório não é remunerado.</p>
 </div>

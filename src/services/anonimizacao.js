@@ -18,6 +18,8 @@ const PDF_DE_TESTE = "convert_to(E'%PDF-1.4\\n1 0 obj<</Type/Catalog/Pages 2 0 R
     + "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj trailer<</Root 1 0 R>>\\n%%EOF', 'UTF8')";
 const CAMPOS_DO_RASCUNHO = "'{nome,email,matricula,supervisor_cpf,atividades_previstas}'::text[]";
 
+const rascunhoAnonimo = `(dados - ${CAMPOS_DO_RASCUNHO}) #- '{ficha,dadosPessoais}'`;
+
 const REGRAS = {
     usuarios: {
         nome: `CASE WHEN ${DO_CAMPUS} THEN nome WHEN tipo = 'aluno' THEN 'Estudante ' || id ELSE 'Supervisor externo ' || id END`,
@@ -27,6 +29,7 @@ const REGRAS = {
         avatar_url: 'NULL',
     },
     alunos: {
+        ficha_cadastro: json("(ficha_cadastro - 'dadosPessoais')"),
         matricula: trocar('matricula', "'9' || LPAD(usuario_id::text, 9, '0')"),
         empresa: trocar('empresa', "'Empresa de teste'"),
         atividades_previstas: trocar('atividades_previstas', "'Atividades previstas de teste, sem dados reais.'"),
@@ -35,13 +38,13 @@ const REGRAS = {
     },
     atividades: { descricao: trocar('descricao', "'Atividade de teste'") },
     bancas: { link_reuniao: trocar('link_reuniao', "'https://exemplo.test/reuniao'"), observacoes: trocar('observacoes') },
-    concedentes: { nome: "'Concedente ' || id", documento: "LPAD(id::text, LENGTH(documento), '0')" },
+    concedentes: { nome: "'Concedente ' || id", documento: "LPAD(id::text, LENGTH(documento), '0')", numero_convenio: trocar('numero_convenio', "'CONVÊNIO-TESTE'") },
     desligamentos: {
         supervisor_nome: trocar('supervisor_nome', "'Supervisor de teste'"), empresa: trocar('empresa', "'Empresa de teste'"),
         fichas_anteriores: json('fichas_anteriores'), motivo: trocar('motivo'),
     },
-    estagios_rascunhos: { dados: `dados - ${CAMPOS_DO_RASCUNHO}` },
-    cadastros_rascunhos: { email: "'rascunho' || MD5(email) || '@exemplo.test'", dados: `dados - ${CAMPOS_DO_RASCUNHO}` },
+    estagios_rascunhos: { dados: rascunhoAnonimo },
+    cadastros_rascunhos: { email: "'rascunho' || MD5(email) || '@exemplo.test'", dados: rascunhoAnonimo },
     faas: { empresa: trocar('empresa', "'Empresa de teste'"), atividades: trocar('atividades'), respostas: json('respostas'), comentarios: trocar('comentarios') },
     facs: {
         supervisor_nome: trocar('supervisor_nome', "'Supervisor de teste'"), empresa: trocar('empresa', "'Empresa de teste'"),

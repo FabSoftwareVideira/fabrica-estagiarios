@@ -100,7 +100,16 @@ async function listarProfessores() {
 // Pessoas internas com o papel de supervisor (o supervisor externo vem de listarSupervisores).
 async function listarSupervisoresInternos() {
     const { rows } = await pool.query(
-        `SELECT u.id, u.nome, u.email, p.cpf FROM usuarios u
+        `SELECT u.id, u.nome, u.email, p.cpf,
+                ARRAY(
+                    SELECT p.empresa_externa WHERE NULLIF(TRIM(p.empresa_externa), '') IS NOT NULL
+                    UNION
+                    SELECT COALESCE(c.nome, a.empresa) FROM alunos a
+                    LEFT JOIN concedentes c ON c.id = a.concedente_id
+                    WHERE a.supervisor_id = u.id AND NOT a.arquivado AND a.encerrado_em IS NULL
+                      AND COALESCE(c.nome, a.empresa) IS NOT NULL
+                ) AS empresas
+         FROM usuarios u
          JOIN professores p ON p.usuario_id = u.id
          WHERE u.tipo = 'professor' AND u.ativo = true
            AND p.cargo <> 'supervisor' AND p.papel_supervisor AND p.aprovado = true
@@ -111,7 +120,16 @@ async function listarSupervisoresInternos() {
 
 async function listarSupervisores() {
     const { rows } = await pool.query(
-        `SELECT u.id, u.nome, u.email, p.cpf FROM usuarios u
+        `SELECT u.id, u.nome, u.email, p.cpf,
+                ARRAY(
+                    SELECT p.empresa_externa WHERE NULLIF(TRIM(p.empresa_externa), '') IS NOT NULL
+                    UNION
+                    SELECT COALESCE(c.nome, a.empresa) FROM alunos a
+                    LEFT JOIN concedentes c ON c.id = a.concedente_id
+                    WHERE a.supervisor_id = u.id AND NOT a.arquivado AND a.encerrado_em IS NULL
+                      AND COALESCE(c.nome, a.empresa) IS NOT NULL
+                ) AS empresas
+         FROM usuarios u
          JOIN professores p ON p.usuario_id = u.id
          WHERE u.tipo = 'professor' AND u.ativo = true
            AND p.cargo = 'supervisor' AND p.aprovado = true

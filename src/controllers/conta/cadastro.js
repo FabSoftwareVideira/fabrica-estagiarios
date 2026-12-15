@@ -45,7 +45,7 @@ async function enviar(req, res) {
         return res.redirect('/cadastro');
     }
 
-    const { erros } = await inclusao.validar(dados, { doEstudante: true });
+    const { erros } = await inclusao.validar(dados, { doEstudante: true, exigirFicha: true });
     if (erros.length) return mostrar(req, res, { dados, erros, status: 422 });
 
     let usuario;

@@ -24,6 +24,16 @@ function iniciarMascaraDocumento(campo) {
 // Etapa da concedente no formulário do estágio: documento da concedente escolhida,
 // CPF do supervisor (já preenchido quando está no cadastro dele), remuneração
 // travada no estágio obrigatório e contador das atividades previstas.
+function formatarNomeSupervisor(valor) {
+    return String(valor || '').toLocaleLowerCase('pt-BR')
+        .replace(/(^|[\s'’\-])(\p{L})/gu, (_, separador, inicial) => separador + inicial.toLocaleUpperCase('pt-BR'));
+}
+
+function temDoisNomesSupervisor(valor) {
+    const nomes = String(valor || '').trim().split(/\s+/);
+    return nomes.length >= 2 && nomes.every(nome => /^\p{L}[\p{L}\p{M}'’\-]*$/u.test(nome));
+}
+
 function iniciarCamposEstagio(bloco) {
     const form = bloco.closest('form') || document;
     const concedente = bloco.querySelector('[data-concedente-select]');
@@ -32,18 +42,36 @@ function iniciarCamposEstagio(bloco) {
         const opcao = concedente.options[concedente.selectedIndex];
         documento.textContent = opcao && opcao.dataset.documento ? (opcao.dataset.documento.length > 14 ? 'CNPJ ' : 'CPF ') + opcao.dataset.documento : '';
     };
-    concedente.addEventListener('change', atualizarDocumento);
-    atualizarDocumento();
+    if (concedente) {
+        concedente.addEventListener('change', atualizarDocumento);
+        atualizarDocumento();
+    }
 
     const supervisor = bloco.querySelector('[data-supervisor-select]');
     const caixaCpf = bloco.querySelector('[data-supervisor-cpf]');
     const cpf = caixaCpf.querySelector('input');
-    const exigirCpf = concedente.required;
+    const exigirCpf = concedente ? concedente.required : true;
     let cpfAutomatico = '';
     // supervisor sem cadastro: some a lista e aparecem os campos dele (com o CPF)
     const marcaNovo = bloco.querySelector('[data-supervisor-novo]');
     const camposNovo = bloco.querySelector('[data-supervisor-novo-campos]');
     const exigirSupervisor = supervisor.required;
+    const nomeSupervisor = camposNovo?.querySelector('[name="supervisor_novo_nome"]');
+    const atualizarNomeSupervisor = () => {
+        const formatado = formatarNomeSupervisor(nomeSupervisor.value);
+        if (formatado !== nomeSupervisor.value) {
+            const inicio = nomeSupervisor.selectionStart;
+            const fim = nomeSupervisor.selectionEnd;
+            nomeSupervisor.value = formatado;
+            nomeSupervisor.setSelectionRange(inicio, fim);
+        }
+        nomeSupervisor.setCustomValidity(nomeSupervisor.value.trim() && !temDoisNomesSupervisor(nomeSupervisor.value)
+            ? 'Informe pelo menos dois nomes para o supervisor.' : '');
+    };
+    if (nomeSupervisor) {
+        nomeSupervisor.addEventListener('input', atualizarNomeSupervisor);
+        atualizarNomeSupervisor();
+    }
     const atualizarSupervisor = (trocou) => {
         const novo = Boolean(marcaNovo && marcaNovo.checked);
         if (camposNovo) {
@@ -76,6 +104,7 @@ function iniciarCamposEstagio(bloco) {
     const aviso = bloco.querySelector('[data-remunerado-aviso]');
     const atualizarTipo = () => {
         const tipo = form.querySelector('input[name="tipo_estagio"]:checked');
+        if (bloco.hasAttribute('data-ficha-concedente')) return;
         const obrigatorio = Boolean(tipo && tipo.value === 'obrigatorio');
         if (obrigatorio) remunerado.checked = false;
         remunerado.disabled = obrigatorio;
@@ -91,7 +120,26 @@ function iniciarCamposEstagio(bloco) {
     contar();
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+if (typeof module === 'object' && module.exports) {
+    module.exports = { formatarNomeSupervisor, temDoisNomesSupervisor };
+} else document.addEventListener('DOMContentLoaded', () => {
+    const nomeOrientador = document.getElementById('orientador-nome');
+    if (nomeOrientador) {
+        const atualizarNomeOrientador = () => {
+            const nome = formatarNomeSupervisor(nomeOrientador.value);
+            if (nome !== nomeOrientador.value) {
+                const { selectionStart, selectionEnd } = nomeOrientador;
+                nomeOrientador.value = nome;
+                nomeOrientador.setSelectionRange(selectionStart, selectionEnd);
+            }
+            nomeOrientador.setCustomValidity(nome.trim() && !temDoisNomesSupervisor(nome)
+                ? 'Informe pelo menos duas palavras no nome do professor orientador.' : '');
+        };
+        nomeOrientador.addEventListener('input', atualizarNomeOrientador);
+        nomeOrientador.addEventListener('change', atualizarNomeOrientador);
+        atualizarNomeOrientador();
+    }
+
     // impede supervisor e orientador de serem o mesmo professor
     // (checagem "de verdade" fica no servidor, isso aqui é só feedback rápido)
     const supervisorSelect = document.getElementById('supervisor');
@@ -99,10 +147,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (supervisorSelect && orientadorSelect) {
         const form = supervisorSelect.closest('form');
+        const orientadorVisivel = document.getElementById('orientador-nome') || orientadorSelect;
 
         const validarMesmoProfessor = () => {
             const mesmo = supervisorSelect.value && supervisorSelect.value === orientadorSelect.value;
-            orientadorSelect.setCustomValidity(mesmo ? 'Supervisor e orientador não podem ser o mesmo professor.' : '');
+            orientadorVisivel.setCustomValidity(mesmo ? 'Supervisor e orientador não podem ser o mesmo professor.' : '');
             return !mesmo;
         };
 
@@ -117,7 +166,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (!validarMesmoProfessor()) {
                     e.preventDefault();
-                    orientadorSelect.reportValidity();
+                    orientadorVisivel.reportValidity();
                 }
             });
         }

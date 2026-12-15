@@ -1,12 +1,25 @@
 // Registro, edição e exclusão de atividades pelo estudante.
-const { test } = require('node:test');
+const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { prepararEstagio, db, requisitar, consultar } = require('./helpers/estagio');
 
 prepararEstagio();
 
-test('registro de atividade permite sábado e rejeita domingo', async () => {
+beforeEach(async () => {
+    const escala = {
+        1: { inicio: '08:00', fim: '12:00' },
+        2: { inicio: '08:00', fim: '14:00' },
+        6: { inicio: '08:00', fim: '12:00' },
+    };
+    const ficha = { inicio: '2026-11-09', fim: '2026-11-15', horarioDiferenciado: {
+        inicio: '2026-11-14', fim: '2026-11-15', turnos: [{ dia: 6, turno: 'manha', entrada: '09:00', saida: '12:00' }],
+    } };
+    await consultar('UPDATE alunos SET horario_trabalho = $1, ficha_cadastro = $2 WHERE usuario_id = 1',
+        [JSON.stringify(escala), JSON.stringify(ficha)]);
+});
+
+test('registro aceita intervalo do quadro secundário e bloqueia datas e horários fora da escala', async () => {
     const sábado = await requisitar('/aluno/nova-atividade', {
         user: 1,
         method: 'POST',
@@ -19,6 +32,17 @@ test('registro de atividade permite sábado e rejeita domingo', async () => {
     });
     assert.equal(sábado.status, 302);
     assert.equal((await consultar("SELECT COUNT(*)::int AS total FROM atividades WHERE aluno_id=1 AND data='2026-11-14'")).rows[0].total, 1);
+
+    for (const [data, entrada, saida] of [
+        ['2026-11-14', '08:00', '09:00'],
+        ['2026-11-14', '10:00', '11:00'],
+        ['2026-11-16', '09:00', '10:00'],
+    ]) {
+        const tentativa = await requisitar('/aluno/nova-atividade', {
+            user: 1, method: 'POST', body: { data, hora_inicio: entrada, hora_fim: saida, descricao: 'Fora da escala' },
+        });
+        assert.equal(tentativa.headers.get('location'), '/aluno/nova-atividade');
+    }
 
     const domingo = await requisitar('/aluno/nova-atividade', {
         user: 1,

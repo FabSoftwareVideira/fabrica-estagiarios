@@ -27,8 +27,20 @@ async function atividades(id, alunoId) {
     return rows;
 }
 
+function podeCancelarProprioEstagio(aluno) {
+    return aluno?.status === 'em_andamento' && !aluno.arquivado && !aluno.encerrado_em;
+}
+
+function desligarPeloEstudante(alunoId, versao) {
+    return registrarDesligamento(alunoId, alunoId, versao, false, 'Cancelamento pelo próprio estudante.', true);
+}
+
 // motivo: texto curto (até 200 caracteres) informado por quem registra.
-async function desligar(alunoId, userId, versao, gestor = false, motivo = null) {
+function desligar(alunoId, userId, versao, gestor = false, motivo = null) {
+    return registrarDesligamento(alunoId, userId, versao, gestor, motivo, false);
+}
+
+async function registrarDesligamento(alunoId, userId, versao, gestor, motivo, peloEstudante) {
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -38,10 +50,12 @@ async function desligar(alunoId, userId, versao, gestor = false, motivo = null) 
             LEFT JOIN usuarios u ON u.id = a.supervisor_id
             WHERE a.usuario_id = $1 FOR UPDATE OF a`, [alunoId]);
         const aluno = rows[0];
-        if (!aluno || (!gestor && Number(aluno.supervisor_id) !== Number(userId))) {
+        if (!aluno || (peloEstudante ? Number(aluno.usuario_id) !== Number(userId)
+            : !gestor && Number(aluno.supervisor_id) !== Number(userId))) {
             throw erro('Somente o supervisor atual ou o setor de estágios pode registrar o desligamento.', 403);
         }
-        if (aluno.status === 'lista_espera' || aluno.arquivado || aluno.encerrado_em
+        if ((peloEstudante && !podeCancelarProprioEstagio(aluno))
+            || aluno.status === 'lista_espera' || aluno.arquivado || aluno.encerrado_em
             || Number(aluno.versao_estagio) !== Number(versao)) {
             throw erro('Não há estágio aberto para desligamento.');
         }
@@ -193,4 +207,4 @@ async function confirmar(id, alunoId, userId, gestor) {
     }
 }
 
-module.exports = { listar, buscar, atividades, desligar, reverter, solicitar, confirmar };
+module.exports = { listar, buscar, atividades, desligar, desligarPeloEstudante, podeCancelarProprioEstagio, reverter, solicitar, confirmar };

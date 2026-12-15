@@ -68,6 +68,8 @@ function iniciarWizard(form) {
         const passo = passos[indice];
         const invalido = Array.from(passo.querySelectorAll('input, select, textarea')).find((campo) => !campo.checkValidity());
         if (invalido) {
+            const detalhe = invalido.closest('details');
+            if (detalhe) detalhe.open = true;
             mostrarErro('');
             invalido.reportValidity();
             return false;
@@ -78,7 +80,10 @@ function iniciarWizard(form) {
         if (supervisor && passo.contains(supervisor) && supervisor.value && orientador && supervisor.value === orientador.value) {
             mensagem = 'Supervisor e orientador não podem ser a mesma pessoa.';
         }
-        if (!mensagem && passo.hasAttribute('data-passo-horarios')) mensagem = validarHorarios(passo);
+        if (!mensagem && passo.hasAttribute('data-passo-horarios')) {
+            mensagem = passo.querySelector('[data-ficha-turnos]')
+                ? passo.querySelector('[data-previsao-resultado]').dataset.erroPrevisao || '' : validarHorarios(passo);
+        }
         // regras declaradas no próprio campo: valor diferente de outro campo / horário depois de outro
         passo.querySelectorAll('[data-diferente-de], [data-depois-de]').forEach((campo) => {
             if (mensagem || !campo.value) return;
@@ -101,30 +106,81 @@ function iniciarWizard(form) {
         return bloco;
     }
 
+    const formatarDataResumo = valor => valor.split('-').reverse().join('/');
+
+    function preencherTabelaResumo(quadro) {
+        const origem = form.querySelector('[data-ficha-turnos="' + quadro.dataset.quadroResumo + '"]');
+        quadro.hidden = !origem || Boolean(origem.closest('[data-periodo-diferenciado][disabled]'));
+        if (quadro.hidden) return;
+        const prefixo = quadro.dataset.quadroResumo === 'principal' ? 'previsao_' : 'horario_alt_';
+        const inicio = form.elements.namedItem(prefixo + 'inicio')?.value;
+        const fim = form.elements.namedItem(prefixo + 'fim')?.value;
+        quadro.querySelector('[data-periodo-quadro-resumo]').textContent = inicio && fim
+            ? ': ' + formatarDataResumo(inicio) + ' até ' + formatarDataResumo(fim) : '';
+        const celulas = new Map(Array.from(quadro.querySelectorAll('[data-horario-resumo]'), celula => {
+            celula.textContent = '—';
+            return [celula.dataset.horarioResumo, celula];
+        }));
+        let semanal = 0;
+        origem.querySelectorAll('[data-ficha-turno]').forEach(turno => {
+            if (!turno.querySelector('[data-turno-marcar]').checked) return;
+            const entrada = turno.querySelector('[data-turno-entrada]').value;
+            const saida = turno.querySelector('[data-turno-saida]').value;
+            const chave = turno.dataset.dia + '-' + turno.dataset.turno;
+            celulas.get(chave + '-entrada').textContent = entrada || '—';
+            celulas.get(chave + '-saida').textContent = saida || '—';
+            if (entrada && saida && saida > entrada) semanal += minutos(saida) - minutos(entrada);
+        });
+        const horas = Math.floor(semanal / 60);
+        const resto = semanal % 60;
+        quadro.querySelector('[data-total-semanal-resumo]').textContent = horas + ' h' + (resto ? ' ' + resto + ' min' : '');
+    }
+
+    function preencherQuadroResumo(quadro) {
+        quadro.querySelectorAll('[data-quadro-resumo]').forEach(preencherTabelaResumo);
+        quadro.querySelector('[data-previsao-resumo]').textContent = form.querySelector('[data-previsao-resultado]')?.textContent.trim() || '—';
+        quadro.hidden = false;
+    }
+
     function montarResumo() {
         if (!resumo) return;
-        resumo.replaceChildren();
+        const listas = new Map(Array.from(resumo.querySelectorAll('[data-resumo-lista]'), lista => [lista.dataset.resumoLista, lista]));
+        if (listas.size) listas.forEach(lista => lista.replaceChildren());
+        else resumo.replaceChildren();
+        const listaDe = chave => listas.get(chave) || listas.get('concedente') || resumo;
+        const atualizarVisibilidade = () => listas.forEach(lista => {
+            lista.closest('[data-resumo-bloco]').hidden = !lista.childElementCount;
+        });
         const gruposVistos = new Set();
         form.querySelectorAll('[data-resumo]').forEach((campo) => {
             // campos de uma opção não escolhida (blocos escondidos)
-            if (campo.disabled && (campo.closest('[hidden]') || campo.type !== 'checkbox')) return;
+            if (campo.closest('[data-periodo-diferenciado][disabled]') || (campo.disabled && (campo.closest('[hidden]') || campo.type !== 'checkbox'))) return;
+            const lista = listaDe(campo.dataset.resumoDestino || campo.closest('[data-resumo-origem]')?.dataset.resumoOrigem);
             // grupo de opções: uma linha só, com a marcada
             if (campo.type === 'radio') {
                 if (gruposVistos.has(campo.name)) return;
                 gruposVistos.add(campo.name);
                 const marcada = form.querySelector(`input[name="${campo.name}"]:checked`);
                 const rotulo = marcada && marcada.closest('label');
-                const texto = rotulo ? (rotulo.querySelector('strong') || rotulo.querySelector('span')).textContent.trim() : '';
-                resumo.append(linhaResumo(campo.dataset.resumo, texto || '—'));
+                const texto = marcada?.hasAttribute('data-resumo-usar-valor') ? marcada.value
+                    : rotulo ? (rotulo.querySelector('strong') || rotulo.querySelector('span')).textContent.trim() : '';
+                lista.append(linhaResumo(campo.dataset.resumo, texto || '—'));
                 return;
             }
             let valor = campo.tagName === 'SELECT'
                 ? (campo.value ? campo.options[campo.selectedIndex].textContent.trim() : '')
-                : (campo.type === 'checkbox' ? (campo.checked ? (campo.dataset.resumoSim || 'Sim') : '') : campo.value.trim());
-            if (valor && campo.type === 'date') valor = valor.split('-').reverse().join('/');
+                : (campo.type === 'checkbox' ? (campo.checked ? (campo.dataset.resumoSim || 'Sim') : '') : (campo.value ?? campo.textContent).trim());
+            if (valor && campo.type === 'date') valor = formatarDataResumo(valor);
             if (valor && campo.dataset.resumoSufixo) valor += campo.dataset.resumoSufixo;
-            resumo.append(linhaResumo(campo.dataset.resumo, valor || campo.dataset.resumoVazio || '—'));
+            if (!valor && campo.hasAttribute('data-resumo-opcional')) return;
+            lista.append(linhaResumo(campo.dataset.resumo, valor || campo.dataset.resumoVazio || '—'));
         });
+        atualizarVisibilidade();
+        const quadro = form.querySelector('[data-quadro-resumo-horarios]');
+        if (quadro) {
+            preencherQuadroResumo(quadro);
+            return;
+        }
         if (!form.querySelector('input[name="dias_trabalho"]')) return;
         const horarios = linhaResumo('Dias e horários', '');
         horarios.classList.add('wizard-resumo-horarios');
@@ -137,7 +193,8 @@ function iniciarWizard(form) {
             dd.append(linha);
         });
         if (!dd.childElementCount) dd.textContent = 'Definir depois';
-        resumo.append(horarios);
+        listaDe('periodo').append(horarios);
+        atualizarVisibilidade();
     }
 
     function mostrar(indice, focar = true) {

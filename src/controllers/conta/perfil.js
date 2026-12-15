@@ -1,6 +1,7 @@
 // Meu perfil: dados e preferências da própria pessoa.
 const usuarios = require('../../models/usuarios');
 const alunos = require('../../models/alunos');
+const { podeCancelarProprioEstagio } = require('../../models/desligamentos');
 const professores = require('../../models/professores');
 const { setFlash } = require('../../middleware/auth');
 const avatares = require('../../config/avatares');
@@ -14,7 +15,7 @@ async function mostrar(req, res) {
     const professor = usuario.tipo === 'professor'
         ? await professores.buscarPorUsuarioId(usuario.id)
         : null;
-    res.render('perfil', { usuario, aluno, professor, avatares, cursos: CURSOS });
+    res.render('perfil', { usuario, aluno, professor, avatares, cursos: CURSOS, podeCancelarEstagio: podeCancelarProprioEstagio(aluno) });
 }
 
 async function atualizar(req, res) {

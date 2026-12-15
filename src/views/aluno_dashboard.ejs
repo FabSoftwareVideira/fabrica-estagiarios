@@ -152,7 +152,7 @@
                         <%= !pedidoAtual ? 'Cadastrar novo estágio'
                             : (pedidoAtual.enviado_em ? 'Ver ou alterar a solicitação' : 'Continuar o cadastro') %></a>
                 <% } else if (podeAlterarAtividades) { %>
-                    <a href="/aluno/nova-atividade" class="btn"><%- icone('mais') %> Nova atividade</a>
+                    <a href="/aluno/nova-atividade" data-nova-atividade-calendario class="btn"><%- icone('mais') %> Nova atividade</a>
                 <% } else if (concluidoHoras && !encerrado && faaSalva && relatorioPendente) { %>
                     <a href="/aluno/relatorio" class="btn"><%- icone('caneta') %> <%= relatorio && relatorio.situacao === 'devolvido' ? 'Ajustar o relatório' : 'Fazer o relatório' %></a>
                 <% } else if (concluidoHoras && !encerrado) { %>
@@ -183,7 +183,7 @@
     </main>
 
     <% if (podeAlterarAtividades) { %>
-        <a href="/aluno/nova-atividade" class="btn fab" aria-label="Registrar nova atividade"><%- icone('mais') %> Atividade</a>
+        <a href="/aluno/nova-atividade" data-nova-atividade-calendario class="btn fab" aria-label="Registrar nova atividade"><%- icone('mais') %> Atividade</a>
     <% } %>
 
     <%- include('partials/footer') %>

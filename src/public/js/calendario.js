@@ -1,7 +1,13 @@
 // Calendário mensal das atividades (partials/calendario.ejs).
 function iniciarCalendario(el) {
     const dados = JSON.parse(el.querySelector('[data-cal-dados]').textContent || '[]');
+    const textoHorario = h => (h.turnos || [h]).map(t => t.inicio + '–' + t.fim).join(', ');
     const horariosTrabalho = JSON.parse(el.querySelector('[data-cal-horarios]').textContent || '{}');
+    const jsonEscala = el.querySelector('[data-cal-escala]');
+    const escalaRegistrada = jsonEscala ? JSON.parse(jsonEscala.textContent) : null;
+    const turnoPlanejado = (iso, data) => escalaRegistrada
+        ? { turnos: window.escalaAtividade.turnosNaData(escalaRegistrada, iso) }
+        : horariosTrabalho[String(data.getDay())];
     const modo = el.dataset.modo;
     const hoje = el.dataset.hoje;
     const podeRegistrar = el.dataset.podeRegistrar === '1';
@@ -10,8 +16,14 @@ function iniciarCalendario(el) {
     const contexto = el.closest('section, .card') || document;
     const painel = contexto.querySelector('[data-cal-painel]');
     const campoData = modo === 'selecionar' ? document.getElementById('data') : null;
+    const campoLista = 'selecaoMultipla' in el.dataset ? document.getElementById('datas-atividade') : null;
+    const resumoSelecao = campoLista ? document.querySelector('[data-dias-atividade]') : null;
+    const diasMarcados = campoLista ? new Set(JSON.parse(campoLista.value || '[]')) : null;
+    if (campoLista) campoLista.disabled = false;
     const linhasTabela = document.querySelectorAll('tr[data-dia]');
     const avisoFiltro = document.querySelector('[data-cal-filtro]');
+    const botoesNova = modo === 'ver' && podeRegistrar ? document.querySelectorAll('[data-nova-atividade-calendario]') : [];
+    const urlNovaAtividade = dia => '/aluno/nova-atividade' + (dia ? '?data=' + encodeURIComponent(dia) : '');
 
     const porDia = new Map();
     dados.forEach((a) => {
@@ -47,10 +59,15 @@ function iniciarCalendario(el) {
         linha.append(forte);
 
         const domingo = ehDomingo(data);
-        const horarioPlanejado = horariosTrabalho[String(data.getDay())];
+        const horarioPlanejado = turnoPlanejado(selecionado, data);
+        const diaDisponivel = escalaRegistrada ? Boolean(horarioPlanejado.turnos.length) : !domingo;
         const horas = dia ? dia.horas : 0;
-        const restam = Math.max(0, 6 - horas);
-        if (domingo) {
+        const limite = escalaRegistrada ? Math.min(6, window.escalaAtividade.minutosPlanejados(horarioPlanejado.turnos) / 60) : 6;
+        const restam = Math.max(0, limite - horas);
+        if (escalaRegistrada) {
+            linha.append(dia ? ' - ' + formatarHoras(horas) + 'h registradas.' : ' - nenhuma atividade ainda.');
+            linha.append(diaDisponivel ? ' Horário previsto: ' + textoHorario(horarioPlanejado) + '.' : ' Dia fora da escala ou do período do estágio.');
+        } else if (domingo) {
             linha.append(' — domingo: não dá para registrar horas.');
         } else if (!dia) {
             linha.append(' — nenhuma atividade ainda. Você pode registrar até 6h.');
@@ -59,9 +76,9 @@ function iniciarCalendario(el) {
         } else {
             linha.append(` — ${formatarHoras(horas)}h registradas, restam ${formatarHoras(restam)}h.`);
         }
-        if (horarioPlanejado) {
-            linha.append(` Horário planejado: ${horarioPlanejado.inicio}–${horarioPlanejado.fim}.`);
-        } else if (!domingo && Object.keys(horariosTrabalho).length > 0) {
+        if (!escalaRegistrada && horarioPlanejado) {
+            linha.append(` Horário planejado: ${textoHorario(horarioPlanejado)}.`);
+        } else if (!escalaRegistrada && !domingo && Object.keys(horariosTrabalho).length > 0) {
             linha.append(' Este dia não está na escala planejada; ainda assim, o registro é permitido.');
         }
         painel.append(linha);
@@ -82,9 +99,9 @@ function iniciarCalendario(el) {
             painel.append(lista);
         }
 
-        if (modo === 'ver' && podeRegistrar && !domingo && restam > 0) {
+        if (modo === 'ver' && podeRegistrar && diaDisponivel && restam > 0) {
             const link = document.createElement('a');
-            link.href = `/aluno/nova-atividade?data=${selecionado}`;
+            link.href = urlNovaAtividade(selecionado);
             link.className = 'btn btn-success btn-sm';
             link.style.marginTop = '10px';
             link.textContent = 'Registrar atividade neste dia';
@@ -97,6 +114,43 @@ function iniciarCalendario(el) {
         if (modo !== 'ver') return;
         linhasTabela.forEach((linha) => { linha.hidden = Boolean(selecionado) && linha.dataset.dia !== selecionado; });
         if (avisoFiltro) avisoFiltro.hidden = !selecionado;
+
+        const indisponivel = selecionado && escalaRegistrada
+            && !window.escalaAtividade.turnosNaData(escalaRegistrada, selecionado).length;
+        for (const botao of botoesNova) {
+            if (indisponivel) {
+                botao.removeAttribute('href');
+                botao.setAttribute('aria-disabled', 'true');
+            } else {
+                botao.href = urlNovaAtividade(selecionado);
+                botao.removeAttribute('aria-disabled');
+            }
+        }
+    }
+
+    function atualizarListaDeDias() {
+        const dias = [...diasMarcados].sort();
+        campoLista.value = JSON.stringify(dias);
+        resumoSelecao.hidden = false;
+        resumoSelecao.textContent = dias.length
+            ? (dias.length === 1 ? 'Dia selecionado: ' : dias.length + ' dias selecionados: ')
+                + dias.map(dia => dia.split('-').reverse().join('/')).join(', ')
+            : 'Nenhum dia selecionado.';
+    }
+
+    function selecionarVarios(dia, alternar) {
+        if (alternar && diasMarcados.has(dia)) diasMarcados.delete(dia);
+        else diasMarcados.add(dia);
+        selecionado = diasMarcados.has(dia) ? dia : ([...diasMarcados].at(-1) || '');
+        campoData.value = selecionado;
+        atualizarListaDeDias();
+        for (const botao of grade.querySelectorAll('[data-cal-dia]')) {
+            const marcado = diasMarcados.has(botao.dataset.calDia);
+            botao.classList.toggle('selecionado', marcado);
+            botao.setAttribute('aria-pressed', String(marcado));
+        }
+        campoData.dispatchEvent(new Event('diasatividade', { bubbles: true }));
+        atualizarPainel();
     }
 
     function selecionar(valor) {
@@ -136,15 +190,19 @@ function iniciarCalendario(el) {
             const data = new Date(ano, mes, d);
             const dia = porDia.get(chave);
             const domingo = ehDomingo(data);
-            const horarioPlanejado = horariosTrabalho[String(data.getDay())];
+            const horarioPlanejado = turnoPlanejado(chave, data);
+            const diaDisponivel = escalaRegistrada ? Boolean(horarioPlanejado.turnos.length) : !domingo;
+            const temHorario = escalaRegistrada ? diaDisponivel : Boolean(horarioPlanejado);
 
             const botao = document.createElement('button');
             botao.type = 'button';
             botao.className = 'cal-dia';
-            if (domingo) botao.classList.add('fim-semana');
-            if (horarioPlanejado) botao.classList.add('dia-planejado');
+            if (!diaDisponivel) botao.classList.add('fim-semana');
+            if (temHorario) botao.classList.add('dia-planejado');
             if (chave === hoje) botao.classList.add('hoje');
-            if (chave === selecionado) botao.classList.add('selecionado');
+            const marcado = diasMarcados ? diasMarcados.has(chave) : chave === selecionado;
+            if (marcado) botao.classList.add('selecionado');
+            if (diasMarcados) botao.dataset.calDia = chave;
             if (dia && dia.validada) botao.classList.add('tem-validada');
             if (dia && dia.invalidada) botao.classList.add('tem-invalidada');
             if (dia && dia.horas >= 6) botao.classList.add('lotado');
@@ -160,16 +218,17 @@ function iniciarCalendario(el) {
             }
 
             const longa = data.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
-            const escala = horarioPlanejado ? `, horário planejado ${horarioPlanejado.inicio} às ${horarioPlanejado.fim}` : '';
-            botao.title = horarioPlanejado ? `Horário planejado: ${horarioPlanejado.inicio}–${horarioPlanejado.fim}` : '';
-            botao.setAttribute('aria-label', `${longa}${dia ? `, ${formatarHoras(dia.horas)} horas registradas` : ''}${escala}${domingo ? ', domingo, não permite registro' : ''}`);
-            botao.setAttribute('aria-pressed', String(chave === selecionado));
+            const escala = temHorario ? `, horário planejado ${textoHorario(horarioPlanejado)}` : '';
+            botao.title = temHorario ? `Horário planejado: ${textoHorario(horarioPlanejado)}` : '';
+            botao.setAttribute('aria-label', `${longa}${dia ? `, ${formatarHoras(dia.horas)} horas registradas` : ''}${escala}${!diaDisponivel ? ', indisponível para registro' : ''}`);
+            botao.setAttribute('aria-pressed', String(marcado));
 
-            if (domingo && modo === 'selecionar') {
-                botao.setAttribute('aria-disabled', 'true');
+            if (!diaDisponivel && modo === 'selecionar') {
+                botao.disabled = true;
             } else {
                 botao.addEventListener('click', () => {
-                    selecionar(modo === 'ver' && chave === selecionado ? '' : chave);
+                    if (diasMarcados) selecionarVarios(chave, true);
+                    else selecionar(modo === 'ver' && chave === selecionado ? '' : chave);
                 });
             }
             grade.append(botao);
@@ -193,6 +252,18 @@ function iniciarCalendario(el) {
     // digitar a data no campo também atualiza o calendário
     if (campoData) {
         campoData.addEventListener('change', () => {
+            if (diasMarcados) {
+                if (!campoData.value) {
+                    campoData.value = selecionado;
+                    campoData.dispatchEvent(new Event('diasatividade', { bubbles: true }));
+                } else if (window.escalaAtividade.turnosNaData(escalaRegistrada, campoData.value).length) {
+                    const nova = dataDe(campoData.value);
+                    visivel = { ano: nova.getFullYear(), mes: nova.getMonth() };
+                    selecionarVarios(campoData.value, false);
+                    desenhar();
+                }
+                return;
+            }
             if (campoData.value && campoData.value !== selecionado) {
                 selecionado = campoData.value;
                 const nova = dataDe(selecionado);
@@ -206,6 +277,7 @@ function iniciarCalendario(el) {
     const limpar = document.querySelector('[data-cal-limpar]');
     if (limpar) limpar.addEventListener('click', () => selecionar(''));
 
+    if (diasMarcados) atualizarListaDeDias();
     desenhar();
     atualizarPainel();
     filtrarTabela();

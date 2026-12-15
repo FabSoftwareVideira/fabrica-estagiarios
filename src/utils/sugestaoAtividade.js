@@ -2,6 +2,8 @@
 // confere, muda o que quiser e salva.
 const { agoraEmBrasilia, dataParaInput, dataLocalIso, formatarHora } = require('./datas');
 
+const { turnosNaData } = require('../public/js/escala-atividade');
+
 const DIAS_RECENTES = 14;
 const DESCRICOES_RECENTES = 4;
 
@@ -10,13 +12,13 @@ function somarDias(iso, dias) {
     return dataLocalIso(new Date(ano, mes - 1, dia + dias));
 }
 
-const diaDaSemana = (iso) => new Date(`${iso}T12:00:00`).getDay();
-
 // Horário da escala para o dia; null se o dia não está na escala ou já tem atividade.
 function horarioSugerido(data, horariosTrabalho, atividades) {
-    const planejado = horariosTrabalho[String(diaDaSemana(data))];
-    if (!planejado || atividades.some((a) => dataParaInput(a.data) === data)) return null;
-    return { hora_inicio: planejado.inicio, hora_fim: planejado.fim };
+    const turnos = turnosNaData(horariosTrabalho, data);
+    const doDia = atividades.filter(a => dataParaInput(a.data) === data);
+    const horario = turnos.find(t => !doDia.some(a => !a.hora_inicio || !a.hora_fim
+        || (formatarHora(a.hora_inicio) < t.fim && formatarHora(a.hora_fim) > t.inicio)));
+    return horario ? { hora_inicio: horario.inicio, hora_fim: horario.fim } : null;
 }
 
 // Próximo dia da escala depois do último registro, para quem registra a semana em
@@ -29,7 +31,7 @@ function diaSugerido(horariosTrabalho, atividades, agora = agoraEmBrasilia()) {
     const inicio = ultimo ? somarDias(hoje, 1 - DIAS_RECENTES) : hoje;
     const dias = [];
     for (let dia = inicio; dia <= hoje; dia = somarDias(dia, 1)) {
-        const planejado = horariosTrabalho[String(diaDaSemana(dia))];
+        const [planejado] = turnosNaData(horariosTrabalho, dia);
         const jaComecou = dia < hoje || (planejado && planejado.inicio <= formatarHora(agora.toTimeString()));
         if (planejado && jaComecou && (!ultimo || dia > ultimo)) dias.push(dia);
     }

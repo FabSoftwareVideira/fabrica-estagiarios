@@ -6,8 +6,9 @@
     <title><%= estudante ? 'Cadastrar meu estágio' : 'Incluir estágio' %> · Controle de Estágio</title>
     <script src="/js/theme.js"></script>
     <%- include('partials/estilos') %>
+    <link rel="stylesheet" href="/css/ficha-estagio-verde.css">
 </head>
-<body>
+<body class="ficha-estagio-verde">
     <%- include('partials/header') %>
 
     <main id="conteudo" class="container">
@@ -47,51 +48,60 @@
 
         <form action="<%= estudante ? (estudante.novo ? '/cadastro' : '/aluno/estagio') : '/professor/estagios' %>" method="POST" class="card wizard" data-wizard data-wizard-inicio="<%= etapaInicial %>">
             <% if (!estudante) { %><input type="hidden" name="rascunho_id" value="<%= rascunhoId %>"><% } %>
+            <% if (valores.ficha) { %><input type="hidden" name="ficha_detalhada" value="1"><% } %>
             <input type="hidden" name="passo" value="<%= valores.passo || 0 %>">
             <ol class="wizard-etapas" data-wizard-etapas hidden></ol>
             <p class="wizard-erro flash flash-error" data-wizard-erro role="alert" hidden></p>
 
-            <% if (estudante && estudante.novo) { %>
-            <section class="form-secao" data-passo data-titulo="Estagiário">
+            <% if (estudante && (estudante.novo || estudante.novoEstagio)) { %>
+            <section class="form-secao" data-passo data-titulo="Estagiário" data-resumo-origem="aluno">
                 <h2>Seus dados</h2>
+                <input type="hidden" value="<%= estudante.email %>" data-resumo="E-mail">
                 <div class="form-grid">
-                    <div class="form-field">
-                        <label for="nome">Nome completo</label>
-                        <input type="text" id="nome" name="nome" maxlength="150" required value="<%= valores.nome || '' %>" data-resumo="Estagiário">
-                    </div>
+                    <% if (estudante.novo) { %>
+                        <div class="form-field">
+                            <label for="nome">Nome completo</label>
+                            <input type="text" id="nome" name="nome" maxlength="150" required value="<%= valores.nome || '' %>" data-resumo="Estagiário">
+                        </div>
+                    <% } else { %>
+                        <div class="form-field">
+                            <label for="nome-conta">Nome da conta</label>
+                            <input type="text" id="nome-conta" value="<%= estudante.nome %>" readonly data-resumo="Estagiário">
+                        </div>
+                    <% } %>
                     <div class="form-field">
                         <label for="matricula">Matrícula</label>
-                        <input type="text" id="matricula" name="matricula" required placeholder="Ex.: 2025008076" maxlength="20" inputmode="numeric" pattern="[0-9]*" title="Apenas números, por exemplo 2025008076" value="<%= valores.matricula || '' %>" data-resumo="Matrícula">
+                        <input type="text" id="matricula" name="matricula" required autocomplete="off" placeholder="Ex.: 2025008076" minlength="10" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" title="Informe os 10 dígitos da matrícula" value="<%= valores.matricula || '' %>" data-resumo="Matrícula">
                     </div>
                 </div>
                 <div class="agenda-fields">
-                    <%- include('partials/curso-picker', { cursos, selecionado: valores.curso || '', legenda: 'Curso', emLinha: true }) %>
+                    <%- include('partials/curso-picker', { cursos, selecionado: valores.curso || '', legenda: 'Curso', emLinha: true, incluirResumo: true }) %>
                 </div>
             <% } else if (doOrientador) { %>
-            <section class="form-secao" data-passo data-titulo="Estagiário">
+            <section class="form-secao" data-passo data-titulo="Estagiário" data-resumo-origem="aluno">
                 <h2>Estagiário</h2>
                 <dl class="summary-details">
-                    <div><dt>Estudante</dt><dd><%= solicitacao.nome %></dd></div>
-                    <div><dt>E-mail</dt><dd><%= solicitacao.aluno.email %></dd></div>
-                    <div><dt>Curso</dt><dd><%= solicitacao.aluno.curso || 'Não informado' %></dd></div>
-                    <div><dt>Matrícula</dt><dd><%= solicitacao.aluno.matricula || 'Não informada' %></dd></div>
+                    <div><dt>Estudante</dt><dd data-resumo="Estudante"><%= solicitacao.nome %></dd></div>
+                    <div><dt>E-mail</dt><dd data-resumo="E-mail"><%= solicitacao.aluno.email %></dd></div>
+                    <div><dt>Curso</dt><dd data-resumo="Curso"><%= solicitacao.aluno.curso || 'Não informado' %></dd></div>
+                    <div><dt>Matrícula</dt><dd data-resumo="Matrícula"><%= solicitacao.aluno.matricula || 'Não informada' %></dd></div>
                 </dl>
             <% } else if (estudante) { %>
-            <section class="form-secao" data-passo data-titulo="Estagiário">
+            <section class="form-secao" data-passo data-titulo="Estagiário" data-resumo-origem="aluno">
                 <h2>Seus dados</h2>
                 <input type="hidden" name="modo" value="existente">
                 <input type="hidden" name="aluno_id" value="<%= estudante.usuario_id %>">
                 <dl class="summary-details">
-                    <div><dt>Estudante</dt><dd><%= estudante.nome %></dd></div>
-                    <div><dt>Curso</dt><dd><%= estudante.curso || 'Não informado' %></dd></div>
-                    <div><dt>Matrícula</dt><dd><%= estudante.matricula || 'Não informada' %></dd></div>
+                    <div><dt>Estudante</dt><dd data-resumo="Estudante"><%= estudante.nome %></dd></div>
+                    <div><dt>Curso</dt><dd data-resumo="Curso"><%= estudante.curso || 'Não informado' %></dd></div>
+                    <div><dt>Matrícula</dt><dd data-resumo="Matrícula"><%= estudante.matricula || 'Não informada' %></dd></div>
                 </dl>
                 <% if (!estudante.matricula) { %>
                     <p class="flash flash-error">Informe sua matrícula em <a href="/perfil">Meu perfil</a> antes de enviar a solicitação.</p>
                 <% } %>
                 <p class="text-muted">Algum dado errado? Corrija em <a href="/perfil">Meu perfil</a>.</p>
             <% } else { %>
-            <section class="form-secao" data-passo data-titulo="Estagiário" data-estagiario>
+            <section class="form-secao" data-passo data-titulo="Estagiário" data-resumo-origem="aluno" data-estagiario>
                 <h2>Quem é o estagiário?</h2>
                 <fieldset class="curso-fieldset">
                     <legend class="sr-only">Origem do cadastro</legend>
@@ -151,40 +161,112 @@
                         </div>
                     </div>
                     <div class="agenda-fields">
-                        <%- include('partials/curso-picker', { cursos, selecionado: valores.curso || '', legenda: 'Curso', emLinha: true }) %>
+                        <%- include('partials/curso-picker', { cursos, selecionado: valores.curso || '', legenda: 'Curso', emLinha: true, incluirResumo: true }) %>
                     </div>
                 </div>
             <% } %>
 
-                <%- include('partials/estagio-estudante-campos', { campos: valores, anosCurso }) %>
+                <% if (valores.ficha && (estudante || valores.ficha.dadosPessoais) && !doOrientador) { %>
+                    <%- include('partials/ficha-dados-pessoais', { documentos: valores.ficha.dadosPessoais || {} }) %>
+                <% } %>
+                <%- include('partials/estagio-estudante-campos', { campos: valores, anosCurso, mostrarSemestre: Boolean(valores.ficha), limiteAnos: limiteAnosFicha }) %>
             </section>
 
-            <section class="form-secao" data-passo data-titulo="Orientador">
+            <section class="form-secao" data-passo data-titulo="Orientador" data-resumo-origem="concedente">
                 <h2>Quem será o professor orientador?</h2>
-                <div class="form-field form-campo-curto">
-                    <label for="orientador">Professor orientador</label>
-                    <select id="orientador" name="orientador_id" required data-resumo="Orientador">
-                        <option value="">Selecione um professor</option>
-                        <% professores.forEach((p) => { %>
-                            <option value="<%= p.id %>" <%= String(valores.orientador_id) === String(p.id) ? 'selected' : '' %>><%= p.nome %></option>
-                        <% }) %>
-                    </select>
-                    <small>Acompanha o estágio, marca a banca e preenche a FAPO e a ata.</small>
-                </div>
+                <% if (estudante && valores.ficha) {
+                    const selecionado = professores.find(p => String(p.id) === String(valores.orientador_id));
+                %>
+                    <div class="form-field ficha-autocomplete" data-professores="<%= JSON.stringify(professores.map(({ id, nome }) => ({ id, nome }))) %>">
+                        <label for="orientador-nome">Professor orientador</label>
+                        <input id="orientador-nome" name="orientador_nome" type="text" maxlength="150" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugestoes-orientador" aria-describedby="orientador-dica" value="<%= selecionado ? selecionado.nome : valores.orientador_nome || '' %>" data-resumo="Orientador">
+                        <input id="orientador" name="orientador_id" type="hidden" value="<%= selecionado ? selecionado.id : '' %>">
+                        <div class="ficha-sugestoes" id="sugestoes-orientador" role="listbox" aria-label="Professores cadastrados" hidden></div>
+                        <small id="orientador-dica">Selecione um nome da lista ou digite pelo menos duas palavras.</small>
+                    </div>
+                <% } else { %>
+                    <div class="form-field form-campo-curto">
+                        <label for="orientador">Professor orientador</label>
+                        <select id="orientador" name="orientador_id" required data-resumo="Orientador">
+                            <option value="">Selecione um professor</option>
+                            <% professores.forEach((p) => { %>
+                                <option value="<%= p.id %>" <%= String(valores.orientador_id) === String(p.id) ? 'selected' : '' %>><%= p.nome %></option>
+                            <% }); %>
+                        </select>
+                        <% if (valores.orientador_nome && !valores.orientador_id) { %>
+                            <small>Indicado pelo estudante: <strong><%= valores.orientador_nome %></strong>. Selecione o cadastro correspondente para aprovar.</small>
+                        <% } else { %>
+                            <small>Acompanha o estágio, marca a banca e preenche a FAPO e a ata.</small>
+                        <% } %>
+                    </div>
+                <% } %>
             </section>
 
-            <section class="form-secao" data-passo data-titulo="Concedente">
+            <section class="form-secao" data-passo data-titulo="Concedente" data-resumo-origem="concedente">
                 <h2>Onde será o estágio?</h2>
                 <%- include('partials/estagio-concedente-campos', {
-                    campos: valores, concedentes, supervisores, supervisoresInternos, supervisorId: valores.supervisor_id,
+                    campos: valores, concedentes, concedentesDaFicha, supervisores, supervisoresInternos, supervisorId: valores.supervisor_id,
                     cargaHoraria: valores.carga_horaria, tiposEstagio, limiteAtividades, minimoAtividades, formatarDocumento,
                     exigirSupervisor: Boolean(estudante),
-                    permitirNovoSupervisor: true,
+                    permitirNovoSupervisor: true, fichaDetalhada: valores.ficha, ocultarDocumentoFicha: doOrientador,
+                    consultaDocumentoFicha: estudante ? (estudante.novo ? '/cadastro/concedente-por-documento' : '/aluno/estagio/concedente-por-documento') : '',
                 }) %>
             </section>
 
-            <section class="form-secao" data-passo data-titulo="Horários" data-passo-horarios data-horarios-opcionais>
-                <%- include('partials/horario-trabalho-campos', { diasTrabalho, horarioTrabalho, opcional: true }) %>
+            <section class="form-secao<%= valores.ficha ? ' ficha-horarios-etapa' : '' %>" data-passo data-titulo="Horários" data-resumo-origem="periodo" data-passo-horarios data-horarios-opcionais>
+                <% if (valores.ficha) { %>
+                    <% const diferenciado = valores.ficha.horarioDiferenciado; %>
+                    <fieldset class="ficha-horarios-bloco">
+                        <legend class="ficha-horarios-titulo">Dias e horários</legend>
+                        <p class="ficha-horarios-instrucao">Marque um dia para abrir os turnos. Em cada quadro, a jornada pode ter até <strong>6 horas por dia e 30 horas por semana</strong>.</p>
+                        <input type="hidden" name="quadro_turnos" value="1">
+                        <%- include('partials/ficha-turnos', { titulo: 'Quadro primário', chaveQuadro: 'principal', turnos: turnosFicha, dias: diasFicha, marcados: valores.ficha.turnos || turnosAnteriores }) %>
+                        <label class="ficha-horarios-selecao ficha-horarios-opcao">
+                            <input type="checkbox" name="horario_diferenciado" data-horario-diferenciado aria-controls="horario-diferenciado" <%= diferenciado ? 'checked' : '' %>>
+                            <span>Adicionar quadro secundário <small>(por exemplo, durante as férias)</small></span>
+                        </label>
+                        <fieldset id="horario-diferenciado" class="ficha-horarios-diferenciado" data-periodo-diferenciado <%= diferenciado ? '' : 'hidden disabled' %>>
+                            <legend>Quadro secundário</legend>
+                            <p class="ficha-horarios-instrucao">Informe as datas em que este quadro substitui o primário.</p>
+                            <div class="form-grid form-grid-2">
+                                <div class="form-field">
+                                    <label for="horario-alt-inicio">Data de início</label>
+                                    <input type="date" id="horario-alt-inicio" name="horario_alt_inicio" value="<%= diferenciado?.inicio || '' %>" required>
+                                </div>
+                                <div class="form-field">
+                                    <label for="horario-alt-fim">Data de fim</label>
+                                    <input type="date" id="horario-alt-fim" name="horario_alt_fim" value="<%= diferenciado?.fim || '' %>" required>
+                                </div>
+                            </div>
+                            <%- include('partials/ficha-turnos', { titulo: 'Quadro secundário', chaveQuadro: 'diferenciado', turnos: turnosFicha, dias: diasFicha, marcados: diferenciado?.turnos || [] }) %>
+                        </fieldset>
+                    </fieldset>
+                <% } else { %>
+                    <%- include('partials/horario-trabalho-campos', { diasTrabalho, horarioTrabalho, opcional: true }) %>
+                <% } %>
+                <fieldset <%= valores.ficha ? 'class="ficha-horarios-bloco ficha-periodo-estagio"' : '' %> data-previsao-carga hidden>
+                    <legend <%= valores.ficha ? 'class="ficha-horarios-titulo"' : '' %>><%= valores.ficha ? 'Período do estágio' : 'Previsão de carga horária' %></legend>
+                    <% if (!valores.ficha) { %>
+                        <p class="text-muted">Simule o período do estágio com os horários acima. As datas da simulação não são gravadas.</p>
+                    <% } %>
+                    <div class="form-grid form-grid-2">
+                        <div class="form-field">
+                            <label for="previsao-inicio">Início previsto</label>
+                            <input type="date" id="previsao-inicio" <% if (valores.ficha) { %>name="previsao_inicio" required value="<%= valores.ficha.inicio || '' %>" data-resumo="Início previsto"<% if (inicioMinimo) { %> min="<%= inicioMinimo %>"<% } %><% } %>>
+                        </div>
+                        <div class="form-field">
+                            <label for="previsao-fim">Fim previsto</label>
+                            <input type="date" id="previsao-fim" <% if (valores.ficha) { %>name="previsao_fim" required value="<%= valores.ficha.fim || '' %>" data-resumo="Fim previsto"<% } %>>
+                        </div>
+                    </div>
+                    <% if (valores.ficha) { %>
+                        <%- include('partials/ficha-pedagogia', { dados: valores.ficha.pedagogia || {}, escolas: escolasPedagogia, ativo: /pedagogia/i.test(valores.curso || cursoEstudante || '') }) %>
+                    <% } %>
+                    <p role="status" data-previsao-resultado></p>
+                    <% if (valores.ficha) { %>
+                        <p class="ficha-horarios-instrucao ficha-horarios-calendario">A previsão desconta os feriados do calendário de Videira/SC que caem nos dias selecionados. Pontos facultativos e recessos ficam fora do cálculo.</p>
+                    <% } %>
+                </fieldset>
             </section>
 
             <section class="form-secao" data-passo data-titulo="Revisão" hidden>
@@ -195,7 +277,27 @@
                     <h2>Revise e conclua</h2>
                     <p class="text-muted">Ao concluir, o estágio fica em andamento<span data-modo-texto="novo"> e a conta do estudante é criada</span>.</p>
                 <% } %>
-                <dl class="summary-details" data-wizard-resumo></dl>
+                <div data-wizard-resumo>
+                    <section class="resumo-ficha-secao" data-resumo-bloco hidden>
+                        <h3>Dados do aluno</h3>
+                        <dl class="summary-details" data-resumo-lista="aluno"></dl>
+                    </section>
+                    <section class="resumo-ficha-secao" data-resumo-bloco hidden>
+                        <h3>Dados do estágio e da concedente</h3>
+                        <dl class="summary-details" data-resumo-lista="concedente"></dl>
+                    </section>
+                    <section class="resumo-ficha-secao" data-resumo-bloco hidden>
+                        <h3>Dados de Pedagogia</h3>
+                        <dl class="summary-details" data-resumo-lista="pedagogia"></dl>
+                    </section>
+                    <section class="resumo-ficha-secao" data-resumo-bloco hidden>
+                        <h3>Período do estágio</h3>
+                        <dl class="summary-details" data-resumo-lista="periodo"></dl>
+                    </section>
+                </div>
+                <% if (valores.ficha) { %>
+                    <%- include('partials/quadro-resumo-horarios', { dias: diasFicha, turnos: turnosFicha }) %>
+                <% } %>
             </section>
 
             <div class="form-actions wizard-acoes">
@@ -233,6 +335,13 @@
             atualizar();
         });
     </script>
+    <% if (valores.ficha) { %>
+        <div hidden data-catalogo-ficha="<%= JSON.stringify(cargasPorCurso) %>" data-curso-estudante="<%= cursoEstudante %>" data-anos-curso="<%= JSON.stringify(anosPorCurso) %>" data-limite-anos="<%= limiteAnosFicha %>"></div>
+        <script src="/js/documentos-ficha.js" defer></script>
+        <script src="/js/moeda-ficha.js" defer></script>
+        <script src="/js/ficha-cadastro.js" defer></script>
+    <% } %>
+    <script src="/js/previsao-carga.js" defer></script>
     <%- include('partials/footer') %>
 </body>
 </html>

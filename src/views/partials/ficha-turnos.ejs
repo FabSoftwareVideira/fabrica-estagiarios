@@ -1,0 +1,41 @@
+<fieldset class="horario-trabalho-campos" data-ficha-turnos="<%= chaveQuadro %>" aria-label="<%= titulo %>">
+    <% if (chaveQuadro === 'principal') { %><legend><%= titulo %></legend><% } %>
+    <div class="ficha-horarios">
+        <h3 class="ficha-horarios-cabecalho">Dias da semana</h3>
+        <% dias.forEach(({ id, nome }) => {
+            const horarioDoDia = marcados.filter(t => t.dia === id);
+            const diaMarcado = horarioDoDia.length > 0;
+        %>
+            <div class="ficha-horarios-dia" data-ficha-dia>
+                <label class="ficha-horarios-selecao">
+                    <input type="checkbox" data-dia-marcar aria-controls="turnos-dia-<%= chaveQuadro %>-<%= id %>" <%= diaMarcado ? 'checked' : '' %>>
+                    <%= nome %>
+                </label>
+                <div class="ficha-horarios-turnos" id="turnos-dia-<%= chaveQuadro %>-<%= id %>" data-dia-turnos <%= diaMarcado ? '' : 'hidden' %>>
+                    <% turnos.forEach(({ chave, rotulo, faixa }) => {
+                        const registro = horarioDoDia.find(t => t.turno === chave);
+                        const campo = (chaveQuadro === 'diferenciado' ? 'alt_' : '') + id + '_' + chave;
+                    %>
+                        <div class="ficha-horarios-turno" role="group" aria-labelledby="turno-nome-<%= campo %>" data-ficha-turno data-dia="<%= id %>" data-dia-nome="<%= nome %>" data-turno="<%= chave %>" data-turno-rotulo="<%= rotulo %>">
+                            <div class="ficha-horarios-turno-cabecalho">
+                                <label class="ficha-horarios-selecao" id="turno-nome-<%= campo %>">
+                                    <input type="checkbox" name="turno_<%= campo %>" data-turno-marcar <%= registro ? 'checked' : '' %>>
+                                    <span><%= rotulo %> <small class="ficha-horarios-faixa"><%= faixa.replace('Entrada das ', '') %></small></span>
+                                </label>
+                                <span class="ficha-horarios-duracao" data-turno-duracao>—</span>
+                            </div>
+                            <div class="ficha-horarios-campos">
+                                <div class="form-field"><label for="inicio_<%= campo %>">Entrada</label><input id="inicio_<%= campo %>" name="entrada_<%= campo %>" data-turno-entrada type="text" inputmode="numeric" placeholder="HH:MM" maxlength="5" value="<%= registro?.entrada || '' %>" <%= registro ? 'required' : 'disabled' %>></div>
+                                <div class="form-field"><label for="fim_<%= campo %>">Saída</label><input id="fim_<%= campo %>" name="saida_<%= campo %>" data-turno-saida type="text" inputmode="numeric" placeholder="HH:MM" maxlength="5" value="<%= registro?.saida || '' %>" <%= registro ? 'required' : 'disabled' %>></div>
+                            </div>
+                        </div>
+                    <% }); %>
+                </div>
+            </div>
+        <% }); %>
+    </div>
+    <div class="ficha-horarios-totais">
+        <p>Total semanal <output data-horas-semanais>0 h</output></p>
+        <p>Limite semanal <strong>30 h</strong></p>
+    </div>
+</fieldset>

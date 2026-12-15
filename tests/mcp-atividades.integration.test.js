@@ -18,6 +18,8 @@ before(async () => {
 beforeEach(async () => {
     process.env.MCP_ATIVIDADES_HABILITADO = 'true';
     await amb.semear();
+    const escala = { 1: { turnos: [{ inicio: '08:00', fim: '12:00' }, { inicio: '13:00', fim: '15:00' }] } };
+    await amb.sql('UPDATE alunos SET horario_trabalho = $2 WHERE usuario_id = $1', [ana, JSON.stringify(escala)]);
     await amb.sql('DELETE FROM mcp_clientes');
 });
 afterEach(() => { process.env.MCP_ATIVIDADES_HABILITADO = 'true'; });
@@ -79,14 +81,14 @@ test('registra com a origem do assistente, aguardando validação, e avisa o sup
 
 test('mesmas regras da tela: domingo, horário, limite diário e descrição', async () => {
     const token = await tokenDe(ana);
-    assert.match((await chamar(token, { ...ATIVIDADE, data: '2026-12-06' })).erro, /domingos/);
+    assert.match((await chamar(token, { ...ATIVIDADE, data: '2026-12-06' })).erro, /dia previsto na escala/);
     assert.match((await chamar(token, { ...ATIVIDADE, hora_fim: '07:00' })).erro, /posterior ao horário inicial/);
     assert.match((await chamar(token, { ...ATIVIDADE, hora_fim: '15:00' })).erro, /no máximo 6 horas/);
     assert.match((await chamar(token, { ...ATIVIDADE, data: '07/12/2026' })).erro, /data válida/);
     assert.match((await chamar(token, { ...ATIVIDADE, descricao: 'x'.repeat(141) })).erro, /140 caracteres/);
     assert.match((await chamar(token, { ...ATIVIDADE, descricao: '   ' })).erro, /Preencha todos os campos/);
     assert.equal((await chamar(token, ATIVIDADE)).registrada, true);
-    assert.match((await chamar(token, { ...ATIVIDADE, hora_inicio: '13:00', hora_fim: '16:00' })).erro, /restam 2h/);
+    assert.match((await chamar(token, { ...ATIVIDADE, hora_inicio: '13:00', hora_fim: '16:00' })).erro, /Horário registrado fora do previsto em contrato/);
     assert.equal((await amb.sql('SELECT COUNT(*)::int AS n FROM atividades WHERE aluno_id = $1', [ana]))[0].n, 1);
 });
 

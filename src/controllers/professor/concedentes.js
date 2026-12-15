@@ -17,12 +17,17 @@ async function renderizar(res, { valores = {}, editando = null, erros = [], busc
 function lerFormulario(body) {
     const nome = typeof body.nome === 'string' ? body.nome.trim().replace(/\s+/g, ' ').slice(0, 200) : '';
     const documentoInformado = typeof body.documento === 'string' ? body.documento.trim().slice(0, 30) : '';
+    const numeroConvenio = typeof body.numero_convenio === 'string' ? body.numero_convenio.trim() : undefined;
     const documento = lerDocumento(documentoInformado);
     const erros = [];
     if (nome.length < 2) erros.push('Informe o nome da empresa ou da pessoa concedente.');
     if (!documento.tipo) erros.push('Informe o CPF (11 números) ou o CNPJ (14 números) da concedente.');
     else if (!documento.valido) erros.push(`O ${documento.tipo.toUpperCase()} informado não é válido. Confira os números.`);
-    return { valores: { nome, documento: documentoInformado }, dados: { nome, documento: documento.digitos }, erros };
+    if ((numeroConvenio || '').length > 40) erros.push('O número do convênio deve ter até 40 caracteres.');
+    return {
+        valores: { nome, documento: documentoInformado, numeroConvenio },
+        dados: { nome, documento: documento.digitos, numeroConvenio: numeroConvenio === '' ? null : numeroConvenio }, erros,
+    };
 }
 
 const mensagemDuplicado = 'Já existe uma concedente com este CPF/CNPJ. Procure-a na lista abaixo.';
@@ -31,7 +36,7 @@ async function listar(req, res) {
     const busca = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
     let editando = null;
     if (idNaUrlValido(req.query.editar)) editando = await concedentesModel.buscar(req.query.editar);
-    const valores = editando ? { nome: editando.nome, documento: formatarDocumento(editando.documento) } : {};
+    const valores = editando ? { nome: editando.nome, documento: formatarDocumento(editando.documento), numeroConvenio: editando.numero_convenio } : {};
     return renderizar(res, { valores, editando, busca });
 }
 

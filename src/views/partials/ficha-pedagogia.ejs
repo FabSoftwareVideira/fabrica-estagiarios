@@ -1,0 +1,33 @@
+<fieldset data-ficha-pedagogia data-resumo-origem="pedagogia" data-escolas="<%= JSON.stringify(escolas) %>" <%= ativo ? '' : 'hidden disabled' %>>
+    <legend>Informações específicas de Pedagogia</legend>
+    <div class="form-grid">
+        <div class="form-field">
+            <label for="pedagogia-etapa">Etapa do estágio</label>
+            <select id="pedagogia-etapa" name="pedagogia_etapa" required data-resumo="Etapa de Pedagogia">
+                <option value="">Selecione a etapa</option>
+                <% for (const etapa of ['Estágio 1', 'Estágio 2', 'Estágio 3', 'Estágio 4']) { %>
+                    <option <%= dados.etapa === etapa ? 'selected' : '' %>><%= etapa %></option>
+                <% } %>
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="pedagogia-tipo">Tipo de escola</label>
+            <select id="pedagogia-tipo" name="pedagogia_tipo" required data-resumo="Tipo de escola">
+                <option value="">Selecione o tipo</option>
+                <% for (const tipo of ['Escola Municipal', 'Escola Estadual']) { %>
+                    <option <%= dados.tipoEscola === tipo ? 'selected' : '' %>><%= tipo %></option>
+                <% } %>
+            </select>
+        </div>
+        <div class="form-field pedagogia-campo-largo ficha-autocomplete">
+            <label for="pedagogia-escola">Nome da escola</label>
+            <input id="pedagogia-escola" name="pedagogia_escola" type="text" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="escolas-pedagogia" maxlength="200" required <%= ativo && dados.etapa && dados.tipoEscola ? '' : 'disabled' %> value="<%= dados.nomeEscola || '' %>" aria-describedby="pedagogia-escola-dica" data-resumo="Escola">
+            <div class="ficha-sugestoes" id="escolas-pedagogia" role="listbox" aria-label="Sugestões de escolas" hidden></div>
+            <small id="pedagogia-escola-dica">Selecione a etapa do estágio e o tipo de escola para liberar o campo. Depois, digite para buscar ou informe o nome da escola.</small>
+        </div>
+        <div class="form-field pedagogia-campo-largo">
+            <label for="pedagogia-endereco">Endereço completo da escola</label>
+            <textarea id="pedagogia-endereco" name="pedagogia_endereco" rows="2" maxlength="500" required data-resumo="Endereço da escola"><%= dados.enderecoEscola || '' %></textarea>
+        </div>
+    </div>
+</fieldset>

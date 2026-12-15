@@ -94,12 +94,19 @@ async function concluir(req, res) {
     const informado = idValido(req.body.rascunho_id);
     const rascunho = req.solicitacao || (informado ? await rascunhosModel.buscarDoSetor(informado) : null);
     const rascunhoId = rascunho ? String(rascunho.id) : '';
+    if (rascunho?.dados.ficha && !dados.ficha) return res.redirect(`/professor/estagios/novo?rascunho=${rascunhoId}`);
     const devolver = async (erros) => renderizarFormulario(res, {
         dados, rascunhoId, erros, solicitacao: await solicitacaoDoRascunho(rascunho, req.session.user),
     }, 422);
     // o orientador aprova só o estudante da solicitação, e como orientador dele
     const gestor = veTodosOsEstagios(req.session.user);
     if (!gestor) Object.assign(dados, { modo: 'existente', aluno_id: String(rascunho.aluno_id), orientador_id: String(req.session.user.id) });
+
+    if (!gestor && dados.ficha) {
+        dados.ficha.documento = rascunho.dados.ficha?.documento || '';
+        dados.ficha.dadosPessoais = rascunho.dados.ficha?.dadosPessoais || null;
+        dados.orientador_nome = '';
+    }
 
     const { erros, aluno, complemento, horarioTrabalho, novoSupervisor } = await inclusao.validar(dados);
     if (dados.modo === 'novo' && emailReservado(req.session.user, dados.email)) erros.push(MENSAGEM_EMAIL_RESERVADO);

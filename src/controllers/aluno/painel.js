@@ -17,6 +17,8 @@ const { SITUACOES_RELATORIO } = require('../../config/relatorio');
 const rascunhosEstagioModel = require('../../models/estagiosRascunhos');
 const { dadosCalendario } = require('../../services/calendarioAtividades');
 
+const { escalaDoAluno } = require('../../public/js/escala-atividade');
+
 async function dashboard(req, res) {
     const aluno = await alunosModel.buscarPorUsuarioId(req.session.user.id);
     const atividades = await atividadesModel.listarPorAluno(req.session.user.id);
@@ -53,6 +55,7 @@ async function dashboard(req, res) {
         encerrado: Boolean(aluno.encerrado_em),
         fareSalva: aluno.encerrado_em ? await faresModel.buscarPorAluno(req.session.user.id) : null,
         calendario: dadosCalendario(atividades),
+        escalaRegistrada: escalaDoAluno(aluno),
         horariosTrabalho: aluno.horario_trabalho || {},
         diasTrabalho: DIAS_TRABALHO,
         desligamentos: await desligamentosModel.listar(req.session.user.id),

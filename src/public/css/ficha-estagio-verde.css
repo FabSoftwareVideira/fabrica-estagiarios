@@ -1,0 +1,234 @@
+@media (forced-colors: none) {
+    body.ficha-estagio-verde { background: #91a99a; }
+    .ficha-estagio-verde #conteudo { max-width: 940px; color: #18372e; }
+    .ficha-estagio-verde .page-head {
+        background: linear-gradient(120deg, #224e3d, #2c624b 58%, #34765b);
+        border-radius: 22px;
+        padding: clamp(18px, 4vw, 32px);
+        box-shadow: 0 8px 22px #224e3d22;
+    }
+    .ficha-estagio-verde .page-head :is(h1, p, a) { color: #fff; }
+    .ficha-estagio-verde .page-head a { text-decoration: underline; }
+    .ficha-estagio-verde .wizard { background: #f8fbf9; border-radius: 18px; }
+    .ficha-estagio-verde .form-secao {
+        background: #e7f0e9;
+        border: 1px solid #b3c8bc;
+        border-radius: 16px;
+        padding: clamp(14px, 3vw, 24px);
+    }
+    .ficha-estagio-verde .form-secao :is(h2, h3, legend, label) { color: #18372e; }
+    .ficha-estagio-verde .form-secao .resumo-ficha-secao > h3 {
+        background: #245943;
+        color: #fff;
+    }
+    .ficha-estagio-verde .form-secao :is(input:not([type=checkbox]):not([type=radio]), select, textarea) {
+        background: #fff;
+        color: #18372e;
+        border-color: #80988a;
+        border-radius: 9px;
+    }
+    .ficha-estagio-verde .form-secao :is(input, select, textarea):focus-visible {
+        outline: 2px solid #245943;
+        outline-offset: 2px;
+    }
+    .ficha-estagio-verde .form-secao input { accent-color: #27684e; }
+    .ficha-estagio-verde .wizard-acoes button:not(.btn-secondary) {
+        background: #245943;
+        color: #fff;
+        border-color: #245943;
+        border-radius: 10px;
+    }
+    .ficha-estagio-verde .wizard-acoes button:not(.btn-secondary):hover { background: #18372e; }
+}
+.ficha-horarios {
+    --horarios-borda: var(--borda-suave);
+    border: 1px solid var(--horarios-borda);
+    border-radius: 14px;
+}
+.ficha-estagio-verde .ficha-horarios-cabecalho {
+    margin: 0;
+    padding: 9px 12px;
+    font-size: 13px;
+}
+.ficha-horarios-dia { border-top: 1px solid var(--horarios-borda); }
+.ficha-horarios-selecao {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    margin: 0;
+    font-weight: 700;
+    cursor: pointer;
+}
+.ficha-horarios-dia > .ficha-horarios-selecao {
+    padding: 6px 12px;
+    min-height: 36px;
+    font-size: 14px;
+    border-radius: inherit;
+}
+.ficha-horarios-dia:last-child { border-radius: 0 0 13px 13px; }
+.ficha-horarios-selecao input { flex: none; margin: 0; }
+.ficha-horarios-turnos:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 8px;
+    border-top: 1px solid var(--horarios-borda);
+}
+.ficha-horarios-turno {
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid var(--horarios-borda);
+    border-radius: 12px;
+}
+.ficha-horarios-turno-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 14px;
+}
+.ficha-horarios-duracao { font-size: 12px; white-space: nowrap; }
+.ficha-horarios-campos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+.ficha-horarios-campos .form-field { gap: 2px; min-width: 0; }
+.ficha-horarios-campos label { font-size: 12px; }
+.ficha-estagio-verde .ficha-horarios-campos input {
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 5px 8px;
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 720px) {
+    .ficha-horarios-turnos:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+    .ficha-horarios-dia > .ficha-horarios-selecao,
+    .ficha-estagio-verde .ficha-horarios-campos input { min-height: 44px; }
+}
+@media (forced-colors: none) {
+    .ficha-horarios { --horarios-borda: #adbcaf; background: #e5efe7; }
+    .ficha-horarios-dia > .ficha-horarios-selecao { background: #eff5f1; }
+    .ficha-horarios-turno { background: #f5f8f6; }
+    .ficha-estagio-verde .form-secao .ficha-horarios-campos input:disabled {
+        background: #eaf0ec;
+        border-color: #98a99f;
+        opacity: 1;
+    }
+}
+
+.ficha-horarios-faixa {
+    display: inline-block;
+    font-size: .72em;
+    font-weight: 400;
+    white-space: nowrap;
+}
+.ficha-estagio-verde .form-secao.ficha-horarios-etapa {
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+.ficha-horarios-bloco {
+    margin: 0;
+    padding: 12px clamp(12px, 3vw, 22px) 18px;
+    border: 1px solid var(--borda-suave);
+    border-radius: 16px;
+}
+.ficha-horarios-bloco + .ficha-horarios-bloco { margin-top: 20px; }
+.ficha-estagio-verde .ficha-horarios-titulo {
+    margin: 0 auto;
+    padding: 5px 14px;
+    border: 1px solid var(--borda-suave);
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+}
+.ficha-horarios-instrucao {
+    margin: 6px 0 14px;
+    color: var(--texto-suave);
+    font-size: 13px;
+    line-height: 1.5;
+}
+.ficha-horarios-etapa [data-ficha-turnos] { padding: 0; }
+.ficha-horarios-etapa [data-ficha-turnos] > legend {
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+.ficha-horarios-opcao {
+    margin-top: 14px;
+    padding: 9px 12px;
+    min-height: 44px;
+    border: 1px solid var(--horarios-borda, var(--borda-suave));
+    border-radius: 9px;
+    font-size: 14px;
+}
+.ficha-horarios-opcao small { font-weight: 400; }
+.ficha-horarios-diferenciado {
+    margin: 16px 0 0;
+    padding: 12px;
+    border: 1px solid var(--borda-suave);
+    border-radius: 12px;
+}
+.ficha-horarios-diferenciado > legend { padding: 0 5px; font-weight: 700; }
+.ficha-horarios-diferenciado [data-ficha-turnos] { margin-top: 12px; }
+.ficha-horarios-totais {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin-top: 10px;
+    font-size: 13px;
+}
+.ficha-horarios-totais p { margin: 0; }
+.ficha-horarios-totais :is(output, strong) { margin-left: 4px; font-weight: 700; }
+.ficha-periodo-estagio [data-previsao-resultado] {
+    margin: 12px 0 0;
+    padding: 9px 12px;
+    border: 1px solid var(--borda-suave);
+    border-radius: 9px;
+    line-height: 1.5;
+}
+.ficha-horarios-calendario { margin: 8px 0 0; }
+@media (forced-colors: none) {
+    .ficha-estagio-verde .ficha-horarios-bloco { background: #e7f0e9; border-color: #adbcaf; }
+    .ficha-estagio-verde .form-secao .ficha-horarios-titulo { background: #245943; color: #fff; }
+    .ficha-horarios-etapa :is(.ficha-horarios-opcao, .ficha-horarios-diferenciado, [data-previsao-resultado]) {
+        border-color: #adbcaf;
+    }
+    .ficha-horarios-etapa [data-previsao-resultado] { background: #eff5f1; }
+    .ficha-horarios-etapa [data-previsao-resultado][data-erro-previsao]:not([data-erro-previsao=""]) {
+        color: #782b32;
+    }
+}
+.quadro-resumo-horarios [data-quadro-resumo] + [data-quadro-resumo] { margin-top: 16px; }
+@media (forced-colors: none) {
+    .ficha-horarios-faixa { color: #3f6252; }
+}
+
+.ficha-dados-pessoais-grid.form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 560px) {
+    .ficha-dados-pessoais-grid.form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.ficha-estagio-verde .agenda-fields .curso-picker-linha {
+    grid-auto-rows: 1fr;
+}
+
+.ficha-estagio-verde .agenda-fields .curso-picker-linha > .curso-option {
+    display: grid;
+}
+
+.ficha-estagio-verde .form-secao [data-dados-pessoais-ficha] {
+    margin-top: 14px;
+}
+
+@media (max-width: 560px) {
+    .ficha-estagio-verde .agenda-fields .curso-picker-linha {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

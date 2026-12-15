@@ -6,6 +6,12 @@
         'Agropecuária': { emoji: '🌱', cor: 'verde' },
         'Eletroeletrônica': { emoji: '⚡', cor: 'ambar' },
         'Informática': { emoji: '💻', cor: 'azul' },
+        'Eletrotécnica - subsequente': { imagem: 'eletrotecnica', cor: 'azul' },
+        'Segurança do Trabalho - subsequente': { imagem: 'seguranca-trabalho', cor: 'azul' },
+        'Agronomia - superior': { imagem: 'agronomia', cor: 'azul' },
+        'Ciências da Computação - superior': { imagem: 'ciencias-computacao', cor: 'azul' },
+        'Engenharia Elétrica - superior': { imagem: 'engenharia-eletrica', cor: 'azul' },
+        'Pedagogia - superior': { imagem: 'pedagogia', cor: 'azul' },
     };
     const cursoSelecionado = typeof selecionado !== 'undefined' ? selecionado : '';
     const legendaCurso = typeof legenda !== 'undefined' ? legenda : 'Qual é o seu curso?';
@@ -18,9 +24,15 @@
             <% const nomeCurto = curso.replace(/^Curso Técnico (de|em) /, '').replace(/ Integrado ao Ensino Médio$/, ''); %>
             <% const visual = visuaisCurso[nomeCurto] || { emoji: '🎓', cor: 'azul' }; %>
             <label class="curso-option curso-<%= visual.cor %>">
-                <input type="radio" name="curso" value="<%= curso %>" <%= cursoSelecionado === curso ? 'checked' : '' %> required>
+                <input type="radio" name="curso" value="<%= curso %>" <% if (typeof incluirResumo !== 'undefined' && incluirResumo) { %>data-resumo="Curso e modalidade" data-resumo-usar-valor<% } %> <%= cursoSelecionado === curso ? 'checked' : '' %> required>
                 <span class="curso-choice">
-                    <span class="curso-emoji" aria-hidden="true"><%= visual.emoji %></span>
+                    <span class="curso-emoji" aria-hidden="true">
+                        <% if (visual.imagem) { %>
+                            <img src="/img/cursos/<%= visual.imagem %>.png" width="36" height="36" alt="">
+                        <% } else { %>
+                            <%= visual.emoji %>
+                        <% } %>
+                    </span>
                     <span class="curso-texto">
                         <span class="curso-nome"><%= nomeCurto %></span>
                         <% if (nomeCurto !== curso) { %><span class="curso-detalhe">Técnico integrado ao ensino médio</span><% } %>

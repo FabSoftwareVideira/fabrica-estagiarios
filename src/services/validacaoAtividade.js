@@ -2,7 +2,16 @@
 const atividadesModel = require('../models/atividades');
 const { dataIsoValida } = require('../utils/datas');
 
-async function validarDadosAtividade(formData, alunoId, ignorarAtividadeId = null) {
+const { minutosHorario, fimNoMesmoDia } = require('../public/js/escala-atividade');
+
+const mensagensBloqueio = {
+    dia_fora_escala: 'Escolha um dia previsto na escala e dentro do período do estágio.',
+    horario_fora_escala: 'Horário registrado fora do previsto em contrato.',
+    sobreposicao: 'Este horário coincide com outra atividade registrada neste dia.',
+    limite_diario: 'A soma das atividades deste dia ultrapassa as horas previstas na escala ou o limite de 6 horas.',
+};
+
+async function validarDadosAtividade(formData, aluno, ignorarAtividadeId = null) {
     const { data, hora_inicio, hora_fim } = formData;
     const descricaoNormalizada = String(formData.descricao || '').trim();
     if (!data || !hora_inicio || !hora_fim || !descricaoNormalizada) {
@@ -13,18 +22,10 @@ async function validarDadosAtividade(formData, alunoId, ignorarAtividadeId = nul
         return { erro: 'A descrição da atividade deve ter no máximo 140 caracteres.' };
     }
 
-    const minutosDoDia = (horario) => {
-        const correspondencia = /^(\d{2}):(\d{2})$/.exec(String(horario));
-        if (!correspondencia) return null;
-        const hora = Number(correspondencia[1]);
-        const minuto = Number(correspondencia[2]);
-        if (hora > 23 || minuto > 59) return null;
-        return hora * 60 + minuto;
-    };
-
-    const inicioMinutos = minutosDoDia(hora_inicio);
-    const fimMinutos = minutosDoDia(hora_fim);
-    if (inicioMinutos === null || fimMinutos === null || fimMinutos <= inicioMinutos) {
+    const fimNormalizado = fimNoMesmoDia(hora_fim);
+    const inicioMinutos = minutosHorario(hora_inicio);
+    const fimMinutos = minutosHorario(fimNormalizado);
+    if (!Number.isFinite(inicioMinutos) || !Number.isFinite(fimMinutos) || fimMinutos <= inicioMinutos) {
         return { erro: 'O horário final deve ser posterior ao horário inicial.' };
     }
 
@@ -37,25 +38,10 @@ async function validarDadosAtividade(formData, alunoId, ignorarAtividadeId = nul
         return { erro: 'Informe uma data válida.' };
     }
 
-    // Atividades podem ser registradas em qualquer dia, exceto domingo.
-    const diaSemana = new Date(data + 'T12:00:00').getDay();
-    if (diaSemana === 0) {
-        return { erro: 'Não é possível registrar atividades aos domingos.' };
-    }
+    const motivo = await atividadesModel.motivoBloqueio(aluno, data, hora_inicio, fimNormalizado, ignorarAtividadeId);
+    if (motivo) return { erro: mensagensBloqueio[motivo] };
 
-    // limite de 6 horas registradas por dia, somando as atividades já existentes
-    const totalDia = await atividadesModel.somarHorasDoDia(alunoId, data, ignorarAtividadeId);
-    if (totalDia + horasCalculadas > 6) {
-        const disponivel = Math.max(0, 6 - totalDia);
-        const mensagem =
-            'Limite de 6 horas por dia. ' +
-            (disponivel > 0
-                ? `Você já registrou ${totalDia}h nesta data; restam ${disponivel}h disponíveis.`
-                : `Você já registrou o máximo de 6h nesta data.`);
-        return { erro: mensagem };
-    }
-
-    return { erro: null, horas: horasCalculadas, descricao: descricaoNormalizada };
+    return { erro: null, horas: horasCalculadas, descricao: descricaoNormalizada, horaFim: fimNormalizado };
 }
 
-module.exports = { validarDadosAtividade };
+module.exports = { validarDadosAtividade, mensagensBloqueio };

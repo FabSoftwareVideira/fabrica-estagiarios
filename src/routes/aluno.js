@@ -3,6 +3,7 @@ const router = require('express').Router();
 const { requireRole, requireEmAndamento, requireAlunoCompleto, requireEstagioAprovado } = require('../middleware/auth');
 const { requireEstagioConcluido, requireListaDeEspera, requireRelatorio, carregarAtividadeDoEstudante } = require('../middleware/estudante');
 const estagio = require('../controllers/aluno/estagio');
+const concedenteFicha = require('../controllers/concedenteFicha');
 const painel = require('../controllers/aluno/painel');
 const desligamentos = require('../controllers/aluno/desligamentos');
 const faa = require('../controllers/aluno/faa');
@@ -17,9 +18,11 @@ router.use(requireAlunoCompleto);
 router.get('/aguardando', estagio.aguardando);
 router.get('/estagio', requireListaDeEspera, estagio.formulario);
 router.post('/estagio', requireListaDeEspera, estagio.enviar);
+router.post('/estagio/concedente-por-documento', requireListaDeEspera, concedenteFicha.buscarPorDocumento);
 router.use(requireEstagioAprovado);
 
 router.get('/dashboard', painel.dashboard);
+router.post('/estagio/cancelar', desligamentos.cancelarProprioEstagio);
 
 router.post('/desligamentos/:id/aproveitar', desligamentos.aproveitar);
 router.get('/desligamentos/:id/ficha-acompanhamento', desligamentos.fichaAcompanhamento);

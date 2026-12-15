@@ -246,7 +246,9 @@ async function atualizarEstagio(usuarioId, { status, empresa, supervisorId, orie
              concedente_id = $12,
              atividades_previstas = $13,
              estagio_obrigatorio = $14,
-             remunerado = $15
+             remunerado = $15,
+             ficha_cadastro = CASE WHEN $16::jsonb IS NOT NULL THEN $16::jsonb
+                 WHEN $8 = 'lista_espera' THEN NULL ELSE ficha_cadastro END
          WHERE usuario_id = $1
            AND ($8::text IS NULL OR status = $8)
            AND ($9::integer IS NULL OR versao_estagio = $9)
@@ -258,7 +260,8 @@ async function atualizarEstagio(usuarioId, { status, empresa, supervisorId, orie
          RETURNING *`,
         [usuarioId, statusSolicitado, supervisorId || null, orientadorId || null, cargaHoraria, empresaNormalizada, JSON.stringify(horarioTrabalho), statusAnterior || null, versaoAnterior ?? null,
             dados.anoCurso ?? null, dados.auxilioEstudantil ?? null, dados.concedenteId ?? null,
-            dados.atividadesPrevistas ?? null, dados.estagioObrigatorio ?? null, dados.remunerado ?? null]
+            dados.atividadesPrevistas ?? null, dados.estagioObrigatorio ?? null, dados.remunerado ?? null,
+            dados.fichaCadastro ? JSON.stringify(dados.fichaCadastro) : null]
     );
     if (!rows.length) {
         throw Object.assign(new Error('O estágio foi alterado ou o novo local é igual ao anterior. Confira os dados e tente novamente.'), { status: 422 });

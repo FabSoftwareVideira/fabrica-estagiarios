@@ -4,63 +4,66 @@ document.addEventListener('DOMContentLoaded', () => {
     const horaFim = document.getElementById('hora_fim');
     const horasCalculadas = document.getElementById('horas');
 
-    if (horaInicio && horaFim && horasCalculadas) {
-        const minutosDoDia = (valor) => {
-            const correspondencia = valor.match(/^(\d{2}):(\d{2})$/);
-            if (!correspondencia) return null;
-            return Number(correspondencia[1]) * 60 + Number(correspondencia[2]);
-        };
+    const jsonEscala = document.querySelector('[data-cal-escala]');
+    const campoData = document.getElementById('data');
+    if (horaInicio && horaFim && horasCalculadas && campoData && jsonEscala) {
+        const { turnosNaData, minutosHorario, fimNoMesmoDia, fimNoCampo, cabeNoTurno, duracaoEmHoras } = window.escalaAtividade;
+        const escala = JSON.parse(jsonEscala.textContent);
+        const registradas = JSON.parse(document.querySelector('[data-cal-dados]').textContent || '[]');
+        const faixa = document.querySelector('[data-turnos-atividade]');
+        const form = document.querySelector('[data-nova-atividade]');
+        const aviso = document.getElementById('horario-sugerido');
+        const campoLista = document.getElementById('datas-atividade');
+        const diasSelecionados = () => campoLista && !campoLista.disabled ? JSON.parse(campoLista.value) : [campoData.value];
+        const rotuloDia = dia => dia.split('-').reverse().join('/');
+        let automatico = form && ('horarioAutomatico' in form.dataset || (!horaInicio.value && !horaFim.value));
 
-        const calcularHoras = () => {
+        function atualizarDuracao() {
+            const turnos = turnosNaData(escala, campoData.value);
+            campoData.setCustomValidity(campoData.value && !turnos.length ? 'Escolha um dia previsto na escala.' : '');
+            horaInicio.disabled = horaFim.disabled = !turnos.length;
             horaFim.setCustomValidity('');
             horasCalculadas.value = '';
-            if (!horaInicio.value || !horaFim.value) return;
-
-            const inicio = minutosDoDia(horaInicio.value);
-            const fim = minutosDoDia(horaFim.value);
-            if (inicio === null || fim === null || fim <= inicio) {
-                horaFim.setCustomValidity('O horário final deve ser posterior ao horário inicial.');
+            faixa.textContent = turnos.length
+                ? 'Turnos previstos: ' + turnos.map(turno => turno.inicio + '–' + turno.fim).join(' · ')
+                : 'Selecione um dia disponível na escala da sua ficha de estágio.';
+            if (!turnos.length || !horaInicio.value || !horaFim.value) return;
+            const fimNormalizado = fimNoMesmoDia(horaFim.value);
+            const dias = diasSelecionados();
+            const diaInvalido = dias.find(dia => !cabeNoTurno(turnosNaData(escala, dia), horaInicio.value, fimNormalizado));
+            if (diaInvalido) {
+                const contexto = dias.length > 1 ? rotuloDia(diaInvalido) + ' — ' : '';
+                horaFim.setCustomValidity(contexto + 'Horário registrado fora do previsto em contrato.');
                 return;
             }
-
-            const duracaoMinutos = fim - inicio;
-            if (duracaoMinutos > 6 * 60) {
-                horaFim.setCustomValidity('Cada atividade pode ter no máximo 6 horas.');
-                return;
-            }
-
-            horasCalculadas.value = (duracaoMinutos / 60).toFixed(2);
-        };
-
-        horaInicio.addEventListener('input', calcularHoras);
-        horaFim.addEventListener('input', calcularHoras);
-        horaInicio.addEventListener('change', calcularHoras);
-        horaFim.addEventListener('change', calcularHoras);
-        calcularHoras();
-
-        // ao trocar o dia, o horário da escala entra sozinho, sem mexer no que a pessoa digitou
-        const form = document.querySelector('[data-nova-atividade]');
-        const campoData = document.getElementById('data');
-        if (form && campoData) {
-            const escala = JSON.parse(document.querySelector('[data-cal-horarios]').textContent || '{}');
-            const registradas = JSON.parse(document.querySelector('[data-cal-dados]').textContent || '[]');
-            const aviso = document.getElementById('horario-sugerido');
-            let automatico = 'horarioAutomatico' in form.dataset || (!horaInicio.value && !horaFim.value);
-
-            [horaInicio, horaFim].forEach((campo) => campo.addEventListener('input', () => {
-                automatico = !horaInicio.value && !horaFim.value;
-                aviso.hidden = true;
-            }));
-            campoData.addEventListener('change', () => {
-                if (!automatico || !campoData.value) return;
-                const ocupado = registradas.some((atividade) => atividade.data === campoData.value);
-                const planejado = ocupado ? null : escala[new Date(`${campoData.value}T12:00:00`).getDay()];
-                horaInicio.value = planejado ? planejado.inicio : '';
-                horaFim.value = planejado ? planejado.fim : '';
-                aviso.hidden = !planejado;
-                calcularHoras();
-            });
+            const minutos = minutosHorario(fimNormalizado) - minutosHorario(horaInicio.value);
+            horasCalculadas.value = duracaoEmHoras(minutos);
         }
+
+        for (const campo of [horaInicio, horaFim]) {
+            campo.addEventListener('input', () => {
+                automatico = form && !horaInicio.value && !horaFim.value;
+                if (aviso) aviso.hidden = true;
+                atualizarDuracao();
+            });
+            campo.addEventListener('change', atualizarDuracao);
+        }
+        campoData.addEventListener('input', atualizarDuracao);
+        function sugerirHorario() {
+            if (automatico) {
+                const dias = diasSelecionados();
+                const turno = turnosNaData(escala, campoData.value).find(t => dias.every(dia =>
+                    cabeNoTurno(turnosNaData(escala, dia), t.inicio, t.fim)
+                    && !registradas.some(a => a.data === dia && (!a.inicio || !a.fim || (a.inicio < t.fim && a.fim > t.inicio)))));
+                horaInicio.value = turno?.inicio || '';
+                horaFim.value = fimNoCampo(turno?.fim || '');
+                aviso.hidden = !turno;
+            }
+            atualizarDuracao();
+        }
+        campoData.addEventListener('change', campoLista ? atualizarDuracao : sugerirHorario);
+        campoData.addEventListener('diasatividade', sugerirHorario);
+        atualizarDuracao();
     }
 
     const descricaoAtividade = document.getElementById('descricao');

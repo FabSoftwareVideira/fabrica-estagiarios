@@ -9,6 +9,8 @@ const ANOS_CURSO = [
     { chave: '1', rotulo: '1º ano' },
     { chave: '2', rotulo: '2º ano' },
     { chave: '3', rotulo: '3º ano' },
+    { chave: '4', rotulo: '4º ano' },
+    { chave: '5', rotulo: '5º ano' },
     { chave: 'integralizado', rotulo: 'Finalizado (integralizado)' },
 ];
 const TIPOS_ESTAGIO = [
@@ -51,7 +53,7 @@ function camposDoAluno(aluno) {
 // na edição, o que ficar em branco mantém o valor atual, para não travar a
 // edição de estágios definidos antes destes campos existirem.
 // Devolve { erros: [{ etapa: 'estagiario' | 'concedente', mensagem }], valores }.
-async function validarDadosEstagio(campos, { supervisorId = null, exigir = true, atual = null } = {}) {
+async function validarDadosEstagio(campos, { supervisorId = null, exigir = true, atual = null, ficha = null } = {}) {
     const erros = [];
     const errar = (etapa, mensagem) => erros.push({ etapa, mensagem });
     const manter = !exigir && atual;
@@ -61,7 +63,9 @@ async function validarDadosEstagio(campos, { supervisorId = null, exigir = true,
     if (!anoCurso && exigir) errar('estagiario', 'Informe o ano do curso do estudante.');
 
     let concedente = null;
-    if (campos.concedente_id) {
+    if (ficha) {
+        concedente = ficha.concedente;
+    } else if (campos.concedente_id) {
         concedente = await concedentesModel.buscar(campos.concedente_id);
         const mesmaDeAntes = atual && Number(atual.concedente_id) === Number(campos.concedente_id);
         if (!concedente || (!concedente.ativo && !mesmaDeAntes)) {
@@ -84,7 +88,7 @@ async function validarDadosEstagio(campos, { supervisorId = null, exigir = true,
     if (obrigatorio === null && manter) obrigatorio = atual.estagio_obrigatorio ?? null;
     if (obrigatorio === null && exigir) errar('concedente', 'Informe se o estágio é obrigatório ou não obrigatório.');
     const remunerado = campos.remunerado === 'on';
-    if (obrigatorio && remunerado) errar('concedente', 'Estágio obrigatório não é remunerado. Desmarque "Estágio remunerado" ou escolha "Não obrigatório".');
+    if (!ficha && obrigatorio && remunerado && !atual?.ficha_cadastro) errar('concedente', 'Estágio obrigatório não é remunerado. Desmarque "Estágio remunerado" ou escolha "Não obrigatório".');
 
     // CPF do supervisor: fica no cadastro do supervisor e vale para os próximos estágios
     let supervisorCpf = null;
@@ -107,10 +111,10 @@ async function validarDadosEstagio(campos, { supervisorId = null, exigir = true,
             auxilioEstudantil: campos.auxilio_estudantil === 'on',
             concedenteId: concedente ? concedente.id : (manter ? atual.concedente_id || null : null),
             // a empresa das fichas é o nome da concedente; sem concedente, fica a atual
-            empresa: concedente ? concedente.nome : (manter ? atual.empresa || '' : ''),
+            empresa: concedente ? concedente.nome : (ficha ? ficha.nome : manter ? atual.empresa || '' : ''),
             atividadesPrevistas: atividades || null,
             estagioObrigatorio: obrigatorio,
-            remunerado: obrigatorio ? false : remunerado,
+            remunerado: ficha ? ficha.remunerado : obrigatorio && !atual?.ficha_cadastro ? false : remunerado,
             supervisorCpf,
         },
     };

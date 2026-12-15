@@ -23,7 +23,7 @@ function descricao() {
     const agora = agoraEmBrasilia();
     return 'Registra uma atividade de estágio do estudante conectado, que entra aguardando a validação do supervisor. '
         + `Hoje é ${DIAS[agora.getDay()]}, ${dataLocalIso(agora)} (horário de Brasília): use esta data para "hoje", "ontem" etc. `
-        + 'Regras: no máximo 6 horas por atividade e 6 horas por dia, nada aos domingos, término depois do início. '
+        + 'Regras: use os dias e turnos da escala do estágio, até 6 horas por dia, com término depois do início. '
         + 'Antes de registrar, confirme com o estudante a data, os horários e a descrição; não invente horários nem atividades. '
         + 'Para várias atividades, chame uma vez para cada.';
 }
@@ -43,14 +43,14 @@ async function registrar(usuarioId, conexaoId, entrada) {
         hora_fim: String(entrada.hora_fim || '').trim(),
         descricao: String(entrada.descricao || ''),
     };
-    const validacao = await validarDadosAtividade(formData, usuarioId);
+    const validacao = await validarDadosAtividade(formData, aluno);
     if (validacao.erro) return falha(`Atividade não registrada. ${validacao.erro}`);
 
     const criada = await atividadesModel.criar({
         alunoId: usuarioId,
         data: formData.data,
         horaInicio: formData.hora_inicio,
-        horaFim: formData.hora_fim,
+        horaFim: validacao.horaFim,
         horas: validacao.horas,
         descricao: validacao.descricao,
         empresaAtual: aluno.empresa,

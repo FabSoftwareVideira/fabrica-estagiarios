@@ -12,7 +12,14 @@ let amb;
 const { ana, bruno, davi, eva, orientadora } = PESSOAS;
 
 before(async () => { amb = await criarAmbiente(); });
-beforeEach(async () => { await amb.semear(); });
+beforeEach(async () => {
+    await amb.semear();
+    const escala = {
+        1: { inicio: '08:00', fim: '12:00' },
+        2: { turnos: [{ inicio: '08:00', fim: '12:00' }, { inicio: '13:00', fim: '15:00' }] },
+    };
+    await amb.sql('UPDATE alunos SET horario_trabalho = $2 WHERE usuario_id = $1', [ana, JSON.stringify(escala)]);
+});
 after(async () => { await amb.fechar(); });
 
 async function pdf(resposta) {
@@ -67,6 +74,28 @@ test('registrar atividade: horário da escala e descrições recentes já vêm n
     assert.match(ocupada, /data-descricao="Poda das &#34;videiras&#34;"/);
 });
 
+test('estudante confirma o cancelamento pelo perfil e abre uma nova ficha com a mesma conta', async () => {
+    const rota = '/aluno/estagio/cancelar';
+    const obter = async () => (await amb.sql('SELECT status, versao_estagio FROM alunos WHERE usuario_id = $1', [ana]))[0];
+    const inicial = await obter();
+    const versao = String(inicial.versao_estagio);
+    const perfil = await (await amb.pedir('/perfil', { como: ana })).text();
+    assert.match(perfil, /Cancelar estágio e iniciar novo cadastro/);
+
+    assert.equal((await amb.pedir(rota, { como: ana, corpo: { versao_estagio: versao } })).local, '/perfil');
+    assert.equal((await amb.pedir(rota, { como: ana, corpo: { confirmar: 'sim', versao_estagio: String(Number(versao) + 1) } })).local, '/perfil');
+    assert.deepEqual(await obter(), inicial);
+
+    const confirmar = () => amb.pedir(rota, { como: ana, corpo: { confirmar: 'sim', versao_estagio: versao, aluno_id: String(bruno) } });
+    assert.equal((await confirmar()).local, '/aluno/estagio');
+    assert.equal((await obter()).status, 'lista_espera');
+    assert.equal((await amb.pedir('/aluno/estagio', { como: ana })).status, 200);
+    assert.equal((await confirmar()).local, '/perfil');
+    const historico = await amb.sql('SELECT desligado_por FROM desligamentos WHERE aluno_id = $1', [ana]);
+    assert.deepEqual(historico, [{ desligado_por: ana }]);
+    assert.equal((await amb.sql('SELECT status FROM alunos WHERE usuario_id = $1', [bruno]))[0].status, 'concluido');
+});
+
 test('conta desativada perde a sessão no próximo acesso', async () => {
     await amb.sql('UPDATE usuarios SET ativo = false WHERE id = $1', [ana]);
     const resposta = await amb.pedir('/aluno/dashboard', { como: ana });
@@ -97,7 +126,7 @@ test('nova atividade: recusa dados inválidos e devolve o que foi digitado', asy
         [atividade({ hora_inicio: '25:00' }), /posterior ao horário inicial/],
         [atividade({ hora_inicio: '06:00', hora_fim: '12:30' }), /no máximo 6 horas/],
         [atividade({ data: '2026-02-30' }), /data válida/],
-        [atividade({ data: '2026-11-15' }), /domingos/],
+        [atividade({ data: '2026-11-15' }), /dia previsto na escala/],
     ];
     for (const [corpo, mensagem] of casos) {
         const r = await amb.pedir('/aluno/nova-atividade', { como: ana, corpo });
@@ -115,11 +144,11 @@ test('limite de 6 horas por dia soma as atividades já registradas', async () =>
     await amb.pedir('/aluno/nova-atividade', { como: ana, corpo: atividade() });
     amb.flash(ana);
     await amb.pedir('/aluno/nova-atividade', { como: ana, corpo: atividade({ hora_inicio: '13:00', hora_fim: '16:00' }) });
-    assert.match(amb.flash(ana).message, /já registrou 4h nesta data; restam 2h/);
+    assert.match(amb.flash(ana).message, /Horário registrado fora do previsto em contrato/);
     await amb.pedir('/aluno/nova-atividade', { como: ana, corpo: atividade({ hora_inicio: '13:00', hora_fim: '15:00' }) });
     assert.equal(amb.flash(ana).type, 'success');
     await amb.pedir('/aluno/nova-atividade', { como: ana, corpo: atividade({ hora_inicio: '16:00', hora_fim: '16:30' }) });
-    assert.match(amb.flash(ana).message, /já registrou o máximo de 6h/);
+    assert.match(amb.flash(ana).message, /Horário registrado fora do previsto em contrato/);
 });
 
 test('editar atividade validada volta para pendente; excluir remove do total', async () => {
@@ -171,7 +200,7 @@ test('modelo de atividades bloqueia alteração fora do andamento e acima do lim
     const b = await atividades.criar({ alunoId: ana, data: '2026-11-10', horaInicio: '13:00', horaFim: '15:00', horas: 2, descricao: 'B' });
     const editar = (extra) => atividades.atualizar({ atividadeId: b.id, alunoId: ana, data: '2026-11-10', horaInicio: '13:00', horaFim: '16:00', horas: 3, descricao: 'B', ...extra });
 
-    assert.equal((await editar()).motivo, 'limite_diario');
+    assert.equal((await editar()).motivo, 'horario_fora_escala');
     assert.equal((await editar({ atividadeId: 999999 })).motivo, 'nao_encontrada');
     assert.equal((await atividades.excluir({ atividadeId: 999999, alunoId: ana })).motivo, 'nao_encontrada');
     assert.equal((await atividades.ultimaPorAluno(ana)).id, b.id);

@@ -48,7 +48,14 @@
                                 <% if (usuario.tipo==='aluno' ) { %>
                                     <%- include('partials/curso-picker', { cursos, selecionado: aluno ? (aluno.curso
                                         || '' ) : '' , legenda: 'Curso' , emLinha: true }) %>
-                                        <% } %>
+                                    <% if (podeCancelarEstagio) { %>
+                                        <div class="perfil-cancelamento-estagio">
+                                            <button type="button" class="btn-danger" data-abrir-modal="cancelar-estagio-perfil" aria-haspopup="dialog">
+                                                Cancelar estágio e iniciar novo cadastro
+                                            </button>
+                                        </div>
+                                    <% } %>
+                                <% } %>
                             </section>
 
                             <section class="card" aria-labelledby="titulo-emails">
@@ -109,6 +116,25 @@
                                         class="btn btn-secondary">Cancelar</a>
                                 </div>
                     </form>
+
+                    <% if (podeCancelarEstagio) { %>
+                        <dialog class="modal" id="cancelar-estagio-perfil" aria-labelledby="cancelar-estagio-titulo" aria-describedby="cancelar-estagio-aviso">
+                            <h2 id="cancelar-estagio-titulo">Cancelar o estágio atual?</h2>
+                            <div id="cancelar-estagio-aviso">
+                                <p>Ao confirmar, o estágio atual será cancelado e uma nova ficha será aberta na sua conta. O novo estágio precisará de aprovação antes de você registrar atividades.</p>
+                                <p>As atividades anteriores ficam no histórico. As horas validadas só contam no novo estágio após a aprovação do aproveitamento. Se houver banca agendada, ela será cancelada.</p>
+                            </div>
+                            <div class="modal-acoes">
+                                <form method="dialog">
+                                    <button type="submit" class="btn-secondary" autofocus>Manter estágio atual</button>
+                                </form>
+                                <form action="/aluno/estagio/cancelar" method="POST">
+                                    <input type="hidden" name="versao_estagio" value="<%= aluno.versao_estagio %>">
+                                    <button type="submit" name="confirmar" value="sim" class="btn-danger">Confirmar e abrir nova ficha</button>
+                                </form>
+                            </div>
+                        </dialog>
+                    <% } %>
         </main>
 
         <%- include('partials/footer') %>

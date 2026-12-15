@@ -32,7 +32,7 @@ async function listarSolicitacoes({ orientadorId = null } = {}) {
         `SELECT r.id, r.dados, r.enviado_em, r.atualizado_em, r.aluno_id, u.nome AS estagiario, a.curso,
                 (SELECT nome FROM concedentes WHERE id = CASE WHEN r.dados->>'concedente_id' ~ '^[0-9]+$'
                     THEN (r.dados->>'concedente_id')::int END) AS concedente,
-                (SELECT nome FROM usuarios WHERE id::text = r.dados->>'orientador_id') AS orientador
+                COALESCE((SELECT nome FROM usuarios WHERE id::text = r.dados->>'orientador_id'), NULLIF(r.dados->>'orientador_nome', '')) AS orientador
          ${SOLICITACOES} AND ($1::text IS NULL OR r.dados->>'orientador_id' = $1)
          ORDER BY r.enviado_em`,
         [orientadorId ? String(orientadorId) : null]
@@ -78,15 +78,23 @@ async function salvar(id, usuarioId, dados) {
 
 // Solicitação do estudante: uma por estudante. "enviar" a deixa visível para o setor;
 // salvar como rascunho só é possível enquanto ela não foi enviada.
-async function salvarDoAluno(alunoId, dados, enviar) {
+async function salvarDoAluno(alunoId, dados, enviar, dadosAcademicos = null) {
+    const atualizarAluno = dadosAcademicos ? `WITH estudante AS (
+        UPDATE alunos SET matricula = $4, curso = $5
+        WHERE usuario_id = $1 AND status = 'lista_espera' AND NOT arquivado AND versao_estagio = $6
+        RETURNING usuario_id
+    )` : '';
+    const parametros = [alunoId, JSON.stringify(dados), Boolean(enviar)];
+    if (dadosAcademicos) parametros.push(dadosAcademicos.matricula, dadosAcademicos.curso, dadosAcademicos.versaoEstagio);
     const { rows } = await pool.query(
-        `INSERT INTO estagios_rascunhos (dados, criado_por, atualizado_por, aluno_id, enviado_em)
-         VALUES ($2::jsonb, $1, $1, $1, CASE WHEN $3 THEN NOW() END)
+        `${atualizarAluno}
+         INSERT INTO estagios_rascunhos (dados, criado_por, atualizado_por, aluno_id, enviado_em)
+         SELECT $2::jsonb, $1::integer, $1::integer, $1::integer, CASE WHEN $3 THEN NOW() END ${dadosAcademicos ? 'FROM estudante WHERE true' : ''}
          ON CONFLICT (aluno_id) WHERE aluno_id IS NOT NULL DO UPDATE SET
              dados = EXCLUDED.dados, atualizado_por = $1, atualizado_em = NOW(),
              enviado_em = CASE WHEN $3 THEN NOW() ELSE estagios_rascunhos.enviado_em END
          RETURNING id, enviado_em`,
-        [alunoId, JSON.stringify(dados), Boolean(enviar)]
+        parametros
     );
     return rows[0];
 }

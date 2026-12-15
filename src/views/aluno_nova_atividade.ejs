@@ -24,7 +24,7 @@
                 <h1><%= modoEdicao ? 'Editar atividade' : 'Registrar atividade' %></h1>
                 <p><%= modoEdicao
                     ? 'Atualize a data, o horário e a descrição do que você realizou.'
-                    : 'Escolha o dia no calendário e conte o que você fez. O registro é permitido de segunda a sábado, mesmo fora da escala planejada.' %></p>
+                    : 'Marque um ou mais dias no calendário. O mesmo horário e a mesma descrição serão registrados em cada dia selecionado.' %></p>
             </div>
         </div>
 
@@ -34,9 +34,11 @@
                 <%- include('partials/calendario', {
                     dados: calendario,
                     modo: 'selecionar',
+                    multipla: !modoEdicao,
                     hoje,
                     selecionado: formData.data || '',
-                    horariosTrabalho
+                    horariosTrabalho: escalaRegistrada.principal,
+                    escalaRegistrada
                 }) %>
                 <div class="dia-resumo" data-cal-painel aria-live="polite" hidden></div>
             </section>
@@ -48,21 +50,15 @@
                 <% } else if (modoEdicao) { %>
                     <p class="text-muted">Depois de salvar, a atividade permanecerá pendente até ser avaliada pelo supervisor.</p>
                 <% } %>
-                <% if (Object.keys(horariosTrabalho).length > 0) { %>
-                    <p class="aviso aviso-info">
-                        <strong>Sua escala planejada:</strong>
-                        <%= diasTrabalho.filter((dia) => horariosTrabalho[String(dia.id)])
-                            .map((dia) => `${dia.nome}, ${horariosTrabalho[String(dia.id)].inicio}–${horariosTrabalho[String(dia.id)].fim}`)
-                            .join(' · ') %>.
-                        Você pode registrar em qualquer dia de segunda a sábado, até 6 horas no total por dia.
-                    </p>
-                <% } else { %>
-                    <p class="text-muted">A escala de trabalho ainda não foi informada. Você pode registrar em qualquer dia de segunda a sábado, até 6 horas no total por dia.</p>
-                <% } %>
+                <p class="aviso aviso-info" data-turnos-atividade role="status">Selecione um dia da sua escala para ver os turnos disponíveis.</p>
                 <form action="<%= modoEdicao ? `/aluno/atividade/${atividadeId}/editar` : '/aluno/nova-atividade' %>" method="POST" <%- modoEdicao ? '' : 'data-nova-atividade' %> <%- locals.horarioAutomatico ? 'data-horario-automatico' : '' %>>
                     <input type="hidden" name="versao_estagio" value="<%= versaoEstagio %>">
-                    <label for="data">Dia</label>
-                    <input type="date" id="data" name="data" required value="<%= formData.data || '' %>">
+                    <label for="data"><%= modoEdicao ? 'Dia' : 'Dia (ou selecione no calendário)' %></label>
+                    <input type="date" id="data" name="data" required value="<%= formData.data || '' %>" min="<%= escalaRegistrada.inicio %>" max="<%= escalaRegistrada.fim %>">
+                    <% if (!modoEdicao) { %>
+                        <input type="hidden" name="datas_atividade" id="datas-atividade" value="<%= JSON.stringify(datasSelecionadas) %>" disabled>
+                        <p class="text-muted" data-dias-atividade aria-live="polite" hidden></p>
+                    <% } %>
 
                     <div class="form-grid form-grid-2">
                         <div class="form-field">
@@ -80,7 +76,7 @@
                     <% } %>
 
                     <label for="horas">Duração</label>
-                    <input type="number" id="horas" name="horas" min="0.01" max="6" step="0.01" placeholder="Calculada pelos horários" readonly>
+                    <input type="text" id="horas" placeholder="HH:MM" readonly>
                     <small class="text-muted">Calculada sozinha a partir da entrada e da saída.</small>
 
                     <label for="descricao">O que você fez?</label>
@@ -99,7 +95,7 @@
                         <strong>Antes de salvar</strong>
                         <ul>
                             <li>Registre só o que você realmente fez.</li>
-                            <li>Domingos não aceitam registro. Cada dia, inclusive sábado, vai até 6 horas.</li>
+                            <li>A entrada e a saída devem ficar dentro de um mesmo turno da ficha.</li>
                             <li>As horas só entram no total depois que o supervisor validar.</li>
                         </ul>
                     </div>

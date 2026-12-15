@@ -1,4 +1,23 @@
 const { pool } = require('../config/database');
+const { escalaDoAluno, turnosNaData, cabeNoTurno, minutosHorario, minutosPlanejados } = require('../public/js/escala-atividade');
+
+async function motivoBloqueio(aluno, data, inicio, fim, ignorarAtividadeId = null, banco = pool) {
+    const turnos = turnosNaData(escalaDoAluno(aluno), data);
+    if (!turnos.length) return 'dia_fora_escala';
+    const duracao = minutosHorario(fim) - minutosHorario(inicio);
+    if (!Number.isFinite(duracao) || !cabeNoTurno(turnos, inicio, fim)) return 'horario_fora_escala';
+
+    const { rows: [ocupacao] } = await banco.query(
+        `SELECT COALESCE(SUM(COALESCE(EXTRACT(EPOCH FROM (hora_fim - hora_inicio)) / 60, horas * 60)), 0) AS minutos,
+                COALESCE(BOOL_OR(hora_inicio < $4::time AND hora_fim > $5::time), false) AS sobreposta
+         FROM atividades
+         WHERE aluno_id = $1 AND data = $2 AND desligamento_id IS NULL AND ($3::integer IS NULL OR id <> $3)`,
+        [aluno.usuario_id, data, ignorarAtividadeId, fim, inicio]
+    );
+    if (ocupacao.sobreposta) return 'sobreposicao';
+    if (Number(ocupacao.minutos) + duracao > Math.min(360, minutosPlanejados(turnos))) return 'limite_diario';
+    return null;
+}
 
 async function listarPorAluno(alunoId) {
     const { rows } = await pool.query(
@@ -25,7 +44,14 @@ async function ultimaPorAluno(alunoId) {
 }
 
 // conexaoMcp: id da conexão do assistente de IA que registrou (origem 'assistente')
-async function criar({ alunoId, data, horaInicio, horaFim, horas, descricao, empresaAtual, supervisorAtual, versaoAtual, conexaoMcp = null }) {
+async function criar({ data, ...atividade }) {
+    const { atividades } = await criarEmLote({ ...atividade, datas: [data] });
+    return atividades[0] || null;
+}
+
+async function criarEmLote({ alunoId, datas, horaInicio, horaFim, horas, descricao, empresaAtual, supervisorAtual, versaoAtual, conexaoMcp = null }) {
+    const dias = [...new Set(datas)];
+    if (!dias.length) return { atividades: [] };
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
@@ -37,21 +63,21 @@ async function criar({ alunoId, data, horaInicio, horaFim, horas, descricao, emp
             || (supervisorAtual !== undefined && aluno.supervisor_id !== supervisorAtual)
             || (versaoAtual !== undefined && aluno.versao_estagio !== versaoAtual)) {
             await client.query('ROLLBACK');
-            return null;
+            return { atividades: [] };
         }
-        const { rows: totais } = await client.query(
-            'SELECT COALESCE(SUM(horas), 0) AS total FROM atividades WHERE aluno_id = $1 AND data = $2',
-            [alunoId, data]);
-        if (Number(totais[0].total) + Number(horas) > 6) {
-            await client.query('ROLLBACK');
-            return null;
+        for (const data of dias) {
+            const motivo = await motivoBloqueio(aluno, data, horaInicio, horaFim, null, client);
+            if (motivo) {
+                await client.query('ROLLBACK');
+                return { atividades: [], motivo, data };
+            }
         }
         const { rows } = await client.query(
             `INSERT INTO atividades (aluno_id, data, hora_inicio, hora_fim, horas, descricao, origem, mcp_conexao_id)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-            [alunoId, data, horaInicio, horaFim, horas, descricao, conexaoMcp ? 'assistente' : 'sistema', conexaoMcp]);
+             SELECT $1, dia, $3, $4, $5, $6, $7, $8 FROM unnest($2::date[]) AS datas(dia) RETURNING *`,
+            [alunoId, dias, horaInicio, horaFim, horas, descricao, conexaoMcp ? 'assistente' : 'sistema', conexaoMcp]);
         await client.query('COMMIT');
-        return rows[0];
+        return { atividades: rows };
     } catch (e) {
         await client.query('ROLLBACK');
         throw e;
@@ -76,7 +102,7 @@ async function atualizar({ atividadeId, alunoId, data, horaInicio, horaFim, hora
     try {
         await client.query('BEGIN');
         const { rows: alunos } = await client.query(
-            'SELECT status, arquivado, encerrado_em, versao_estagio FROM alunos WHERE usuario_id = $1 FOR UPDATE',
+            'SELECT * FROM alunos WHERE usuario_id = $1 FOR UPDATE',
             [alunoId]
         );
         if (!alunos.length || alunos[0].status !== 'em_andamento'
@@ -95,17 +121,11 @@ async function atualizar({ atividadeId, alunoId, data, horaInicio, horaFim, hora
             return { atividade: null, motivo: 'nao_encontrada' };
         }
 
-        const { rows: totais } = await client.query(
-            `SELECT COALESCE(SUM(horas), 0) AS total
-             FROM atividades
-             WHERE aluno_id = $1 AND data = $2 AND id <> $3`,
-            [alunoId, data, atividadeId]
-        );
-        if (Number(totais[0].total) + Number(horas) > 6) {
+        const motivo = await motivoBloqueio(alunos[0], data, horaInicio, horaFim, atividadeId, client);
+        if (motivo) {
             await client.query('ROLLBACK');
-            return { atividade: null, motivo: 'limite_diario' };
+            return { atividade: null, motivo };
         }
-
         const { rows } = await client.query(
             `UPDATE atividades
              SET data = $3, hora_inicio = $4, hora_fim = $5, horas = $6, descricao = $7,
@@ -254,8 +274,10 @@ module.exports = {
     buscarPorIdDoAluno,
     ultimaPorAluno,
     criar,
+    criarEmLote,
     atualizar,
     excluir,
     definirValidacao,
     somarHorasDoDia,
+    motivoBloqueio,
 };

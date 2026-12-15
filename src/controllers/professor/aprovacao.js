@@ -93,6 +93,11 @@ async function aprovar(req, res) {
         return res.redirect('/professor/dashboard');
     }
 
+    const pedido = await rascunhosModel.buscarDoAluno(aluno.usuario_id);
+    if (pedido?.enviado_em && pedido.dados.ficha) {
+        return res.redirect(`/professor/estagios/novo?rascunho=${pedido.id}`);
+    }
+
     const campos = { ...dadosEstagio.lerCampos(req.body), orientador_id: orientador_id || '', supervisor_id: supervisor_id || '',
         carga_horaria: typeof carga_horaria === 'string' ? carga_horaria : '' };
     const erros = [];

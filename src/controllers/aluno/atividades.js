@@ -3,10 +3,10 @@ const { setFlash } = require('../../middleware/auth');
 const { diaSugerido, horarioSugerido, descricoesRecentes } = require('../../utils/sugestaoAtividade');
 const { avisar } = require('../../services/notificacoes');
 const atividadesModel = require('../../models/atividades');
-const { dataLocalIso, dataIsoValida, dataParaInput } = require('../../utils/datas');
-const { DIAS_TRABALHO } = require('../../utils/horarioTrabalho');
+const { dataLocalIso, dataIsoValida, dataParaInput, formatarDataBr } = require('../../utils/datas');
+const { escalaDoAluno, turnosNaData, fimNoCampo } = require('../../public/js/escala-atividade');
 const { conferirFormulario } = require('../../utils/versaoEstagio');
-const { validarDadosAtividade } = require('../../services/validacaoAtividade');
+const { validarDadosAtividade, mensagensBloqueio } = require('../../services/validacaoAtividade');
 const { dadosCalendario } = require('../../services/calendarioAtividades');
 
 function redirecionarAtividadeComErro(req, res, mensagem, formData, atividadeId = null) {
@@ -28,35 +28,46 @@ function obterFormData(body) {
     };
 }
 
+function lerDatas(body, data) {
+    if (body.datas_atividade === undefined) return data ? [data] : [];
+    try {
+        const datas = JSON.parse(body.datas_atividade);
+        if (Array.isArray(datas) && datas.every(dia => typeof dia === 'string' && dataIsoValida(dia))) {
+            return [...new Set(datas)].sort();
+        }
+    } catch {
+        // O estado da seleção precisa vir do calendário.
+    }
+    return null;
+}
+
 // Só acessível enquanto o estágio puder receber alterações.
 async function nova(req, res) {
-    const devolvido = req.session.novaAtividadeForm; // envio com erro: volta como foi digitado
-    const formData = devolvido || {};
+    const escalaRegistrada = escalaDoAluno(req.aluno);
+    const data = req.query.data;
+    const dataEscolhida = typeof data === 'string' && dataIsoValida(data) && turnosNaData(escalaRegistrada, data).length;
+    // Uma data escolhida no calendário inicia um formulário para aquele dia.
+    const devolvido = dataEscolhida ? null : req.session.novaAtividadeForm;
+    const formData = devolvido || (dataEscolhida ? { data } : {});
     delete req.session.novaAtividadeForm;
 
-    // ?data=AAAA-MM-DD (vindo do calendário do dashboard) pré-seleciona o dia
-    if (!formData.data && dataIsoValida(String(req.query.data || ''))) {
-        formData.data = req.query.data;
-    }
-
     const atividades = await atividadesModel.listarPorAluno(req.session.user.id);
-    const horariosTrabalho = req.aluno.horario_trabalho || {};
     let horarioAutomatico = false;
     if (!devolvido) {
-        formData.data ||= diaSugerido(horariosTrabalho, atividades);
-        const horario = formData.data && horarioSugerido(formData.data, horariosTrabalho, atividades);
+        formData.data ||= diaSugerido(escalaRegistrada, atividades);
+        const horario = formData.data && horarioSugerido(formData.data, escalaRegistrada, atividades);
         if (horario) {
             Object.assign(formData, horario);
             horarioAutomatico = true;
         }
     }
     res.render('aluno_nova_atividade', {
-        formData,
+        formData: { ...formData, hora_fim: fimNoCampo(formData.hora_fim) },
+        datasSelecionadas: formData.datas || (formData.data ? [formData.data] : []),
         horarioAutomatico,
         descricoesRecentes: descricoesRecentes(atividades),
         calendario: dadosCalendario(atividades),
-        horariosTrabalho,
-        diasTrabalho: DIAS_TRABALHO,
+        escalaRegistrada,
         hoje: dataLocalIso(),
         modoEdicao: false,
         atividadeId: null,
@@ -67,29 +78,41 @@ async function nova(req, res) {
 async function criar(req, res) {
     if (!conferirFormulario(req, res, '/aluno/nova-atividade')) return;
     const formData = obterFormData(req.body);
-    const validacao = await validarDadosAtividade(formData, req.session.user.id);
-    if (validacao.erro) {
-        return redirecionarAtividadeComErro(req, res, validacao.erro, formData);
+    const datas = lerDatas(req.body, formData.data);
+    if (!datas?.length) {
+        formData.datas = [];
+        return redirecionarAtividadeComErro(req, res, 'Selecione ao menos uma data válida no calendário.', formData);
+    }
+    formData.datas = datas;
+    if (!datas.includes(formData.data)) formData.data = datas[0];
+    const erroDoDia = (data, mensagem) => datas.length > 1 ? formatarDataBr(data) + ' — ' + mensagem : mensagem;
+    let validacao;
+    for (const data of datas) {
+        validacao = await validarDadosAtividade({ ...formData, data }, req.aluno);
+        if (validacao.erro) return redirecionarAtividadeComErro(req, res, erroDoDia(data, validacao.erro), formData);
     }
 
-    const criada = await atividadesModel.criar({
+    const resultado = await atividadesModel.criarEmLote({
         alunoId: req.session.user.id,
-        data: formData.data,
+        datas,
         horaInicio: formData.hora_inicio,
-        horaFim: formData.hora_fim,
+        horaFim: validacao.horaFim,
         horas: validacao.horas,
         descricao: validacao.descricao,
         empresaAtual: req.aluno.empresa,
         supervisorAtual: req.aluno.supervisor_id,
         versaoAtual: req.aluno.versao_estagio,
     });
-    if (!criada) {
-        return redirecionarAtividadeComErro(req, res, 'O estágio ou as atividades deste dia foram alterados. Confira os dados e tente novamente.', formData);
+    if (!resultado.atividades.length) {
+        const mensagem = mensagensBloqueio[resultado.motivo];
+        return redirecionarAtividadeComErro(req, res, mensagem ? erroDoDia(resultado.data, mensagem)
+            : 'O estágio ou as atividades foram alterados. Confira os dados e tente novamente.', formData);
     }
 
     delete req.session.novaAtividadeForm;
     await avisar('atividades_novas', req.aluno.usuario_id, req.aluno.supervisor_id);
-    setFlash(req, 'success', 'Atividade registrada com sucesso.');
+    setFlash(req, 'success', datas.length === 1 ? 'Atividade registrada com sucesso.'
+        : datas.length + ' atividades registradas com sucesso.');
     res.redirect('/aluno/atividades');
 }
 
@@ -106,10 +129,9 @@ async function editar(req, res) {
     delete req.session.editarAtividadeForm;
     const atividades = await atividadesModel.listarPorAluno(req.session.user.id);
     res.render('aluno_nova_atividade', {
-        formData,
+        formData: { ...formData, hora_fim: fimNoCampo(formData.hora_fim) },
         calendario: dadosCalendario(atividades),
-        horariosTrabalho: req.aluno.horario_trabalho || {},
-        diasTrabalho: DIAS_TRABALHO,
+        escalaRegistrada: escalaDoAluno(req.aluno),
         hoje: dataLocalIso(),
         modoEdicao: true,
         atividadeId: req.atividade.id,
@@ -123,7 +145,7 @@ async function atualizar(req, res) {
         ...obterFormData(req.body),
         status_validacao: req.atividade.status_validacao,
     };
-    const validacao = await validarDadosAtividade(formData, req.session.user.id, req.atividade.id);
+    const validacao = await validarDadosAtividade(formData, req.aluno, req.atividade.id);
     if (validacao.erro) {
         return redirecionarAtividadeComErro(req, res, validacao.erro, formData, req.atividade.id);
     }
@@ -133,14 +155,14 @@ async function atualizar(req, res) {
         alunoId: req.session.user.id,
         data: formData.data,
         horaInicio: formData.hora_inicio,
-        horaFim: formData.hora_fim,
+        horaFim: validacao.horaFim,
         horas: validacao.horas,
         descricao: validacao.descricao,
         versaoAtual: req.aluno.versao_estagio,
     });
     if (!resultado.atividade) {
-        const mensagem = resultado.motivo === 'limite_diario'
-            ? 'A soma das atividades deste dia ultrapassa o limite de 6 horas.'
+        const mensagem = mensagensBloqueio[resultado.motivo]
+            ? mensagensBloqueio[resultado.motivo]
             : 'A atividade não pode mais ser alterada porque o estágio foi concluído, arquivado ou a atividade não foi encontrada.';
         setFlash(req, 'error', mensagem);
         return res.redirect('/aluno/dashboard?aba=atividades');

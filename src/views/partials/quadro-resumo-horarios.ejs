@@ -1,0 +1,39 @@
+<% const diasOrdenados = [...dias].sort((a, b) => a.id - b.id); %>
+<div class="quadro-resumo-horarios" data-quadro-resumo-horarios hidden>
+    <h3>Distribuição de carga horária</h3>
+    <% for (const [chave, titulo] of [['principal', 'Quadro primário'], ['diferenciado', 'Quadro secundário']]) { %>
+    <div data-quadro-resumo="<%= chave %>" <%= chave === 'diferenciado' ? 'hidden' : '' %>>
+    <div class="quadro-resumo-rolagem" role="region" aria-label="<%= titulo %>" tabindex="0">
+        <table class="quadro-resumo-tabela">
+            <caption><%= titulo %><span data-periodo-quadro-resumo></span></caption>
+            <colgroup span="1"></colgroup>
+            <% diasOrdenados.forEach(() => { %><colgroup span="2"></colgroup><% }); %>
+            <thead>
+                <tr>
+                    <th rowspan="2" scope="col">Período</th>
+                    <% diasOrdenados.forEach(dia => { %>
+                        <th colspan="2" scope="colgroup" title="<%= dia.nome %>"><%= dia.nome.slice(0, 3).toLocaleUpperCase('pt-BR') %></th>
+                    <% }); %>
+                </tr>
+                <tr>
+                    <% diasOrdenados.forEach(() => { %><th scope="col">Entrada</th><th scope="col">Saída</th><% }); %>
+                </tr>
+            </thead>
+            <tbody>
+                <% turnos.forEach(turno => { %>
+                    <tr>
+                        <th scope="row"><%= turno.rotulo %></th>
+                        <% diasOrdenados.forEach(dia => { %>
+                            <td data-horario-resumo="<%= dia.id %>-<%= turno.chave %>-entrada">—</td>
+                            <td data-horario-resumo="<%= dia.id %>-<%= turno.chave %>-saida">—</td>
+                        <% }); %>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    </div>
+    <p><strong>Total semanal:</strong> <span data-total-semanal-resumo></span></p>
+    </div>
+    <% } %>
+    <p><strong>Previsão do período:</strong> <span data-previsao-resumo></span></p>
+</div>

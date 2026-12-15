@@ -1,19 +1,32 @@
 <%# Ano do curso e auxílio estudantil. Parâmetros: campos (valores do formulário),
     anosCurso, exigir (opcional: estágio novo, ano obrigatório) %>
 <% const anoObrigatorio = typeof exigir === 'undefined' || exigir; %>
+<% const restringirAnos = typeof mostrarSemestre !== 'undefined' && mostrarSemestre; %>
 <div class="estagio-estudante-campos">
     <fieldset class="opcoes-fieldset">
         <legend>Ano do curso<% if (!anoObrigatorio) { %> <span class="text-muted">(opcional)</span><% } %></legend>
         <div class="opcoes-pilulas">
             <% anosCurso.forEach((ano) => { %>
-                <label class="opcao-pilula">
-                    <input type="radio" name="ano_curso" value="<%= ano.chave %>" <%= campos.ano_curso === ano.chave ? 'checked' : '' %>
-                        <%= anoObrigatorio ? 'required' : '' %> data-resumo="Ano do curso">
+                <% const ocultarAno = restringirAnos && Number(ano.chave) > limiteAnos; %>
+                <label class="opcao-pilula" <%= ocultarAno ? 'hidden' : '' %>>
+                    <input type="radio" name="ano_curso" <%= ocultarAno ? 'disabled' : '' %> value="<%= ano.chave %>" <%= campos.ano_curso === ano.chave ? 'checked' : '' %>
+                        <%= anoObrigatorio ? 'required' : '' %> <% if (!restringirAnos) { %>data-resumo="Ano do curso"<% } %>>
                     <span><%= ano.rotulo %></span>
                 </label>
             <% }) %>
         </div>
     </fieldset>
+    <% if (typeof mostrarSemestre !== 'undefined' && mostrarSemestre) { %>
+        <div class="form-field form-campo-curto" data-campo-semestre <%= campos.ano_curso === 'integralizado' ? 'hidden' : '' %>>
+            <label for="semestre-curso">Semestre em curso</label>
+            <select id="semestre-curso" name="semestre_curso" <%= campos.ano_curso === 'integralizado' ? 'disabled' : 'required' %>>
+                <option value="">Selecione o semestre</option>
+                <option value="1" <%= campos.ficha.semestre === '1' ? 'selected' : '' %>>1º semestre</option>
+                <option value="2" <%= campos.ficha.semestre === '2' ? 'selected' : '' %>>2º semestre</option>
+            </select>
+        </div>
+        <p class="text-muted" role="status" data-fase-curso data-resumo="Ano, semestre e fase"></p>
+    <% } %>
     <label class="check-line estagio-auxilio">
         <input type="checkbox" name="auxilio_estudantil" <%= campos.auxilio_estudantil === 'on' ? 'checked' : '' %>
             data-resumo="Auxílio estudantil" data-resumo-sim="Recebe auxílio estudantil / bolsa permanência" data-resumo-vazio="Não recebe">

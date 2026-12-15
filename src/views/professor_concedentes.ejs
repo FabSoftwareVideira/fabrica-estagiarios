@@ -74,6 +74,10 @@
                             value="<%= valores.documento || '' %>" placeholder="000.000.000-00 ou 00.000.000/0000-00">
                         <small>CPF para pessoa física; CNPJ para empresa ou entidade.</small>
                     </div>
+                <div class="form-field">
+                    <label for="numero_convenio">Número do convênio (SIGA)</label>
+                    <input type="text" id="numero_convenio" name="numero_convenio" maxlength="40" value="<%= valores.numeroConvenio || '' %>" placeholder="Ex.: 195/2026">
+                </div>
                 </div>
                 <div class="form-actions">
                     <button type="submit" class="btn-success"><%- icone('check') %> <%= editando ? 'Salvar alterações' : 'Cadastrar concedente' %></button>

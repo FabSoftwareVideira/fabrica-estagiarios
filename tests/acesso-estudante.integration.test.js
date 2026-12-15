@@ -30,6 +30,7 @@ beforeEach(async () => {
     await amb.sql('DELETE FROM cadastros_rascunhos');
     amb.sessoes.delete('g');
     [{ id: concedenteId }] = await amb.sql("INSERT INTO concedentes (nome, documento) VALUES ('Agro Vale Ltda', '11222333000181') RETURNING id");
+    await amb.sql("UPDATE professores SET empresa_externa = 'Agro Vale Ltda' WHERE usuario_id = $1", [supervisor]);
     enviados = [];
     usarConfiguracaoEmail(() => ({ remetente: 'x@ifc.test', urlAplicacao: 'https://estagios.test', transporte: { sendMail: async (m) => { enviados.push(m); return {}; } } }));
 });
@@ -42,6 +43,9 @@ async function entrar(sessao = 'g') {
 const cadastro = (extra = {}) => ({
     nome: 'Nova Pessoa', matricula: '2025 000 123', curso: CURSO, ano_curso: '2', orientador_id: String(orientadora), supervisor_id: String(supervisor),
     supervisor_cpf: CPF, concedente_id: String(concedenteId), carga_horaria: '120', tipo_estagio: 'obrigatorio',
+    ficha_dados_pessoais: '1', ficha_telefone: '(49) 9 1234-5678', ficha_rg: '12.345.678-X', ficha_orgao: 'SSP / SC', ficha_cpf: '390.533.447-05',
+    ficha_detalhada: '1', semestre_curso: '2', concedente_nome: 'Agro Vale Ltda', concedente_documento: '11.222.333/0001-81',
+    previsao_inicio: '2099-06-01', previsao_fim: '2100-05-19', quadro_turnos: '1', turno_1_manha: 'on', entrada_1_manha: '08:00', saida_1_manha: '12:00',
     atividades_previstas: 'Preparar mudas no viveiro e registrar a irrigação diária da horta.', acao: 'enviar', ...extra,
 });
 const contas = () => amb.sql("SELECT id FROM usuarios WHERE email = 'nova@estudante.test'");
@@ -71,9 +75,17 @@ test('entrar com e-mail sem cadastro não cria conta e só dá acesso ao cadastr
 
 test('o cadastro exige dados pessoais, orientador e supervisor; o rascunho volta no próximo login', async () => {
     await entrar();
+    await amb.sql("UPDATE alunos SET matricula = '2024000001' WHERE usuario_id = $1", [ana]);
     const casos = [
-        [{ nome: '' }, /Informe o nome completo/], [{ curso: 'Medicina' }, /Selecione o curso/], [{ matricula: 'A1' }, /só com números/],
-        [{ matricula: '2024001' }, /já está cadastrada com outro e-mail/], [{ orientador_id: '' }, /Selecione o professor orientador/], [{ supervisor_id: '' }, /Selecione o supervisor/],
+        [{ ficha_telefone: '(49) 8 1234-5678' }, /telefone\/WhatsApp/],
+        [{ ficha_orgao: '' }, /órgão expedidor/], [{ ficha_cpf: CPF }, /CPF do estudante deve ser diferente/],
+        [{ nome: '' }, /Informe o nome completo/], [{ curso: 'Medicina' }, /Selecione o curso/], [{ matricula: 'A1' }, /10 dígitos/],
+        [{ matricula: '2024000001' }, /já está cadastrada com outro e-mail/], [{ orientador_id: '' }, /Selecione o professor orientador/], [{ supervisor_id: '' }, /Selecione o supervisor/],
+        [{ ano_curso: '4' }, /o ano vai de 1 a 3/],
+        [{ semestre_curso: '' }, /ano e o semestre/], [{ concedente_documento: '' }, /CPF ou CNPJ válido/],
+        [{ tipo_estagio: 'nao_obrigatorio', valor_bolsa: '1,00' }, /bolsa mensal/],
+        [{ previsao_fim: '2099-06-30' }, /Faltam .*carga obrigatória/],
+        [{ carga_horaria: '175' }, /margem de segurança de 18%/],
     ];
     for (const [extra, mensagem] of casos) {
         const r = await amb.pedir('/cadastro', { sessao: 'g', corpo: cadastro(extra) });
@@ -86,6 +98,23 @@ test('o cadastro exige dados pessoais, orientador e supervisor; o rascunho volta
     amb.sessoes.delete('g');
     await entrar();
     assert.match(await (await amb.pedir('/cadastro', { sessao: 'g' })).text(), /value="Nova P. Silva"/);
+});
+
+test('Pedagogia exige os dados da escola e mantém o endereço no rascunho', async () => {
+    await entrar();
+    const curso = 'Pedagogia - superior';
+    const semEscola = await amb.pedir('/cadastro', { sessao: 'g', corpo: cadastro({ curso }) });
+    assert.equal(semEscola.status, 422);
+    assert.match(await semEscola.text(), /Informe o nome e o endereço completo da escola/);
+    const ficha = cadastro({ curso, pedagogia_etapa: 'Estágio 2', pedagogia_tipo: 'Escola Municipal',
+        pedagogia_escola: 'Escola de teste', pedagogia_endereco: 'Rua de teste, 10', acao: 'rascunho' });
+    await amb.pedir('/cadastro', { sessao: 'g', corpo: ficha });
+    const html = await (await amb.pedir('/cadastro', { sessao: 'g' })).text();
+    assert.match(html, /Fim previsto[\s\S]*Informações específicas de Pedagogia[\s\S]*Rua de teste, 10/);
+    const enviada = await amb.pedir('/cadastro', { sessao: 'g', corpo: { ...ficha, acao: 'enviar' } });
+    assert.equal(enviada.local, '/aluno/aguardando');
+    const [pedido] = await amb.sql("SELECT dados FROM estagios_rascunhos WHERE aluno_id = (SELECT id FROM usuarios WHERE email = 'nova@estudante.test')");
+    assert.equal(pedido.dados.ficha.pedagogia.enderecoEscola, 'Rua de teste, 10');
 });
 
 test('enviado, a conta nasce à espera de aprovação e o orientador recebe o e-mail', async () => {
@@ -112,6 +141,17 @@ test('enviado, a conta nasce à espera de aprovação e o orientador recebe o e-
     assert.equal(enviados.length, 1);
     await amb.pedir('/aluno/estagio', { sessao: 'g', corpo: cadastro({ orientador_id: String(outroProfessor) }) });
     assert.deepEqual(enviados.map((m) => m.to.address), ['orientadora@ifc.edu.br', 'outro@ifc.edu.br']);
+});
+
+test('a ficha aceita um orientador digitado ainda sem cadastro e encaminha a indicação ao setor', async () => {
+    await entrar();
+    const resposta = await amb.pedir('/cadastro', { sessao: 'g', corpo: cadastro({ orientador_id: '', orientador_nome: 'Pessoa Ainda Sem Cadastro' }) });
+    assert.equal(resposta.local, '/aluno/aguardando');
+    const [pedido] = await amb.sql("SELECT dados FROM estagios_rascunhos WHERE aluno_id = (SELECT id FROM usuarios WHERE email = 'nova@estudante.test')");
+    assert.equal(pedido.dados.orientador_nome, 'Pessoa Ainda Sem Cadastro');
+    assert.equal(pedido.dados.orientador_id, '');
+    assert.equal(enviados.length, 0);
+    assert.match(await (await amb.pedir('/aluno/aguardando', { sessao: 'g' })).text(), /Pessoa Ainda Sem Cadastro/);
 });
 
 test('falha ou desligamento do e-mail não impede o cadastro', async (t) => {
@@ -153,6 +193,12 @@ test('o orientador escolhido revisa e aprova; os demais professores não', async
     assert.deepEqual(await amb.sql('SELECT status, orientador_id FROM alunos WHERE usuario_id = $1', [alunoId]), [{ status: 'em_andamento', orientador_id: orientadora }]);
     assert.equal((await amb.sql('SELECT status FROM alunos WHERE usuario_id = $1', [carla]))[0].status, 'lista_espera');
     assert.equal((await amb.sql('SELECT cpf FROM professores WHERE usuario_id = $1', [supervisor]))[0].cpf, '11144477735');
+
+    const [ficha] = await amb.sql('SELECT ficha_cadastro FROM alunos WHERE usuario_id = $1', [alunoId]);
+    assert.equal(ficha.ficha_cadastro.fase, 4);
+    assert.equal(ficha.ficha_cadastro.dadosPessoais.cpf, '390.533.447-05');
+    assert.doesNotMatch(html, /390\.533\.447-05|12\.345\.678-X/);
+    assert.equal(ficha.ficha_cadastro.documentoConcedente, '11222333000181');
 
     // aprovado, o estudante passa a ver tudo
     assert.equal((await amb.pedir('/aluno/aguardando', { sessao: 'g' })).local, '/aluno/dashboard');

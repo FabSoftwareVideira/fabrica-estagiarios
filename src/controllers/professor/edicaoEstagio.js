@@ -58,9 +58,13 @@ async function atualizar(req, res) {
 
     // o quadro de horários é opcional: sem dia marcado, fica vazio
     const diasMarcados = [].concat(req.body.dias_trabalho || []).filter(Boolean);
-    const { horarioTrabalho, erro: erroHorario } = diasMarcados.length
-        ? validarHorarioTrabalho(diasMarcados, req.body)
-        : { horarioTrabalho: {} };
+    const quadroAnterior = aluno.horario_trabalho || {};
+    const quadroComTurnos = Object.values(quadroAnterior).some(dia => dia.turnos);
+    const mesmoQuadro = quadroComTurnos && diasMarcados.length === Object.keys(quadroAnterior).length
+        && diasMarcados.every(dia => quadroAnterior[dia]?.inicio === req.body['horario_inicio_' + dia]
+            && quadroAnterior[dia]?.fim === req.body['horario_fim_' + dia]);
+    const { horarioTrabalho, erro: erroHorario } = mesmoQuadro ? { horarioTrabalho: quadroAnterior }
+        : diasMarcados.length ? validarHorarioTrabalho(diasMarcados, req.body) : { horarioTrabalho: {} };
     if (erroHorario) {
         setFlash(req, 'error', erroHorario);
         return res.redirect(voltar);
