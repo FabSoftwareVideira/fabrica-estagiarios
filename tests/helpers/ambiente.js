@@ -15,6 +15,8 @@ const { adaptarCorpo } = require('./concedenteDeTeste');
 
 const RAIZ = path.join(__dirname, '..', '..');
 const CURSO = 'Curso Técnico em Informática Integrado ao Ensino Médio';
+// segunda a sábado, das 07:00 às 19:00
+const ESCALA_AMPLA = JSON.stringify(Object.fromEntries([1, 2, 3, 4, 5, 6].map((dia) => [dia, { inicio: '07:00', fim: '19:00' }])));
 
 // O driver pg (produção) devolve DATE como meia-noite no fuso local; o PGlite
 // devolveria meia-noite UTC. Usa a regra do pg para o teste ver o mesmo dia.
@@ -97,6 +99,8 @@ INSERT INTO alunos (usuario_id, matricula, curso, empresa, status, supervisor_id
   (203, NULL, '${CURSO}', NULL, 'lista_espera', NULL, NULL, 60, false, NULL),
   (204, '2024004', '${CURSO}', 'Agro Vale', 'concluido', 13, 12, 4, false, NOW()),
   (205, '2024005', '${CURSO}', 'Agro Vale', 'em_andamento', 13, 12, 60, true, NULL);
+-- escala ampla: as atividades só podem ser registradas nos dias e horários da escala
+UPDATE alunos SET horario_trabalho = '${ESCALA_AMPLA}' WHERE status <> 'lista_espera';
 INSERT INTO atividades (aluno_id, data, hora_inicio, hora_fim, horas, descricao, status_validacao, avaliado_por) VALUES
   (202, '2026-10-05', '08:00', '12:00', 4, 'Manejo do pomar', 'validada', 14),
   (204, '2026-10-06', '08:00', '12:00', 4, 'Inventário do estoque', 'validada', 13);

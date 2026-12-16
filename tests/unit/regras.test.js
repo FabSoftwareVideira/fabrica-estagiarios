@@ -377,6 +377,8 @@ describe('dados complementares do estágio', () => {
         assert.deepEqual(dadosEstagio.camposDoAluno({ ano_curso: 'integralizado', auxilio_estudantil: true, concedente_id: 4, estagio_obrigatorio: false, remunerado: true }),
             { ano_curso: 'integralizado', auxilio_estudantil: 'on', concedente_id: '4', atividades_previstas: '', tipo_estagio: 'nao_obrigatorio', remunerado: 'on', supervisor_cpf: '' });
         assert.equal(dadosEstagio.rotuloAno('integralizado'), 'Finalizado (integralizado)');
-        assert.equal(dadosEstagio.lerCampos({ ano_curso: '4', tipo_estagio: 'outro', concedente_id: 'x' }).ano_curso, '');
+        // os cursos superiores vão até o 5º ano
+        assert.equal(dadosEstagio.lerCampos({ ano_curso: '5' }).ano_curso, '5');
+        assert.equal(dadosEstagio.lerCampos({ ano_curso: '6', tipo_estagio: 'outro', concedente_id: 'x' }).ano_curso, '');
     });
 });

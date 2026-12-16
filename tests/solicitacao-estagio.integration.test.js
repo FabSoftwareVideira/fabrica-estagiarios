@@ -39,13 +39,18 @@ test('o estudante vê a mesma tela, mas só escolhe a concedente e não vê docu
     await amb.sql("UPDATE professores SET cpf = '52998224725' WHERE usuario_id = $1", [externo]);
     const tela = await (await amb.pedir('/aluno/estagio', { como: carla })).text();
     for (const trecho of ['Cadastrar meu estágio', 'Seus dados', 'Carla Costa', 'data-titulo="Concedente"', 'Agro Vale Ltda',
-        'peça o cadastro ao setor', 'Enviar para aprovação', 'name="acao" value="rascunho"']) {
+        'Informe CPF, CNPJ numérico ou CNPJ alfanumérico', 'Enviar para aprovação', 'name="acao" value="rascunho"']) {
         assert.ok(tela.includes(trecho), trecho);
     }
     assert.doesNotMatch(tela, /Estudante já cadastrado|Novo estudante/);
     assert.doesNotMatch(tela, /href="\/professor\/concedentes"/);
-    // nem CPF de supervisor nem CPF/CNPJ de concedente chegam ao estudante
-    assert.doesNotMatch(tela, /529\.982\.247-25|11\.222\.333\/0001-81|data-cpf="\d/);
+    // o CPF do supervisor não chega ao estudante. Da concedente, a ficha mostra o CNPJ (dado
+    // público, para achar a empresa), mas o CPF de pessoa física só aparece mascarado.
+    assert.doesNotMatch(tela, /529\.982\.247-25|data-cpf="\d/);
+    await amb.sql("INSERT INTO concedentes (nome, documento) VALUES ('Pessoa Concedente', '39053344705')");
+    const comPessoaFisica = await (await amb.pedir('/aluno/estagio', { como: carla })).text();
+    assert.doesNotMatch(comPessoaFisica, /39053344705|390\.533\.447-05/);
+    assert.match(comPessoaFisica, /\*\*\*\.533\.447-\*\*/);
     assert.match(tela, /action="\/aluno\/estagio"/);
 });
 
@@ -57,7 +62,7 @@ test('rascunho fica só com o estudante; enviado, vai para o setor e ele continu
     assert.equal(rascunho.dados.orientador_id, String(orientadora));
     assert.doesNotMatch(await (await amb.pedir('/professor/estagios', { como: servidora })).text(), /Carla Costa/);
     assert.equal((await amb.pedir(`/professor/estagios/novo?rascunho=${rascunho.id}`, { como: servidora })).local, '/professor/estagios');
-    assert.match(await (await amb.pedir('/aluno/estagio', { como: carla })).text(), new RegExp(`<option value="${orientadora}" selected`));
+    assert.match(await (await amb.pedir('/aluno/estagio', { como: carla })).text(), new RegExp(`name="orientador_id" type="hidden" value="${orientadora}"`));
 
     // envio com problema volta para a tela com o que foi digitado
     const erro = await amb.pedir('/aluno/estagio', { como: carla, corpo: solicitacao({ remunerado: 'on' }) });

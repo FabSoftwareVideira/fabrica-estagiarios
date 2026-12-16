@@ -101,6 +101,9 @@ test('só o supervisor do estagiário valida; a validação final conclui o est�
     assert.equal(amb.flash(supervisor).message, 'Atividade validada com sucesso.');
 });
 
+// as atividades só podem ser registradas na escala do novo estágio (2026-11-10 é uma terça)
+const TERCA_DE_MANHA = { dias_trabalho: '2', horario_inicio_2: '08:00', horario_fim_2: '12:00' };
+
 test('desligamento preserva histórico e aproveita só horas validadas após solicitação e confirmação', async () => {
     await amb.sql(`INSERT INTO atividades (aluno_id, data, hora_inicio, hora_fim, horas, descricao, status_validacao, avaliado_por)
         VALUES ($1, '2026-10-05', '08:00', '12:00', 4, 'Atividade anterior', 'validada', $2),
@@ -121,7 +124,7 @@ test('desligamento preserva histórico e aproveita só horas validadas após sol
     assert.equal(ficha.getForm().getTextField('total_horas_estagio').getText(), '4,00');
     assert.equal((await amb.pedir(`/aluno/desligamentos/${d.id}/ficha-acompanhamento`, { como: bruno })).status, 404);
 
-    const cadastro = { empresa: 'Agro Vale', carga_horaria: '5', supervisor_id: String(outroProfessor), orientador_id: String(orientadora), versao_estagio: '1' };
+    const cadastro = { empresa: 'Agro Vale', carga_horaria: '5', supervisor_id: String(outroProfessor), orientador_id: String(orientadora), versao_estagio: '1', ...TERCA_DE_MANHA };
     await amb.pedir(`/professor/cadastro-aluno/${ana}`, { como: outroProfessor, corpo: cadastro });
     assert.match(amb.flash(outroProfessor).message, /Apenas o orientador ou a gestão/);
     // erro na aprovação: a tela volta com os dados digitados e a mensagem
@@ -358,7 +361,7 @@ test('desligamentos sucessivos mantêm a decisão sobre cada estágio separadame
     const [primeiro] = await amb.sql('SELECT id FROM desligamentos WHERE aluno_id = $1', [ana]);
     await amb.pedir(`/professor/cadastro-aluno/${ana}`, { como: orientadora, corpo: {
         versao_estagio: '1', empresa: 'Segundo local', carga_horaria: '10',
-        supervisor_id: String(outroProfessor), orientador_id: String(orientadora),
+        supervisor_id: String(outroProfessor), orientador_id: String(orientadora), ...TERCA_DE_MANHA,
     } });
     assert.equal(amb.flash(orientadora).type, 'success');
     const atividade = await atividades.criar({ alunoId: ana, data: '2026-11-10', horaInicio: '08:00', horaFim: '10:00', horas: 2, descricao: 'Segundo local' });

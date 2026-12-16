@@ -41,7 +41,7 @@ async function entrar(sessao = 'g') {
     return amb.pedir(`/auth/google/callback?code=c&state=${new URL(inicio.local).searchParams.get('state')}`, { sessao });
 }
 const cadastro = (extra = {}) => ({
-    nome: 'Nova Pessoa', matricula: '2025 000 123', curso: CURSO, ano_curso: '2', orientador_id: String(orientadora), supervisor_id: String(supervisor),
+    nome: 'Nova Pessoa', matricula: '2025 000 123', curso: CURSO, ano_curso: '2', orientador_id: String(orientadora), orientador_nome: 'Olga Orientadora', supervisor_id: String(supervisor),
     supervisor_cpf: CPF, concedente_id: String(concedenteId), carga_horaria: '120', tipo_estagio: 'obrigatorio',
     ficha_dados_pessoais: '1', ficha_telefone: '(49) 9 1234-5678', ficha_rg: '12.345.678-X', ficha_orgao: 'SSP / SC', ficha_cpf: '390.533.447-05',
     ficha_detalhada: '1', semestre_curso: '2', concedente_nome: 'Agro Vale Ltda', concedente_documento: '11.222.333/0001-81',
@@ -80,7 +80,7 @@ test('o cadastro exige dados pessoais, orientador e supervisor; o rascunho volta
         [{ ficha_telefone: '(49) 8 1234-5678' }, /telefone\/WhatsApp/],
         [{ ficha_orgao: '' }, /órgão expedidor/], [{ ficha_cpf: CPF }, /CPF do estudante deve ser diferente/],
         [{ nome: '' }, /Informe o nome completo/], [{ curso: 'Medicina' }, /Selecione o curso/], [{ matricula: 'A1' }, /10 dígitos/],
-        [{ matricula: '2024000001' }, /já está cadastrada com outro e-mail/], [{ orientador_id: '' }, /Selecione o professor orientador/], [{ supervisor_id: '' }, /Selecione o supervisor/],
+        [{ matricula: '2024000001' }, /já está cadastrada com outro e-mail/], [{ orientador_id: '', orientador_nome: '' }, /nome do professor orientador/], [{ supervisor_id: '' }, /Selecione o supervisor/],
         [{ ano_curso: '4' }, /o ano vai de 1 a 3/],
         [{ semestre_curso: '' }, /ano e o semestre/], [{ concedente_documento: '' }, /CPF ou CNPJ válido/],
         [{ tipo_estagio: 'nao_obrigatorio', valor_bolsa: '1,00' }, /bolsa mensal/],
@@ -139,7 +139,7 @@ test('enviado, a conta nasce à espera de aprovação e o orientador recebe o e-
     // corrigir não repete o e-mail; trocar o orientador avisa o novo
     await amb.pedir('/aluno/estagio', { sessao: 'g', corpo: cadastro({ carga_horaria: '100' }) });
     assert.equal(enviados.length, 1);
-    await amb.pedir('/aluno/estagio', { sessao: 'g', corpo: cadastro({ orientador_id: String(outroProfessor) }) });
+    await amb.pedir('/aluno/estagio', { sessao: 'g', corpo: cadastro({ orientador_id: String(outroProfessor), orientador_nome: 'Otto Outro' }) });
     assert.deepEqual(enviados.map((m) => m.to.address), ['orientadora@ifc.edu.br', 'outro@ifc.edu.br']);
 });
 

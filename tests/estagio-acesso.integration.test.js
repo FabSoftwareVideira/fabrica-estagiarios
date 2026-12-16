@@ -295,7 +295,8 @@ test('aprovação e edição salvam a escala semanal e rejeitam jornadas acima d
     assert.match(await dashboard.text(), /Dia planejado/);
     const novaAtividade = await requisitar('/aluno/nova-atividade', { user: 1 });
     assert.equal(novaAtividade.status, 200);
-    assert.match(await novaAtividade.text(), /Segunda-feira, 08:00–12:00/);
+    // a tela mostra os turnos do dia escolhido a partir da escala embutida na página
+    assert.match(await novaAtividade.text(), /data-cal-escala>\{[^<]*"principal":\{"1":\{"fim":"12:00","inicio":"08:00"\}/);
 
     await requisitar('/professor/aluno/1', {
         user: 102, method: 'POST',

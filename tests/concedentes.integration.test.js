@@ -213,9 +213,10 @@ test('edição: estágio antigo sem concedente continua editável; os dados novo
     assert.equal((await amb.sql('SELECT remunerado FROM alunos WHERE usuario_id = $1', [ana]))[0].remunerado, true);
 });
 
+// Sem a ficha nova. Com ela, o estágio obrigatório pode ser remunerado e o curso vai até o 5º ano (migração 048).
 test('o banco recusa estágio obrigatório remunerado e ano do curso inválido', async () => {
     await assert.rejects(amb.sql('UPDATE alunos SET estagio_obrigatorio = true, remunerado = true WHERE usuario_id = $1', [ana]), /alunos_obrigatorio_nao_remunerado/);
-    await assert.rejects(amb.sql("UPDATE alunos SET ano_curso = '4' WHERE usuario_id = $1", [ana]), /alunos_ano_curso_valido/);
+    await assert.rejects(amb.sql("UPDATE alunos SET ano_curso = '6' WHERE usuario_id = $1", [ana]), /alunos_ano_curso_valido/);
 });
 
 // ── Desligamento ──────────────────────────────────────────────────────────
