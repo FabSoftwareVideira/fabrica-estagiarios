@@ -53,7 +53,7 @@ test('inclusão de estágios pelo setor: rascunho, retomada e conclusão para es
     assert.match(await (await servidor('/professor/estagios/novo')).text(), /<option value="2"[^>]*>Estudante 2/);
 
     // salvar rascunho no meio do caminho, sem os horários
-    const parcial = { modo: 'existente', aluno_id: '2', orientador_id: '102', supervisor_id: '', empresa: 'Empresa do Setor', carga_horaria: '80', passo: '3' };
+    const parcial = { modo: 'existente', aluno_id: '2', orientador_id: '102', supervisor_id: '', empresa: 'Empresa do Setor', carga_horaria: '80', passo: '5' };
     assert.equal((await servidor('/professor/estagios/rascunho', { method: 'POST', body: parcial })).headers.get('location'), '/professor/estagios');
     const rascunho = (await consultar('SELECT id, dados, atualizado_por FROM estagios_rascunhos')).rows[0];
     const concedenteDoSetor = (await consultar("SELECT id FROM concedentes WHERE nome = 'Empresa do Setor'")).rows[0].id;
@@ -65,7 +65,7 @@ test('inclusão de estágios pelo setor: rascunho, retomada e conclusão para es
 
     // outra pessoa do setor (o administrador) continua o rascunho com os dados preenchidos
     const retomada = await (await requisitar(`/professor/estagios/novo?rascunho=${rascunho.id}`, { user: 104 })).text();
-    assert.match(retomada, concedenteEscolhida); assert.match(retomada, /data-wizard-inicio="3"/);
+    assert.match(retomada, concedenteEscolhida); assert.match(retomada, /data-wizard-inicio="5"/);
 
     // concluir com horário inválido volta para a tela com os dados e não altera nada
     const horarioRuim = { ...parcial, rascunho_id: String(rascunho.id), dias_trabalho: ['1'], horario_inicio_1: '08:00', horario_fim_1: '15:00' };

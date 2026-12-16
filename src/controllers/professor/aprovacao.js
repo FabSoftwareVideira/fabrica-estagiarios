@@ -47,7 +47,8 @@ async function renderizarAprovacao(res, aluno, desligamentos, { valores = null, 
     });
 }
 
-const ETAPAS_APROVACAO = { estagiario: 0, orientador: 1, concedente: 2, horarios: 3 };
+// nesta tela, o curso fica com o estagiário e o tipo do estágio, com a concedente
+const ETAPAS_APROVACAO = { estagiario: 0, curso: 0, orientador: 1, concedente: 2, estagio: 2, horarios: 3 };
 
 // Quadro de horários como foi digitado (para devolver ao formulário depois de um erro).
 function horarioDigitado(body, dias) {

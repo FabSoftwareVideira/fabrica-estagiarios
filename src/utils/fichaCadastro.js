@@ -4,7 +4,8 @@ const { digitos, formatarCpf, formatarRg, formatarTelefone, telefoneValido } = r
 const { dataLocalIso } = require('./datas');
 const { calcularPrevisao, validarTurnos, TURNOS, DIAS_FICHA, avisoCargaObrigatoria, normalizarHora, normalizarNome } = require('../public/js/previsao-carga');
 const concedentes = require('../models/concedentes');
-const { limiteAnosCurso } = require('../config/cursos');
+const { limiteAnosCurso, cursoAnual } = require('../config/cursos');
+const { ETAPA } = require('../config/etapasEstagio');
 
 function ler(body) {
     const texto = (valor, max) => typeof valor === 'string' ? valor.trim().slice(0, max) : '';
@@ -65,13 +66,13 @@ function validarDadosPessoais(dadosPessoais, cpfSupervisor, errar) {
     const telefone = dados.telefone || '';
     const cpf = dados.cpf || '';
     const rg = (dados.rg || '').toUpperCase().replace(/[.\-]/g, '');
-    if (!telefoneValido(telefone)) errar(0, 'Informe o telefone/WhatsApp com DDD e 11 dígitos, no formato (49) 9 1234-5678.');
-    if (!/^(?:\d{1,11}|\d{1,10}X)$/.test(rg)) errar(0, 'Informe o RG conforme aparece no documento.');
-    if (!dados.orgao) errar(0, 'Informe o órgão expedidor do RG.');
+    if (!telefoneValido(telefone)) errar(ETAPA.estagiario, 'Informe o telefone/WhatsApp com DDD e 11 dígitos, no formato (49) 9 1234-5678.');
+    if (!/^(?:\d{1,11}|\d{1,10}X)$/.test(rg)) errar(ETAPA.estagiario, 'Informe o RG conforme aparece no documento.');
+    if (!dados.orgao) errar(ETAPA.estagiario, 'Informe o órgão expedidor do RG.');
     if (!/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(cpf) || !cpfValido(cpf)) {
-        errar(0, 'Informe um CPF válido para o estudante.');
+        errar(ETAPA.estagiario, 'Informe um CPF válido para o estudante.');
     } else if (digitos(cpf) === digitos(cpfSupervisor)) {
-        errar(0, 'O CPF do estudante deve ser diferente do CPF do supervisor.');
+        errar(ETAPA.estagiario, 'O CPF do estudante deve ser diferente do CPF do supervisor.');
     }
     return { telefone: formatarTelefone(telefone), rg: formatarRg(rg), orgao: dados.orgao, cpf: formatarCpf(cpf) };
 }
@@ -85,44 +86,50 @@ async function validar(dados, quadro, errar, { doEstudante, curso, cpfSupervisor
     const concedente = vinculo && vinculo.documento === documento ? vinculo : documento && await concedentes.buscarPorDocumento(documento);
     const convenio = concedente?.ativo ? concedente.numero_convenio || null : null;
     ficha.convenio = convenio || '';
-    if (!ficha.nome) errar(2, 'Informe o nome da empresa ou pessoa concedente.');
-    if (!documento) errar(2, 'Informe um CPF ou CNPJ válido da concedente, com os dígitos verificadores corretos.');
-    if (concedente && !concedente.ativo) errar(2, 'A concedente está inativa. Consulte o setor de estágios.');
+    if (!ficha.nome) errar(ETAPA.concedente, 'Informe o nome da empresa ou pessoa concedente.');
+    if (!documento) errar(ETAPA.concedente, 'Informe um CPF ou CNPJ válido da concedente, com os dígitos verificadores corretos.');
+    if (concedente && !concedente.ativo) errar(ETAPA.concedente, 'A concedente está inativa. Consulte o setor de estágios.');
 
     const integralizado = dados.ano_curso === 'integralizado';
     const ano = Number(dados.ano_curso);
     const semestre = Number(ficha.semestre);
     const maximoAnos = limiteAnosCurso(curso);
-    const fase = !integralizado && ano >= 1 && ano <= maximoAnos && [1, 2].includes(semestre) ? (ano - 1) * 2 + semestre : null;
-    if (!integralizado && !fase) errar(0, 'Informe o ano e o semestre em curso. Para este curso, o ano vai de 1 a ' + maximoAnos + ', ou selecione curso integralizado.');
+    // os cursos técnicos integrados são anuais: só o ano, sem semestre nem fase
+    const anual = cursoAnual(curso);
+    const anoValido = !integralizado && ano >= 1 && ano <= maximoAnos;
+    const fase = anoValido && !anual && [1, 2].includes(semestre) ? (ano - 1) * 2 + semestre : null;
+    if (!integralizado && !(anual ? anoValido : fase)) {
+        errar(ETAPA.curso, anual ? 'Informe o ano em curso, de 1 a ' + maximoAnos + ', ou selecione curso integralizado.'
+            : 'Informe o ano e o semestre em curso. Para este curso, o ano vai de 1 a ' + maximoAnos + ', ou selecione curso integralizado.');
+    }
 
     const naoObrigatorio = dados.tipo_estagio === 'nao_obrigatorio';
     const remunerado = naoObrigatorio || dados.remunerado === 'on';
     const bolsa = remunerado ? centavos(ficha.bolsa) : null;
     if (remunerado && (bolsa === null || (naoObrigatorio && bolsa < 1000))) {
-        errar(2, naoObrigatorio ? 'Informe uma bolsa mensal de pelo menos R$ 10,00, como na ficha de cadastro.' : 'Informe um valor mensal válido.');
+        errar(ETAPA.estagio, naoObrigatorio ? 'Informe uma bolsa mensal de pelo menos R$ 10,00, como na ficha de cadastro.' : 'Informe um valor mensal válido.');
     }
     const dispensa = naoObrigatorio && ficha.dispensa;
     const transporte = naoObrigatorio && !dispensa ? centavos(ficha.transporte) : null;
-    if (naoObrigatorio && !dispensa && transporte === null) errar(2, 'Informe o auxílio-transporte diário ou justifique a dispensa.');
-    if (dispensa && (!ficha.motivo || ficha.motivo.length > 1000)) errar(2, 'Informe o motivo da dispensa, com até 1.000 caracteres.');
+    if (naoObrigatorio && !dispensa && transporte === null) errar(ETAPA.estagio, 'Informe o auxílio-transporte diário ou justifique a dispensa.');
+    if (dispensa && (!ficha.motivo || ficha.motivo.length > 1000)) errar(ETAPA.estagio, 'Informe o motivo da dispensa, com até 1.000 caracteres.');
 
     const pedagogia = /pedagogia/i.test(String(curso || '')) ? ficha.pedagogia : null;
     if (pedagogia) {
-        if (!/^Estágio [1-4]$/.test(pedagogia.etapa)) errar(3, 'Selecione a etapa do estágio de Pedagogia.');
-        if (!['Escola Municipal', 'Escola Estadual'].includes(pedagogia.tipoEscola)) errar(3, 'Selecione o tipo de escola para o estágio de Pedagogia.');
-        if (!pedagogia.nomeEscola || !pedagogia.enderecoEscola) errar(3, 'Informe o nome e o endereço completo da escola.');
+        if (!/^Estágio [1-4]$/.test(pedagogia.etapa)) errar(ETAPA.horarios, 'Selecione a etapa do estágio de Pedagogia.');
+        if (!['Escola Municipal', 'Escola Estadual'].includes(pedagogia.tipoEscola)) errar(ETAPA.horarios, 'Selecione o tipo de escola para o estágio de Pedagogia.');
+        if (!pedagogia.nomeEscola || !pedagogia.enderecoEscola) errar(ETAPA.horarios, 'Informe o nome e o endereço completo da escola.');
     }
 
     const horarios = ficha.turnos || Object.entries(quadro || {}).map(([dia, horario]) => ({ dia: Number(dia), entrada: horario.inicio, saida: horario.fim }));
     const escala = ficha.turnos ? validarTurnos(ficha.turnos) : { quadro };
     const previsao = escala.erro ? escala : calcularPrevisao(ficha.inicio, ficha.fim, horarios, ficha.horarioDiferenciado);
-    if (doEstudante && ficha.inicio && ficha.inicio < dataLocalIso()) errar(3, 'A data de início não pode ser anterior a hoje.');
-    else if (previsao.erro || previsao.totalMinutos === 0) errar(3, previsao.erro || 'O período informado não tem horas de estágio previstas.');
+    if (doEstudante && ficha.inicio && ficha.inicio < dataLocalIso()) errar(ETAPA.horarios, 'A data de início não pode ser anterior a hoje.');
+    else if (previsao.erro || previsao.totalMinutos === 0) errar(ETAPA.horarios, previsao.erro || 'O período informado não tem horas de estágio previstas.');
     else if (naoObrigatorio) dados.carga_horaria = String(Math.ceil(previsao.totalMinutos / 60));
     else {
         const aviso = avisoCargaObrigatoria(previsao.totalMinutos, Number(dados.carga_horaria));
-        if (aviso) errar(3, aviso);
+        if (aviso) errar(ETAPA.horarios, aviso);
     }
 
     return {

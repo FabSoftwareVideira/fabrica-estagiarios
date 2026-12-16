@@ -2,6 +2,8 @@
     anosCurso, exigir (opcional: estágio novo, ano obrigatório) %>
 <% const anoObrigatorio = typeof exigir === 'undefined' || exigir; %>
 <% const restringirAnos = typeof mostrarSemestre !== 'undefined' && mostrarSemestre; %>
+<%# os cursos técnicos integrados são anuais: sem semestre %>
+<% const semSemestre = campos.ano_curso === 'integralizado' || (typeof cursoAnual !== 'undefined' && cursoAnual); %>
 <div class="estagio-estudante-campos">
     <fieldset class="opcoes-fieldset">
         <legend>Ano do curso<% if (!anoObrigatorio) { %> <span class="text-muted">(opcional)</span><% } %></legend>
@@ -17,9 +19,9 @@
         </div>
     </fieldset>
     <% if (typeof mostrarSemestre !== 'undefined' && mostrarSemestre) { %>
-        <div class="form-field form-campo-curto" data-campo-semestre <%= campos.ano_curso === 'integralizado' ? 'hidden' : '' %>>
+        <div class="form-field form-campo-curto" data-campo-semestre <%= semSemestre ? 'hidden' : '' %>>
             <label for="semestre-curso">Semestre em curso</label>
-            <select id="semestre-curso" name="semestre_curso" <%= campos.ano_curso === 'integralizado' ? 'disabled' : 'required' %>>
+            <select id="semestre-curso" name="semestre_curso" <%= semSemestre ? 'disabled' : 'required' %>>
                 <option value="">Selecione o semestre</option>
                 <option value="1" <%= campos.ficha.semestre === '1' ? 'selected' : '' %>>1º semestre</option>
                 <option value="2" <%= campos.ficha.semestre === '2' ? 'selected' : '' %>>2º semestre</option>

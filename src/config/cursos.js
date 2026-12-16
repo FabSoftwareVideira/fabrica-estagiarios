@@ -25,6 +25,11 @@ function limiteAnosCurso(curso) {
     return 5;
 }
 
+// Os cursos técnicos integrados ao ensino médio são anuais; os demais, semestrais.
+function cursoAnual(curso) {
+    return String(curso || '').toLowerCase().includes('integrado');
+}
+
 const ANOS_POR_CURSO = Object.freeze(Object.fromEntries(CURSOS.map(curso => [curso, limiteAnosCurso(curso)])));
 
-module.exports = { CURSOS, CARGAS_POR_CURSO, ANOS_POR_CURSO, limiteAnosCurso, ehCurso };
+module.exports = { CURSOS, CARGAS_POR_CURSO, ANOS_POR_CURSO, limiteAnosCurso, cursoAnual, ehCurso };

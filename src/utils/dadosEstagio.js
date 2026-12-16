@@ -52,7 +52,7 @@ function camposDoAluno(aluno) {
 // Valida os campos. "exigir" vale para um estágio novo (inclusão e aprovação);
 // na edição, o que ficar em branco mantém o valor atual, para não travar a
 // edição de estágios definidos antes destes campos existirem.
-// Devolve { erros: [{ etapa: 'estagiario' | 'concedente', mensagem }], valores }.
+// Devolve { erros: [{ etapa: 'curso' | 'concedente' | 'estagio', mensagem }], valores }.
 async function validarDadosEstagio(campos, { supervisorId = null, exigir = true, atual = null, ficha = null } = {}) {
     const erros = [];
     const errar = (etapa, mensagem) => erros.push({ etapa, mensagem });
@@ -60,7 +60,7 @@ async function validarDadosEstagio(campos, { supervisorId = null, exigir = true,
 
     let anoCurso = campos.ano_curso || null;
     if (!anoCurso && manter) anoCurso = atual.ano_curso || null;
-    if (!anoCurso && exigir) errar('estagiario', 'Informe o ano do curso do estudante.');
+    if (!anoCurso && exigir) errar('curso', 'Informe o ano do curso do estudante.');
 
     let concedente = null;
     if (ficha) {
@@ -80,15 +80,15 @@ async function validarDadosEstagio(campos, { supervisorId = null, exigir = true,
     if (!atividades && manter) atividades = atual.atividades_previstas || '';
     if (exigir || campos.atividades_previstas) {
         if (atividades.length < MINIMO_ATIVIDADES) {
-            errar('concedente', `Descreva as atividades previstas com tarefas específicas (pelo menos ${MINIMO_ATIVIDADES} caracteres).`);
+            errar('estagio', `Descreva as atividades previstas com tarefas específicas (pelo menos ${MINIMO_ATIVIDADES} caracteres).`);
         }
     }
 
     let obrigatorio = campos.tipo_estagio ? campos.tipo_estagio === 'obrigatorio' : null;
     if (obrigatorio === null && manter) obrigatorio = atual.estagio_obrigatorio ?? null;
-    if (obrigatorio === null && exigir) errar('concedente', 'Informe se o estágio é obrigatório ou não obrigatório.');
+    if (obrigatorio === null && exigir) errar('estagio', 'Informe se o estágio é obrigatório ou não obrigatório.');
     const remunerado = campos.remunerado === 'on';
-    if (!ficha && obrigatorio && remunerado && !atual?.ficha_cadastro) errar('concedente', 'Estágio obrigatório não é remunerado. Desmarque "Estágio remunerado" ou escolha "Não obrigatório".');
+    if (!ficha && obrigatorio && remunerado && !atual?.ficha_cadastro) errar('estagio', 'Estágio obrigatório não é remunerado. Desmarque "Estágio remunerado" ou escolha "Não obrigatório".');
 
     // CPF do supervisor: fica no cadastro do supervisor e vale para os próximos estágios
     let supervisorCpf = null;

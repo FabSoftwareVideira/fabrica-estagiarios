@@ -100,8 +100,9 @@ function iniciarCamposEstagio(bloco) {
     if (marcaNovo) marcaNovo.addEventListener('change', () => atualizarSupervisor(false));
     atualizarSupervisor(!cpf.value);
 
-    const remunerado = bloco.querySelector('[data-remunerado] input');
-    const aviso = bloco.querySelector('[data-remunerado-aviso]');
+    // o tipo do estágio pode ficar em outra etapa do formulário (ver estagio-tipo-campos.ejs)
+    const remunerado = form.querySelector('[data-remunerado] input');
+    const aviso = form.querySelector('[data-remunerado-aviso]');
     const atualizarTipo = () => {
         const tipo = form.querySelector('input[name="tipo_estagio"]:checked');
         if (bloco.hasAttribute('data-ficha-concedente')) return;
@@ -110,11 +111,11 @@ function iniciarCamposEstagio(bloco) {
         remunerado.disabled = obrigatorio;
         aviso.hidden = !obrigatorio;
     };
-    bloco.querySelectorAll('input[name="tipo_estagio"]').forEach((r) => r.addEventListener('change', atualizarTipo));
+    form.querySelectorAll('input[name="tipo_estagio"]').forEach((r) => r.addEventListener('change', atualizarTipo));
     atualizarTipo();
 
-    const atividades = bloco.querySelector('[data-limite-contador]');
-    const saida = bloco.querySelector('[data-contador-saida]');
+    const atividades = form.querySelector('[data-limite-contador]');
+    const saida = form.querySelector('[data-contador-saida]');
     const contar = () => { saida.textContent = `${atividades.value.length}/${atividades.maxLength} caracteres.`; };
     atividades.addEventListener('input', contar);
     contar();

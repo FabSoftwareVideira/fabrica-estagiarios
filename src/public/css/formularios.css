@@ -317,7 +317,7 @@ html.alto-contraste .wizard-etapa.feito .wizard-etapa-numero { color: #000; }
 .wizard-acoes [data-wizard-livre] { margin-left: auto; }
 .wizard-acoes [data-wizard-livre] + .wizard-cancelar { margin-left: 0; }
 .resumo-ficha-secao { margin-top: 18px; border: 1px solid var(--borda-suave); border-radius: var(--raio-campo); }
-.resumo-ficha-secao h3 { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--borda-suave); background: var(--verde-100); border-radius: var(--raio-campo) var(--raio-campo) 0 0; }
+.resumo-ficha-secao h3 { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--borda-suave); background: var(--azul-50); border-radius: var(--raio-campo) var(--raio-campo) 0 0; }
 .resumo-ficha-secao .summary-details { margin: 0; padding: 12px 14px; border: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 .resumo-ficha-secao .summary-details > div, [data-wizard-resumo] > div { min-width: 0; }
 [data-wizard-resumo] dd { overflow-wrap: anywhere; padding-inline-end: 8px; }

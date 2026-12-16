@@ -344,7 +344,7 @@ describe('dados complementares do estágio', () => {
     test('estágio novo: aponta cada campo que falta e a etapa dele', async () => {
         const { erros } = await dadosEstagio.validarDadosEstagio(
             { ano_curso: '', concedente_id: '', atividades_previstas: 'Apoio geral', tipo_estagio: '', supervisor_cpf: '' }, { supervisorId: 5 });
-        assert.deepEqual(erros.map((e) => e.etapa), ['estagiario', 'concedente', 'concedente', 'concedente', 'concedente']);
+        assert.deepEqual(erros.map((e) => e.etapa), ['curso', 'concedente', 'estagio', 'estagio', 'concedente']);
         assert.match(erros.map((e) => e.mensagem).join(' '), /ano do curso.*concedente.*atividades previstas.*obrigatório ou não.*CPF do supervisor/);
     });
 

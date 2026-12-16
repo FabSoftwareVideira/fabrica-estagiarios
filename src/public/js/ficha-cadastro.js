@@ -294,13 +294,16 @@
             if (ocultar) opcao.checked = false;
         });
         const ano = selecionado('ano_curso');
-        mostrarCampo('[data-campo-semestre]', 'semestre_curso', ano !== 'integralizado');
+        // os cursos técnicos integrados são anuais: sem semestre nem fase
+        const anual = /integrado/i.test(curso || '');
+        mostrarCampo('[data-campo-semestre]', 'semestre_curso', ano !== 'integralizado' && !anual);
         if (semestre.disabled) semestre.value = '';
         const fase = ano && semestre.value ? (Number(ano) - 1) * 2 + Number(semestre.value) : 0;
         form.querySelector('[data-fase-curso]').textContent = ano === 'integralizado'
             ? 'Curso finalizado — integralizado.'
-            : fase ? fase + 'ª fase (' + ano + 'º ano, ' + semestre.value + 'º semestre).'
-                : 'Selecione o ano e o semestre para ver a fase.';
+            : anual ? (ano ? ano + 'º ano (curso anual).' : 'Selecione o ano em curso.')
+                : fase ? fase + 'ª fase (' + ano + 'º ano, ' + semestre.value + 'º semestre).'
+                    : 'Selecione o ano e o semestre para ver a fase.';
     }
 
     let eraAutomatico = false;

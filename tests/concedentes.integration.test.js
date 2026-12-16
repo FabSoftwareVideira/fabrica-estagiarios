@@ -125,11 +125,11 @@ test('inclusão: cada problema volta para a etapa dele, sem perder o que foi dig
     };
     let html = await enviar({ ano_curso: '' });
     assert.match(html, /Informe o ano do curso/);
-    assert.match(html, /data-wizard-inicio="0"/);
+    assert.match(html, /data-wizard-inicio="1"/);
 
     html = await enviar({ remunerado: 'on' });
     assert.match(html, /Estágio obrigatório não é remunerado/);
-    assert.match(html, /data-wizard-inicio="2"/);
+    assert.match(html, /data-wizard-inicio="4"/);
     assert.ok(html.includes(ATIVIDADES), 'as atividades digitadas voltam para a tela');
 
     assert.match(await enviar({ atividades_previstas: 'Apoio geral.' }), /tarefas específicas \(pelo menos 30 caracteres\)/);
@@ -158,7 +158,7 @@ test('horário: até 6 horas por dia e 30 por semana', async () => {
     assert.equal(acima.status, 422);
     const html = await acima.text();
     assert.match(html, /soma 36 horas na semana; o limite é de 30 horas semanais/);
-    assert.match(html, /data-wizard-inicio="3"/);
+    assert.match(html, /data-wizard-inicio="5"/);
 
     const ok = await amb.pedir('/professor/estagios', { como: servidora, corpo: pares(inclusao(id, dias(5, '07:00', '13:00'))) });
     assert.equal(ok.local, `/professor/aluno/${carla}`);

@@ -23,12 +23,12 @@ const supervisorNovo = require('./supervisorNovo');
 const { formatarNomeSupervisor: formatarNomeOrientador, temDoisNomesSupervisor: temDoisNomesOrientador } = require('../public/js/estagio');
 const fichaCadastro = require('./fichaCadastro');
 const escolasPedagogia = require('../config/escolasPedagogia.json');
-const { CARGAS_POR_CURSO, ANOS_POR_CURSO, limiteAnosCurso } = require('../config/cursos');
+const { CARGAS_POR_CURSO, ANOS_POR_CURSO, limiteAnosCurso, cursoAnual } = require('../config/cursos');
 const { TURNOS, DIAS_FICHA, normalizarNome, turnosDoQuadro } = require('../public/js/previsao-carga');
 
-const ETAPAS = ['Estagiário', 'Orientador', 'Concedente', 'Horários', 'Revisão'];
+const { ETAPAS, ETAPA } = require('../config/etapasEstagio');
 // etapa de cada grupo de erros de utils/dadosEstagio
-const ETAPA_DOS_DADOS = { estagiario: 0, concedente: 2 };
+const ETAPA_DOS_DADOS = { curso: ETAPA.curso, concedente: ETAPA.concedente, estagio: ETAPA.estagio };
 
 const texto = (valor, max) => (typeof valor === 'string' ? valor.trim().slice(0, max) : '');
 const idValido = (valor) => (/^[1-9]\d{0,9}$/.test(String(valor || '')) ? String(valor) : '');
@@ -88,40 +88,40 @@ async function validar(dados, { doEstudante = false, exigirFicha = false, novosD
         if (dados.etapaComErro === undefined) dados.etapaComErro = etapa;
     };
 
-    if (exigirFicha && !dados.ficha) errar(0, 'Reabra o formulário para preencher a ficha de cadastro completa.');
+    if (exigirFicha && !dados.ficha) errar(ETAPA.estagiario, 'Reabra o formulário para preencher a ficha de cadastro completa.');
     let aluno = null;
     if (dados.modo === 'existente') {
         aluno = dados.aluno_id ? await alunosModel.buscarPorUsuarioId(dados.aluno_id) : null;
-        if (!aluno) errar(0, 'Selecione o estudante na lista de espera.');
+        if (!aluno) errar(ETAPA.estagiario, 'Selecione o estudante na lista de espera.');
         else if (aluno.status !== 'lista_espera' || aluno.arquivado) {
-            errar(0, doEstudante ? 'Seu estágio já foi definido.' : `${aluno.nome} já tem o estágio definido ou foi arquivado. Escolha outro estudante.`);
+            errar(ETAPA.estagiario, doEstudante ? 'Seu estágio já foi definido.' : `${aluno.nome} já tem o estágio definido ou foi arquivado. Escolha outro estudante.`);
             aluno = null;
         } else if (novosDadosAcademicos) {
-            if (!ehCurso(dados.curso)) errar(0, 'Selecione o curso do estudante.');
-            if (!/^\d{10}$/.test(dados.matricula || '')) errar(0, 'Informe os 10 dígitos da matrícula.');
+            if (!ehCurso(dados.curso)) errar(ETAPA.curso, 'Selecione o curso do estudante.');
+            if (!/^\d{10}$/.test(dados.matricula || '')) errar(ETAPA.estagiario, 'Informe os 10 dígitos da matrícula.');
             else {
                 const titular = await alunosModel.buscarPorMatricula(dados.matricula);
-                if (titular && titular.usuario_id !== aluno.usuario_id) errar(0, 'Essa matrícula já está vinculada a outro estudante.');
+                if (titular && titular.usuario_id !== aluno.usuario_id) errar(ETAPA.estagiario, 'Essa matrícula já está vinculada a outro estudante.');
             }
         } else if (doEstudante && !aluno.matricula) {
-            errar(0, 'Informe sua matrícula em "Meu perfil" antes de enviar a solicitação.');
+            errar(ETAPA.estagiario, 'Informe sua matrícula em "Meu perfil" antes de enviar a solicitação.');
         }
     } else {
-        if (!dados.nome) errar(0, 'Informe o nome completo do estudante.');
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) errar(0, 'Informe um e-mail válido para o estudante.');
-        else if (!doEstudante && await usuariosModel.buscarPorEmail(dados.email)) errar(0, 'Já existe uma conta com este e-mail. Se o estudante já se cadastrou, escolha-o em "Estudante já cadastrado".');
-        if (!dados.curso) errar(0, 'Selecione o curso do estudante.');
-        if (exigirFicha && !/^\d{10}$/.test(dados.matricula)) errar(0, 'Informe os 10 dígitos da matrícula.');
-        else if (!lerMatricula(dados.matricula).valida) errar(0, MENSAGEM_MATRICULA);
+        if (!dados.nome) errar(ETAPA.estagiario, 'Informe o nome completo do estudante.');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(dados.email)) errar(ETAPA.estagiario, 'Informe um e-mail válido para o estudante.');
+        else if (!doEstudante && await usuariosModel.buscarPorEmail(dados.email)) errar(ETAPA.estagiario, 'Já existe uma conta com este e-mail. Se o estudante já se cadastrou, escolha-o em "Estudante já cadastrado".');
+        if (!dados.curso) errar(doEstudante ? ETAPA.curso : ETAPA.estagiario, 'Selecione o curso do estudante.');
+        if (exigirFicha && !/^\d{10}$/.test(dados.matricula)) errar(ETAPA.estagiario, 'Informe os 10 dígitos da matrícula.');
+        else if (!lerMatricula(dados.matricula).valida) errar(ETAPA.estagiario, MENSAGEM_MATRICULA);
         else if (await alunosModel.buscarPorMatricula(dados.matricula)) {
-            errar(0, doEstudante
+            errar(ETAPA.estagiario, doEstudante
                 ? 'Esta matrícula já está cadastrada com outro e-mail. Entre com a conta Google daquele e-mail ou procure o setor de estágios.'
                 : 'Já existe um estudante com esta matrícula.');
         }
     }
 
     if (doEstudante && dados.ficha && !temDoisNomesOrientador(dados.orientador_nome)) {
-        errar(1, 'Informe pelo menos duas palavras no nome do professor orientador.');
+        errar(ETAPA.orientador, 'Informe pelo menos duas palavras no nome do professor orientador.');
     }
     if (doEstudante && dados.ficha && dados.orientador_nome) {
         const candidatos = (await usuariosModel.listarProfessores()).filter(p => normalizarNome(p.nome) === normalizarNome(dados.orientador_nome));
@@ -129,24 +129,24 @@ async function validar(dados, { doEstudante = false, exigirFicha = false, novosD
         dados.orientador_id = orientador ? String(orientador.id) : '';
     }
     const indicacaoPendente = doEstudante && dados.ficha && dados.orientador_nome;
-    if (!dados.orientador_id && !indicacaoPendente) errar(1, doEstudante
+    if (!dados.orientador_id && !indicacaoPendente) errar(ETAPA.orientador, doEstudante
         ? 'Selecione o professor orientador ou informe o nome.'
         : 'Selecione um professor orientador cadastrado para aprovar o estágio.');
     let novoSupervisor = null;
     if (dados.supervisor_novo) {
         const conferido = await supervisorNovo.validar(dados);
-        conferido.erros.forEach((m) => errar(2, m));
+        conferido.erros.forEach((m) => errar(ETAPA.concedente, m));
         novoSupervisor = conferido.supervisor;
     } else if (doEstudante && !dados.supervisor_id) {
-        errar(2, 'Selecione o supervisor. Se ele não estiver na lista, marque "Meu supervisor não está na lista" e informe os dados dele.');
+        errar(ETAPA.concedente, 'Selecione o supervisor. Se ele não estiver na lista, marque "Meu supervisor não está na lista" e informe os dados dele.');
     }
     const erroResponsaveis = await validarResponsaveis(dados.supervisor_id || null, dados.orientador_id || null);
-    if (erroResponsaveis) errar(dados.supervisor_id ? 2 : 1, erroResponsaveis);
+    if (erroResponsaveis) errar(dados.supervisor_id ? ETAPA.concedente : ETAPA.orientador, erroResponsaveis);
 
     const { dias, corpo } = corpoDosHorarios(dados);
     // o quadro de horários é opcional; os dias marcados seguem as regras de sempre
     const { horarioTrabalho, erro: erroHorario } = !dados.ficha?.turnos && dias.length ? validarHorarioTrabalho(dias, corpo) : { horarioTrabalho: {} };
-    if (erroHorario) errar(3, erroHorario);
+    if (erroHorario) errar(ETAPA.horarios, erroHorario);
     let cpfSupervisor = dados.supervisor_cpf;
     if (!cpfSupervisor && dados.ficha?.dadosPessoais && dados.supervisor_id) {
         cpfSupervisor = (await professoresModel.buscarPorUsuarioId(dados.supervisor_id))?.cpf;
@@ -154,13 +154,13 @@ async function validar(dados, { doEstudante = false, exigirFicha = false, novosD
     const ficha = dados.ficha ? await fichaCadastro.validar(dados, horarioTrabalho, errar, { doEstudante, curso: novosDadosAcademicos ? dados.curso : aluno?.curso || dados.curso, cpfSupervisor }) : null;
     const complemento = await dadosEstagio.validarDadosEstagio(dados, { supervisorId: dados.supervisor_id || null, ficha });
     complemento.erros.forEach((e) => errar(ETAPA_DOS_DADOS[e.etapa], e.mensagem));
-    if ((!ficha || dados.tipo_estagio !== 'nao_obrigatorio') && !(Number(dados.carga_horaria) >= 1)) errar(2, 'Informe a carga horária total, em horas.');
+    if ((!ficha || dados.tipo_estagio !== 'nao_obrigatorio') && !(Number(dados.carga_horaria) >= 1)) errar(ETAPA.concedente, 'Informe a carga horária total, em horas.');
     if (ficha) {
         if (dados.supervisor_id && !dados.supervisor_novo) {
             const lista = [...await usuariosModel.listarSupervisores(), ...await usuariosModel.listarSupervisoresInternos()];
             const supervisor = lista.find(p => String(p.id) === dados.supervisor_id);
             const daConcedente = supervisor?.empresas?.some(nome => normalizarNome(nome) === normalizarNome(ficha.concedente?.nome || ficha.nome));
-            if (!daConcedente) errar(2, 'Escolha um supervisor vinculado à concedente indicada ou informe os dados de um novo supervisor.');
+            if (!daConcedente) errar(ETAPA.concedente, 'Escolha um supervisor vinculado à concedente indicada ou informe os dados de um novo supervisor.');
         }
         dados.concedente_id = ficha.concedente ? String(ficha.concedente.id) : '';
         complemento.valores.fichaCadastro = ficha.registro;
@@ -221,6 +221,7 @@ async function montarTela({ dados = {}, rascunhoId = '', erros = [], estudante =
         cargasPorCurso: CARGAS_POR_CURSO, anosPorCurso: ANOS_POR_CURSO,
         cursoEstudante,
         limiteAnosFicha: limiteAnosCurso(valores.curso || cursoEstudante),
+        cursoAnual: cursoAnual(valores.curso || cursoEstudante),
         cursos: CURSOS, diasTrabalho: DIAS_TRABALHO, horarioTrabalho, etapas: ETAPAS,
         escolasPedagogia: valores.ficha ? escolasPedagogia : [],
         turnosFicha: TURNOS, diasFicha: DIAS_FICHA, turnosAnteriores: turnosDoQuadro(horarioTrabalho),

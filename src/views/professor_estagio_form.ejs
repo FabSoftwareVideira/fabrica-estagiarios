@@ -6,9 +6,9 @@
     <title><%= estudante ? 'Cadastrar meu estágio' : 'Incluir estágio' %> · Controle de Estágio</title>
     <script src="/js/theme.js"></script>
     <%- include('partials/estilos') %>
-    <link rel="stylesheet" href="/css/ficha-estagio-verde.css">
+    <link rel="stylesheet" href="/css/ficha-estagio.css">
 </head>
-<body class="ficha-estagio-verde">
+<body class="ficha-estagio">
     <%- include('partials/header') %>
 
     <main id="conteudo" class="container">
@@ -73,9 +73,6 @@
                         <label for="matricula">Matrícula</label>
                         <input type="text" id="matricula" name="matricula" required autocomplete="off" placeholder="Ex.: 2025008076" minlength="10" maxlength="10" inputmode="numeric" pattern="[0-9]{10}" title="Informe os 10 dígitos da matrícula" value="<%= valores.matricula || '' %>" data-resumo="Matrícula">
                     </div>
-                </div>
-                <div class="agenda-fields">
-                    <%- include('partials/curso-picker', { cursos, selecionado: valores.curso || '', legenda: 'Curso', emLinha: true, incluirResumo: true }) %>
                 </div>
             <% } else if (doOrientador) { %>
             <section class="form-secao" data-passo data-titulo="Estagiário" data-resumo-origem="aluno">
@@ -169,7 +166,16 @@
                 <% if (valores.ficha && (estudante || valores.ficha.dadosPessoais) && !doOrientador) { %>
                     <%- include('partials/ficha-dados-pessoais', { documentos: valores.ficha.dadosPessoais || {} }) %>
                 <% } %>
-                <%- include('partials/estagio-estudante-campos', { campos: valores, anosCurso, mostrarSemestre: Boolean(valores.ficha), limiteAnos: limiteAnosFicha }) %>
+            </section>
+
+            <section class="form-secao" data-passo data-titulo="Curso" data-resumo-origem="aluno">
+                <h2><%= estudante ? 'Seu curso' : 'Curso do estagiário' %></h2>
+                <% if (estudante && (estudante.novo || estudante.novoEstagio)) { %>
+                    <div class="agenda-fields">
+                        <%- include('partials/curso-picker', { cursos, selecionado: valores.curso || '', legenda: 'Curso', emLinha: true, incluirResumo: true }) %>
+                    </div>
+                <% } %>
+                <%- include('partials/estagio-estudante-campos', { campos: valores, anosCurso, mostrarSemestre: Boolean(valores.ficha), limiteAnos: limiteAnosFicha, cursoAnual }) %>
             </section>
 
             <section class="form-secao" data-passo data-titulo="Orientador" data-resumo-origem="concedente">
@@ -210,7 +216,13 @@
                     exigirSupervisor: Boolean(estudante),
                     permitirNovoSupervisor: true, fichaDetalhada: valores.ficha, ocultarDocumentoFicha: doOrientador,
                     consultaDocumentoFicha: estudante ? (estudante.novo ? '/cadastro/concedente-por-documento' : '/aluno/estagio/concedente-por-documento') : '',
+                    separarTipo: true,
                 }) %>
+            </section>
+
+            <section class="form-secao" data-passo data-titulo="Estágio" data-resumo-origem="concedente">
+                <h2>Como será o estágio?</h2>
+                <%- include('partials/estagio-tipo-campos', { campos: valores, tiposEstagio, limiteAtividades, minimoAtividades, fichaDetalhada: valores.ficha }) %>
             </section>
 
             <section class="form-secao<%= valores.ficha ? ' ficha-horarios-etapa' : '' %>" data-passo data-titulo="Horários" data-resumo-origem="periodo" data-passo-horarios data-horarios-opcionais>

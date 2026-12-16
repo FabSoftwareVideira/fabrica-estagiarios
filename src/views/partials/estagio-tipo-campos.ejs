@@ -1,0 +1,54 @@
+<%# Atividades previstas, tipo do estágio e remuneração. Parâmetros: campos,
+    tiposEstagio, limiteAtividades, minimoAtividades, fichaDetalhada (opcional: ficha
+    de cadastro), exigir (opcional), titulo (opcional: mostra o subtítulo) %>
+<%
+    const ficha = typeof fichaDetalhada !== 'undefined' && fichaDetalhada;
+    const novo = typeof exigir === 'undefined' || exigir;
+%>
+<% if (typeof titulo !== 'undefined' && titulo) { %>
+<h3 class="form-subtitulo">O estágio</h3>
+<% } %>
+<div class="form-field">
+    <label for="atividades_previstas">Atividades previstas</label>
+    <textarea id="atividades_previstas" name="atividades_previstas" rows="4" maxlength="<%= limiteAtividades %>" <%= novo ? `minlength="${minimoAtividades}" required` : '' %>
+        data-resumo="Atividades previstas" data-limite-contador
+        placeholder="Ex.: preparar mudas no viveiro, registrar a irrigação diária, auxiliar no controle de pragas da horta."><%= campos.atividades_previstas || '' %></textarea>
+    <small>Descreva tarefas específicas, evitando termos genéricos. <span data-contador-saida></span></small>
+</div>
+<fieldset class="opcoes-fieldset">
+    <legend>Tipo de estágio</legend>
+    <div class="opcoes-pilulas">
+        <% tiposEstagio.forEach((t) => { %>
+            <label class="opcao-pilula opcao-pilula-detalhe">
+                <input type="radio" name="tipo_estagio" value="<%= t.chave %>" <%= campos.tipo_estagio === t.chave ? 'checked' : '' %> <%= novo ? 'required' : '' %> data-resumo="Tipo de estágio">
+                <span><strong><%= t.rotulo %></strong><small><%= ficha ? (t.chave === 'obrigatorio' ? 'Faz parte do curso. Pode ter remuneração.' : 'Atividade opcional com bolsa e auxílio-transporte ou dispensa justificada.') : t.detalhe %></small></span>
+            </label>
+        <% }) %>
+    </div>
+</fieldset>
+<label class="check-line estagio-remunerado" data-remunerado>
+    <input type="checkbox" name="remunerado" <%= campos.remunerado === 'on' ? 'checked' : '' %>
+        data-resumo="Remuneração" data-resumo-sim="Remunerado" data-resumo-vazio="Não remunerado">
+    <span>Estágio remunerado</span>
+</label>
+<% if (ficha) { %>
+    <div class="form-field" data-campo-bolsa hidden>
+        <label for="valor-bolsa">Valor mensal da bolsa ou remuneração (R$)</label>
+        <input id="valor-bolsa" name="valor_bolsa" type="text" inputmode="decimal" maxlength="30" placeholder="R$ 0,00" data-moeda-ficha value="<%= ficha.bolsa || '' %>" data-resumo="Valor mensal">
+    </div>
+    <div data-transporte-ficha hidden>
+        <label class="check-line">
+            <input name="dispensa_transporte" type="checkbox" <%= ficha.dispensa ? 'checked' : '' %>>
+            Sem auxílio-transporte por estágio remoto ou condução fornecida pela empresa
+        </label>
+        <div class="form-field" data-campo-transporte>
+            <label for="valor-transporte">Auxílio-transporte por dia (R$)</label>
+            <input id="valor-transporte" name="valor_transporte" type="text" inputmode="decimal" maxlength="30" placeholder="R$ 0,00" data-moeda-ficha value="<%= ficha.transporte || '' %>" data-resumo="Auxílio-transporte diário">
+        </div>
+        <div class="form-field" data-campo-dispensa hidden>
+            <label for="motivo-dispensa">Motivo da dispensa</label>
+            <textarea id="motivo-dispensa" name="motivo_dispensa" maxlength="1000" data-resumo="Motivo da dispensa"><%= ficha.motivo || '' %></textarea>
+        </div>
+    </div>
+<% } %>
+<p class="text-muted estagio-remunerado-aviso" data-remunerado-aviso hidden>Estágio obrigatório não é remunerado.</p>
