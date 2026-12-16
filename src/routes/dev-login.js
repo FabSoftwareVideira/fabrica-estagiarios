@@ -3,7 +3,8 @@ const express = require('express');
 const usuariosModel = require('../models/usuarios');
 const professoresModel = require('../models/professores');
 const { DOMINIO_PROFESSOR } = require('../config/constants');
-const { iniciarSessao } = require('../middleware/auth');
+const alunosModel = require('../models/alunos');
+const { iniciarSessao, iniciarCadastro } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -83,6 +84,15 @@ const USUARIOS_DEV = {
         tipo: 'aluno',
     },
 
+    // do seed dev: estudante na lista de espera, que cadastra o estágio em /aluno/estagio
+    alunoListaEsperaSeed: {
+        nome: 'Estudante de Teste 01',
+        email: 'estudante01@example.test',
+        googleId: 'dev-google-aluno-lista-espera-seed',
+        avatarUrl: null,
+        tipo: 'aluno',
+    },
+
     alunoTesteSeed: {
         nome: 'Aluno de Teste',
         email: 'aluno.dev@exemplo.com',
@@ -147,7 +157,24 @@ async function entrarComo(tipo, req, res) {
         return res.redirect('/professor/inicio');
     }
 
-    return res.redirect('/aluno/dashboard');
+    const aluno = await alunosModel.buscarPorUsuarioId(usuarioAtualizado.id);
+    return res.redirect(aluno && aluno.status === 'lista_espera' ? '/aluno/estagio' : '/aluno/dashboard');
+}
+
+// Como "Iniciar meu estágio" com uma conta Google ainda sem cadastro: abre a
+// ficha em /cadastro. ?email=nome@example.test escolhe a conta simulada.
+const EMAIL_NOVO_ESTUDANTE = /^[a-z0-9._-]{1,40}@example\.test$/;
+async function novoEstudante(req, res) {
+    const email = String(req.query.email || 'novo.estudante@example.test').trim().toLowerCase();
+    if (!EMAIL_NOVO_ESTUDANTE.test(email)) return res.status(400).send('Use um e-mail @example.test.');
+    const conta = await usuariosModel.buscarPorEmail(email);
+    // conta que já enviou o cadastro entra normalmente
+    if (conta && await alunosModel.buscarPorUsuarioId(conta.id)) {
+        await iniciarSessao(req, { id: conta.id, nome: conta.nome, email: conta.email, tipo: conta.tipo, avatarEmoji: conta.avatar_emoji || null });
+        return res.redirect('/aluno/dashboard');
+    }
+    await iniciarCadastro(req, conta || { nome: 'Novo Estudante de Teste', email });
+    res.redirect('/cadastro');
 }
 
 router.get('/professor', apenasDev, (req, res) => entrarComo('professor', req, res));
@@ -158,6 +185,8 @@ router.get('/supervisor-seed', apenasDev, (req, res) => entrarComo('supervisorSe
 router.get('/supervisor-externo-seed', apenasDev, (req, res) => entrarComo('supervisorExternoSeed', req, res));
 router.get('/orientador-seed', apenasDev, (req, res) => entrarComo('orientadorSeed', req, res));
 router.get('/aluno-seed', apenasDev, (req, res) => entrarComo('alunoSeed', req, res));
+router.get('/aluno-lista-espera-seed', apenasDev, (req, res) => entrarComo('alunoListaEsperaSeed', req, res));
+router.get('/novo-estudante', apenasDev, novoEstudante);
 router.get('/aluno-teste-seed', apenasDev, (req, res) => entrarComo('alunoTesteSeed', req, res));
 
 module.exports = router;

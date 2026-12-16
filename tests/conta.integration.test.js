@@ -229,8 +229,15 @@ test('login de desenvolvimento cria as contas de teste com os papéis certos', a
     await amb.sql("UPDATE usuarios SET ativo = false WHERE email = 'aluno.dev@exemplo.com'");
     assert.equal((await amb.pedir('/auth/dev/aluno', { sessao: 'd5' })).status, 403);
 
+    // "Iniciar meu estágio" sem Google: abre a ficha de cadastro com uma conta simulada
+    assert.equal((await amb.pedir('/auth/dev/novo-estudante', { sessao: 'd7' })).local, '/cadastro');
+    assert.equal(amb.sessoes.get('d7').novoEstudante.email, 'novo.estudante@example.test');
+    assert.equal((await amb.pedir('/auth/dev/novo-estudante?email=outra@example.test', { sessao: 'd8' })).local, '/cadastro');
+    assert.equal((await amb.pedir('/auth/dev/novo-estudante?email=pessoa@gmail.com', { sessao: 'd9' })).status, 400);
+
     process.env.APP_ENV = 'production';
     assert.equal((await amb.pedir('/auth/dev/aluno', { sessao: 'd6' })).status, 404);
+    assert.equal((await amb.pedir('/auth/dev/novo-estudante', { sessao: 'd10' })).status, 404);
 });
 
 // ── "Iniciar meu estágio" na tela inicial ─────────────────────────────────
