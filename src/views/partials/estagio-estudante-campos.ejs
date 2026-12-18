@@ -2,8 +2,8 @@
     anosCurso, exigir (opcional: estágio novo, ano obrigatório) %>
 <% const anoObrigatorio = typeof exigir === 'undefined' || exigir; %>
 <% const restringirAnos = typeof mostrarSemestre !== 'undefined' && mostrarSemestre; %>
-<%# os cursos técnicos integrados são anuais: sem semestre %>
-<% const semSemestre = campos.ano_curso === 'integralizado' || (typeof cursoAnual !== 'undefined' && cursoAnual); %>
+<%# todo curso pede o semestre; só o curso integralizado dispensa %>
+<% const semSemestre = campos.ano_curso === 'integralizado'; %>
 <div class="estagio-estudante-campos">
     <fieldset class="opcoes-fieldset">
         <legend>Ano do curso<% if (!anoObrigatorio) { %> <span class="text-muted">(opcional)</span><% } %></legend>

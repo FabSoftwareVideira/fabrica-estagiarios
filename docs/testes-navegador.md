@@ -28,6 +28,7 @@ e antes de cada deploy. Quando falha, o relatório fica nos artefatos do workflo
 |---|---|
 | `tour.spec.js` | O tour abre no primeiro acesso e não volta depois de fechado; "Fazer o tour" reabre; no celular, abre o menu ☰ |
 | `assistentes.spec.js` | Copiar o endereço do MCP; **Permitir** volta ao assistente mesmo quando o retorno dele repassa a outro domínio (o caso do Gemini, que a CSP travava); o aviso de remover o conector depois de desconectar |
+| `ficha-estagio.spec.js` | A ficha de estágio pede ano e semestre em qualquer curso; só o curso integralizado dispensa o semestre |
 | `acessibilidade.spec.js` | Varredura do axe-core nas telas principais de cada papel |
 
 ## Escrever um teste

@@ -175,7 +175,7 @@
                         <%- include('partials/curso-picker', { cursos, selecionado: valores.curso || '', legenda: 'Curso', emLinha: true, incluirResumo: true }) %>
                     </div>
                 <% } %>
-                <%- include('partials/estagio-estudante-campos', { campos: valores, anosCurso, mostrarSemestre: Boolean(valores.ficha), limiteAnos: limiteAnosFicha, cursoAnual }) %>
+                <%- include('partials/estagio-estudante-campos', { campos: valores, anosCurso, mostrarSemestre: Boolean(valores.ficha), limiteAnos: limiteAnosFicha }) %>
             </section>
 
             <section class="form-secao" data-passo data-titulo="Orientador" data-resumo-origem="concedente">

@@ -81,8 +81,9 @@ test('o cadastro exige dados pessoais, orientador e supervisor; o rascunho volta
         [{ ficha_orgao: '' }, /órgão expedidor/], [{ ficha_cpf: CPF }, /CPF do estudante deve ser diferente/],
         [{ nome: '' }, /Informe o nome completo/], [{ curso: 'Medicina' }, /Selecione o curso/], [{ matricula: 'A1' }, /10 dígitos/],
         [{ matricula: '2024000001' }, /já está cadastrada com outro e-mail/], [{ orientador_id: '', orientador_nome: '' }, /nome do professor orientador/], [{ supervisor_id: '' }, /Selecione o supervisor/],
-        [{ ano_curso: '4' }, /ano em curso, de 1 a 3/],
-        // curso técnico integrado é anual; os demais pedem também o semestre
+        [{ ano_curso: '4' }, /o ano vai de 1 a 3/],
+        // ano e semestre em todo curso, inclusive nos técnicos integrados
+        [{ semestre_curso: '' }, /ano e o semestre/], [{ semestre_curso: '3' }, /ano e o semestre/],
         [{ curso: 'Agronomia - superior', semestre_curso: '' }, /ano e o semestre/], [{ concedente_documento: '' }, /CPF ou CNPJ válido/],
         [{ tipo_estagio: 'nao_obrigatorio', valor_bolsa: '1,00' }, /bolsa mensal/],
         [{ previsao_fim: '2099-06-30' }, /Faltam .*carga obrigatória/],
@@ -196,8 +197,8 @@ test('o orientador escolhido revisa e aprova; os demais professores não', async
     assert.equal((await amb.sql('SELECT cpf FROM professores WHERE usuario_id = $1', [supervisor]))[0].cpf, '11144477735');
 
     const [ficha] = await amb.sql('SELECT ficha_cadastro FROM alunos WHERE usuario_id = $1', [alunoId]);
-    // curso integrado: só o ano, sem semestre nem fase
-    assert.deepEqual([ficha.ficha_cadastro.ano, ficha.ficha_cadastro.semestre, ficha.ficha_cadastro.fase], ['2', null, null]);
+    // curso integrado: ano e semestre, sem fase (é anual)
+    assert.deepEqual([ficha.ficha_cadastro.ano, ficha.ficha_cadastro.semestre, ficha.ficha_cadastro.fase], ['2', 2, null]);
     assert.equal(ficha.ficha_cadastro.dadosPessoais.cpf, '390.533.447-05');
     assert.doesNotMatch(html, /390\.533\.447-05|12\.345\.678-X/);
     assert.equal(ficha.ficha_cadastro.documentoConcedente, '11222333000181');

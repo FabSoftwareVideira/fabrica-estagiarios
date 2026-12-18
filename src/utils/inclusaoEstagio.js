@@ -23,7 +23,7 @@ const supervisorNovo = require('./supervisorNovo');
 const { formatarNomeSupervisor: formatarNomeOrientador, temDoisNomesSupervisor: temDoisNomesOrientador } = require('../public/js/estagio');
 const fichaCadastro = require('./fichaCadastro');
 const escolasPedagogia = require('../config/escolasPedagogia.json');
-const { CARGAS_POR_CURSO, ANOS_POR_CURSO, limiteAnosCurso, cursoAnual } = require('../config/cursos');
+const { CARGAS_POR_CURSO, ANOS_POR_CURSO, limiteAnosCurso } = require('../config/cursos');
 const { TURNOS, DIAS_FICHA, normalizarNome, turnosDoQuadro } = require('../public/js/previsao-carga');
 
 const { ETAPAS, ETAPA } = require('../config/etapasEstagio');
@@ -221,7 +221,6 @@ async function montarTela({ dados = {}, rascunhoId = '', erros = [], estudante =
         cargasPorCurso: CARGAS_POR_CURSO, anosPorCurso: ANOS_POR_CURSO,
         cursoEstudante,
         limiteAnosFicha: limiteAnosCurso(valores.curso || cursoEstudante),
-        cursoAnual: cursoAnual(valores.curso || cursoEstudante),
         cursos: CURSOS, diasTrabalho: DIAS_TRABALHO, horarioTrabalho, etapas: ETAPAS,
         escolasPedagogia: valores.ficha ? escolasPedagogia : [],
         turnosFicha: TURNOS, diasFicha: DIAS_FICHA, turnosAnteriores: turnosDoQuadro(horarioTrabalho),

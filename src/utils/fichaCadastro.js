@@ -94,13 +94,11 @@ async function validar(dados, quadro, errar, { doEstudante, curso, cpfSupervisor
     const ano = Number(dados.ano_curso);
     const semestre = Number(ficha.semestre);
     const maximoAnos = limiteAnosCurso(curso);
-    // os cursos técnicos integrados são anuais: só o ano, sem semestre nem fase
-    const anual = cursoAnual(curso);
-    const anoValido = !integralizado && ano >= 1 && ano <= maximoAnos;
-    const fase = anoValido && !anual && [1, 2].includes(semestre) ? (ano - 1) * 2 + semestre : null;
-    if (!integralizado && !(anual ? anoValido : fase)) {
-        errar(ETAPA.curso, anual ? 'Informe o ano em curso, de 1 a ' + maximoAnos + ', ou selecione curso integralizado.'
-            : 'Informe o ano e o semestre em curso. Para este curso, o ano vai de 1 a ' + maximoAnos + ', ou selecione curso integralizado.');
+    // ano e semestre em todos os cursos; a fase só existe nos semestrais (os integrados são anuais)
+    const periodoValido = !integralizado && ano >= 1 && ano <= maximoAnos && [1, 2].includes(semestre);
+    const fase = periodoValido && !cursoAnual(curso) ? (ano - 1) * 2 + semestre : null;
+    if (!integralizado && !periodoValido) {
+        errar(ETAPA.curso, 'Informe o ano e o semestre em curso. Para este curso, o ano vai de 1 a ' + maximoAnos + ', ou selecione curso integralizado.');
     }
 
     const naoObrigatorio = dados.tipo_estagio === 'nao_obrigatorio';
@@ -136,7 +134,7 @@ async function validar(dados, quadro, errar, { doEstudante, curso, cpfSupervisor
         concedente, nome: ficha.nome, remunerado, quadro: escala.quadro,
         registro: {
             documentoConcedente: documento, nomeInformado: ficha.nome, numeroConvenio: convenio,
-            ano: dados.ano_curso, semestre: fase ? semestre : null, fase,
+            ano: dados.ano_curso, semestre: periodoValido ? semestre : null, fase,
             inicio: ficha.inicio, fim: ficha.fim, minutosPrevistos: previsao.totalMinutos ?? null,
             ...(ficha.horarioDiferenciado ? { horarioDiferenciado: ficha.horarioDiferenciado } : {}),
             bolsaMensalCentavos: bolsa, transporteDiarioCentavos: transporte,
